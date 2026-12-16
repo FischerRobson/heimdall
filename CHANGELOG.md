@@ -1,0 +1,37 @@
+# Changelog
+
+All notable changes to Heimdall. The release workflow uses the section of a tag
+(`## [X.Y.Z]`) as the body of its GitHub Release, so write entries for the people who
+use Heimdall, not for its developers.
+
+## [Unreleased]
+
+### Added
+- Per-method call stats for `@HeimdallMonitor` beans: calls, errors, avg/min/max time, last call and last error, with health colors on the beans page (`GET/DELETE /heimdall/api/beans/stats`, `heimdall.monitor.slow-threshold`).
+- `heimdall.enabled=false` turns Heimdall off entirely: 404 under `/heimdall`, nothing traced, counted or collected.
+- Dashboard pages are linkable and survive a reload (`/heimdall/#/trace`), the navigation is grouped, and keyboard focus is visible.
+- `heimdall-demo` has a load generator (on in dev mode) so the dashboard has live data.
+
+### Changed
+- Requests a browser sends on behalf of another site (`Sec-Fetch-Site`) are refused under `/heimdall`.
+- Capturing a thread dump is now a `POST`.
+- The core no longer adds endpoints to the host application: the Prometheus registry (`/q/metrics`), SmallRye Health (`/q/health`) and Heimdall's readiness check are gone. Agroal pool stats need the application's own Micrometer registry.
+- Heap dumps are written to an owner-only temporary directory and deleted once downloaded.
+
+### Fixed
+- Secrets are masked before they reach a trace: JSON, form-encoded and XML bodies, cookies, sensitive headers and query parameters, method arguments and `Heimdall.tag()` values.
+- Reactive methods (`Uni`, `Multi`, `CompletionStage`) are timed until they finish, and their asynchronous failures count as errors.
+- Spans that finish out of order keep the right parent.
+- HikariCP detection (500 on `/connections` with `register-mbeans=true`, usage always 0%) and Kafka client totals being overwritten by per-topic beans.
+
+## [0.1.0] - 2026-10-27
+
+First release, published to GitHub Packages.
+
+### Added
+- Live JVM dashboard at `/heimdall/`, bundled into the `heimdall-core` jar: heap, CPU, GC, threads, JVM info and a 3-minute metrics history over WebSocket.
+- Request and method tracing with a span waterfall, request/response bodies and tags.
+- CDI bean dependency graph.
+- Connection pool and messaging detection: Agroal, HikariCP, Kafka, Redis, RabbitMQ.
+- Thread dumps with history and comparison, heap dumps, and exports (CSV/JSON, jstack-style text).
+- Optional `heimdall-docker` module for Docker container monitoring.

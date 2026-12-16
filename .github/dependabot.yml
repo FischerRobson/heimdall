@@ -1,0 +1,24 @@
+# Weekly dependency updates. Minor and patch bumps of each ecosystem come grouped in
+# one pull request so they don't pile up; major versions still come one by one.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      maven-minor:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /heimdall-ui
+    schedule:
+      interval: weekly
+    groups:
+      npm-minor:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

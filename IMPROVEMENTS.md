@@ -81,6 +81,15 @@ Primeira suíte (`heimdall-core/src/test`) cobrindo API, interceptor, `TraceCont
 - Página beans: nós coloridos por saúde (alternável com cor por escopo), chamadas e tempo médio no nó, tabela por método no painel e botão `clear stats`.
 - Validado no demo: `slowReport` ~503 ms aparece como lento; `fail` e o 404 de `get` como erro.
 
+### Levantamento de 16/12/2026 — Fase 0 (base)
+
+Primeira fase do plano de execução dos itens P8–P13 e "Qualidade e projeto".
+- Gerador de carga no `heimdall-demo` (`LoadGenerator`, ligado com `%dev.demo.load.enabled=true`): chama os endpoints de pedidos por HTTP a cada segundo, com leituras rápidas, relatórios lentos, 404, 400 e 500. O repositório do demo passou a guardar no máximo 200 pedidos.
+- UI: a página atual fica no hash da URL (`/heimdall/#/trace`), o que permite deep-link e mantém a página no reload; navegação agrupada (overview, jvm, app, infra).
+- Componentes compartilhados `LoadingState`, `EmptyState` e `ErrorState` (`components/PageState.tsx`) e anel de `:focus-visible` (itens do P2).
+- `CHANGELOG.md`; o `release.yml` usa a seção da tag como corpo do GitHub Release (com fallback para as notas geradas).
+- `.github/dependabot.yml` para Maven, npm e GitHub Actions, com minor/patch agrupados.
+
 ### Tracing (revisão anterior)
 
 Já feitos antes desta revisão: `tags` automáticas por parâmetro + `Heimdall.tag()`, captura de request/response body com redação de campos sensíveis, contexto de trace em Vert.x context locals.
@@ -106,8 +115,7 @@ Já feitos antes desta revisão: `tags` automáticas por parâmetro + `Heimdall.
 ### P2 — Tempo real unificado e estados de UI
 - Estender o WebSocket para alertas e novos traces; remover a mistura polling/WebSocket entre páginas.
 - Banner global de "desconectado" alimentado pelo estado de conexão.
-- Componentes compartilhados `LoadingState` / `EmptyState` / `ErrorState`.
-- `:focus-visible` nos botões e cards (navegação por teclado).
+- Adotar `LoadingState` / `EmptyState` / `ErrorState` (já criados) nas páginas existentes.
 
 ### P3 — Tracing mais profundo
 - Spans de SQL (via Agroal/JDBC ou `StatementInspector` do Hibernate) — mostrar qual query pesou dentro do span do repository.
@@ -192,9 +200,6 @@ Ordem sugerida, encaixando nas prioridades acima: a chave `heimdall.enabled` (j�
 #### Qualidade e projeto
 - Teste E2E com Playwright contra o `heimdall-demo` no CI (smoke test por página).
 - Matriz de compatibilidade no CI: Quarkus LTS (3.15, 3.20, último) × Java 21 e 25.
-- Gerador de carga no `heimdall-demo` (endpoint ou script) para ter dados vivos sem requests manuais.
-- Dependabot ou Renovate para Maven, npm e GitHub Actions.
-- `CHANGELOG.md`, usado pelo `release.yml` como corpo do GitHub Release.
 - Card no Quarkus Dev UI (junto com a extensão do P5).
 
 ---

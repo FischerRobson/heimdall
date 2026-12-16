@@ -44,13 +44,27 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      # the release body is the tag's section of CHANGELOG.md ("## [X.Y.Z] ..." up to the
+      # next "## ["); without one, GitHub's generated notes are used instead
+      - name: Extract release notes
+        run: |
+          awk -v v="$VERSION" '
+            /^## \[/ { if (found) exit; found = index($0, "## [" v "]") == 1; next }
+            found
+          ' CHANGELOG.md > release-notes.md
+          if [ -s release-notes.md ]; then
+            echo "NOTES_ARGS=--notes-file release-notes.md" >> "$GITHUB_ENV"
+          else
+            echo "NOTES_ARGS=--generate-notes" >> "$GITHUB_ENV"
+          fi
+
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release create "$GITHUB_REF_NAME" \
             --title "Heimdall $VERSION" \
-            --generate-notes \
+            $NOTES_ARGS \
             heimdall-core/target/heimdall-core-$VERSION.jar \
             heimdall-core/target/heimdall-core-$VERSION-sources.jar \
             heimdall-docker/target/heimdall-docker-$VERSION.jar \

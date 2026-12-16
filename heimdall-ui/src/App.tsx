@@ -1,6 +1,8 @@
 import { useState, useEffect, lazy, Suspense } from 'react'
 import { useLiveMetrics } from './hooks/useLiveMetrics'
 import type { BeanGraphData } from './pages/beans/BeansPage'
+import { useHashPage } from './hooks/useHashPage'
+import { LoadingState, ErrorState } from './components/PageState'
 import { JvmInfo } from './components/JvmInfo'
 import { BifrostLoader } from './components/BifrostLoader'
 import { DashboardPage } from './pages/dashboard/DashboardPage'
@@ -14,29 +16,22 @@ const TracePage       = lazy(() => import('./pages/trace/TracePage').then(m => (
 const ConnectionsPage = lazy(() => import('./pages/connections/ConnectionsPage').then(m => ({ default: m.ConnectionsPage })))
 const ThreadDumpPage  = lazy(() => import('./pages/threads/ThreadDumpPage').then(m => ({ default: m.ThreadDumpPage })))
 
-function PageLoading() {
-  return (
-    <div className="flex items-center justify-center h-64">
-      <p className="font-mono text-xs text-gray-600 tracking-widest uppercase animate-pulse">loading…</p>
-    </div>
-  )
-}
-
-function PageMessage({ text }: { text: string }) {
-  return (
-    <div className="flex items-center justify-center h-64">
-      <p className="font-mono text-xs text-gray-600 tracking-widest uppercase">{text}</p>
-    </div>
-  )
-}
-
 type Page = 'dashboard' | 'docker' | 'beans' | 'trace' | 'conns' | 'threads'
+
+// navigation, grouped so it still scans once more pages arrive
+const NAV: readonly { group: string, pages: readonly Page[] }[] = [
+  { group: 'overview', pages: ['dashboard'] },
+  { group: 'jvm', pages: ['threads'] },
+  { group: 'app', pages: ['trace', 'beans', 'conns'] },
+  { group: 'infra', pages: ['docker'] },
+]
+const PAGES: readonly Page[] = NAV.flatMap(g => g.pages)
 
 export function App() {
   const { metrics, history, connected, settled } = useLiveMetrics()
   const [beanGraph, setBeanGraph] = useState<BeanGraphData | null>(null)
   const [beanGraphError, setBeanGraphError] = useState(false)
-  const [page, setPage] = useState<Page>('dashboard')
+  const [page, setPage] = useHashPage(PAGES, 'dashboard')
   const [hoveredPage, setHoveredPage] = useState<string | null>(null)
 
   // the bean graph doesn't change at runtime — load it once, retrying until it works
@@ -80,34 +75,42 @@ export function App() {
             : <span className="text-red-400 text-sm">● offline</span>}
           {metrics && <JvmInfo data={metrics.jvmInfo} />}
         </h1>
-        <div className="flex gap-2 mb-2">
-          {(['dashboard', 'docker', 'beans', 'trace', 'conns', 'threads'] as const satisfies readonly Page[]).map(p => (
-            <button
-              key={p}
-              onClick={() => setPage(p)}
-              onMouseEnter={() => setHoveredPage(p)}
-              onMouseLeave={() => setHoveredPage(null)}
-              className="font-mono text-xs tracking-widest uppercase px-3 py-1.5 rounded border transition-all"
-              style={{
-                borderColor: page === p ? '#00e5a0' : hoveredPage === p ? '#334155' : '#1e2433',
-                color: page === p ? '#00e5a0' : hoveredPage === p ? '#94a3b8' : '#64748b',
-                background: page === p ? 'rgba(0,229,160,0.06)' : hoveredPage === p ? 'rgba(255,255,255,0.05)' : 'transparent'
-              }}
-            >
-              {p}
-            </button>
+        <nav className="flex flex-wrap items-end gap-x-4 gap-y-2 mb-2">
+          {NAV.map(({ group, pages }) => (
+            <div key={group} className="flex flex-col gap-1">
+              <span className="font-mono text-gray-700 tracking-widest uppercase" style={{ fontSize: '9px' }}>{group}</span>
+              <div className="flex gap-2">
+                {pages.map(p => (
+                  <button
+                    key={p}
+                    onClick={() => setPage(p)}
+                    onMouseEnter={() => setHoveredPage(p)}
+                    onMouseLeave={() => setHoveredPage(null)}
+                    aria-current={page === p ? 'page' : undefined}
+                    className="font-mono text-xs tracking-widest uppercase px-3 py-1.5 rounded border transition-all"
+                    style={{
+                      borderColor: page === p ? '#00e5a0' : hoveredPage === p ? '#334155' : '#1e2433',
+                      color: page === p ? '#00e5a0' : hoveredPage === p ? '#94a3b8' : '#64748b',
+                      background: page === p ? 'rgba(0,229,160,0.06)' : hoveredPage === p ? 'rgba(255,255,255,0.05)' : 'transparent'
+                    }}
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+            </div>
           ))}
-        </div>
+        </nav>
         {page === 'dashboard' && (metrics
           ? <DashboardPage metrics={metrics} history={history} />
-          : <PageMessage text={connected ? 'waiting for the first metrics…' : 'backend not reachable — retrying'} />)}
-        <Suspense fallback={<PageLoading />}>
+          : (connected ? <LoadingState text="waiting for the first metrics…" /> : <ErrorState text="backend not reachable — retrying" />))}
+        <Suspense fallback={<LoadingState />}>
           {page === 'docker' && <DockerPage />}
           {page === 'beans' && (beanGraph
             ? <BeansPage data={beanGraph} />
             : beanGraphError
-              ? <PageMessage text="could not load the bean graph — retrying" />
-              : <PageLoading />)}
+              ? <ErrorState text="could not load the bean graph — retrying" />
+              : <LoadingState />)}
           {page === 'trace' && <TracePage />}
           {page === 'conns' && <ConnectionsPage />}
           {page === 'threads' && <ThreadDumpPage />}
