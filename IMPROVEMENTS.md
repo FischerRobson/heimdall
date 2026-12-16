@@ -234,6 +234,8 @@ Já feitos antes desta revisão: `tags` automáticas por parâmetro + `Heimdall.
 
 ## 3. Próximas etapas (por prioridade)
 
+> **O plano de execução de tudo o que segue (P1–P7, lacunas novas e débitos) está no [`PLANO.md`](PLANO.md)**, em fases 10–24.
+
 ### P1 — Fase 4: alertas
 - `AlertService` avaliando cada snapshot do `MetricsCollector`: heap %, CPU %, threads bloqueadas, uso de pool (Agroal/Hikari), lag do Kafka, deadlocks.
 - Limiares em `application.properties` (`heimdall.alert.*`), com histerese/duração mínima para não piscar.
@@ -259,7 +261,7 @@ Já feitos antes desta revisão: `tags` automáticas por parâmetro + `Heimdall.
 ### P5 — Fase 7: extensão Quarkus
 Pré-requisitos já resolvidos: prefixo das rotas, módulo Docker opcional, pacotes `com.fischer.heimdall`, UI empacotada no jar e core sem configuração própria.
 - Separar `runtime` / `deployment`; registrar beans e rotas pela extensão.
-- Publicar no Maven Central (`io.heimdall:heimdall-quarkus`).
+- Publicar no Maven Central (`io.github.fischerrobson:heimdall-quarkus`; o Central já está configurado).
 
 ### P6 — Longo prazo
 Kubernetes (`heimdall-kubernetes`), Spring Boot starter, monitoramento multi-instância, `heimdall-standalone` (JMX/Actuator remoto), suporte a GraalVM native, tema claro.
@@ -317,5 +319,4 @@ Ordem sugerida, encaixando nas prioridades acima: a chave `heimdall.enabled` (j�
 ## 4. Débitos menores encontrados na revisão
 
 - Memória dos containers Docker inclui page cache (o `docker stats` desconta `inactive_file`).
-- `HealthResource` tem a versão `"1.0.0"` fixa no código.
 - Mais testes: os mappers de exceção por resource e os caminhos de detecção via CDI (Redis/RabbitMQ) seguem sem teste.
