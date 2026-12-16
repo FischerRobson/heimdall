@@ -49,3 +49,15 @@ test('endpoints lists the demo routes and opens their traces', async ({ authed: 
   await expect(page.getByText('Trace Viewer')).toBeVisible()
   await expect(page.getByRole('button', { name: 'GET /orders/{id} ✕' })).toBeVisible()
 })
+
+test('memory page lists pools and shows a collection after run gc', async ({ authed: page }) => {
+  await page.getByRole('button', { name: 'run gc' }).click()
+  await page.getByRole('button', { name: 'memory' }).click()
+  await expect(page.getByText('Metaspace').first()).toBeVisible()
+  await expect(page.getByText(/last \d+ collections/)).toBeVisible({ timeout: 15_000 })
+})
+
+test('threads page shows the top CPU threads', async ({ authed: page }) => {
+  await page.getByRole('button', { name: 'threads' }).click()
+  await expect(page.getByText('Top CPU threads · live')).toBeVisible()
+})

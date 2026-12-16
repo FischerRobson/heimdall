@@ -13,6 +13,8 @@ use Heimdall, not for its developers.
 - Feature switches under `heimdall.features.*` (`heap-dump`, `capture-bodies`, `capture-headers`), listed at `GET /heimdall/api/features`; the dashboard hides what is off.
 - Dashboard pages are linkable and survive a reload (`/heimdall/#/trace`), the navigation is grouped, and keyboard focus is visible.
 - **Endpoints page**: every route of the application (method + template, e.g. `GET /orders/{id}`) with requests/s and 5xx rate over the last minute, 4xx count, and avg/p50/p95/p99/max latency (`GET/DELETE /heimdall/api/endpoints/stats`). Clicking a row opens the trace list filtered to that endpoint; traces now carry their `route`.
+- JVM details in every snapshot: non-heap, metaspace and each memory pool, direct/mapped buffers, classes, file descriptors, container (cgroup) limits, the top 10 threads by CPU and the allocation rate. Each garbage collection is recorded (`GET /heimdall/api/metrics/gc/events`), with longest and total GC time over the last minute.
+- **Memory page** (pools, buffers, container limits, GC timeline), an off-heap card on the dashboard, new chart series (off-heap, allocation, GC time) and live top CPU threads on the threads page.
 - Per-method stats gain p50/p95/p99, calls per second and the error rate of the last minute.
 - `heimdall-demo` has a load generator (on in dev mode) so the dashboard has live data.
 
@@ -25,6 +27,7 @@ use Heimdall, not for its developers.
 - Heap dumps are written to an owner-only temporary directory and deleted once downloaded.
 
 ### Fixed
+- Thread states are read in one call for all threads instead of one call per thread.
 - Secrets are masked before they reach a trace: JSON, form-encoded and XML bodies, cookies, sensitive headers and query parameters, method arguments and `Heimdall.tag()` values.
 - Reactive methods (`Uni`, `Multi`, `CompletionStage`) are timed until they finish, and their asynchronous failures count as errors.
 - Spans that finish out of order keep the right parent.

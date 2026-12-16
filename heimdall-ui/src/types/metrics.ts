@@ -45,10 +45,83 @@ export interface JvmInfo {
   javaVersion: string
 }
 
+export interface MemoryPool {
+  name: string
+  type: 'HEAP' | 'NON_HEAP'
+  usedMb: number
+  committedMb: number
+  maxMb: number | null
+}
+
+export interface BufferPool {
+  name: string
+  count: number
+  usedMb: number
+  capacityMb: number
+}
+
+export interface MemoryPoolsInfo {
+  nonHeapUsedMb: number
+  nonHeapCommittedMb: number
+  metaspaceUsedMb: number
+  metaspaceMaxMb: number | null
+  directUsedMb: number
+  directCapacityMb: number
+  pools: MemoryPool[]
+  buffers: BufferPool[]
+}
+
+export interface ProcessInfo {
+  classesLoaded: number
+  classesUnloaded: number
+  classesLoadedTotal: number
+  openFileDescriptors: number | null
+  maxFileDescriptors: number | null
+}
+
+// all null outside a container (cgroup) with limits
+export interface ContainerLimits {
+  source: string | null
+  memoryLimitMb: number | null
+  memoryUsedMb: number | null
+  cpuLimit: number | null
+}
+
+export interface ThreadCpu {
+  id: number
+  name: string
+  state: string
+  cpuPercent: number
+}
+
+export interface GcActivity {
+  collectionsLastMinute: number
+  maxDurationMsLastMinute: number
+  totalDurationMsLastMinute: number
+  allocationRateMbPerSec: number | null
+}
+
+export interface GcEvent {
+  timestamp: number
+  collector: string
+  action: string
+  cause: string
+  durationMs: number
+  heapBeforeMb: number
+  heapAfterMb: number
+  freedMb: number
+}
+
 export interface Metrics {
   memoryInfo: MemoryInfo
   garbageCollectorInfo: GarbageCollectorInfo
   threadInfo: ThreadInfo
   cpuInfo: CpuInfo
   jvmInfo: JvmInfo
+  // the sections below are missing when talking to an older backend
+  memoryPools?: MemoryPoolsInfo
+  processInfo?: ProcessInfo
+  containerLimits?: ContainerLimits
+  topThreads?: ThreadCpu[] | null
+  gcActivity?: GcActivity | null
 }

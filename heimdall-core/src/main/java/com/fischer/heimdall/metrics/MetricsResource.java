@@ -36,6 +36,7 @@ public class MetricsResource {
     private final HeapDumpService heapDumpService;
     private final CurrentVertxRequest currentVertxRequest;
     private final HeimdallSettings settings;
+    private final GcEventListener gcEvents;
 
     @GET
     @Produces(MediaType.APPLICATION_JSON)
@@ -48,6 +49,14 @@ public class MetricsResource {
     @Produces(MediaType.APPLICATION_JSON)
     public Response getMetricsHistory() {
         return Response.ok(metricsHistory.getAll()).build();
+    }
+
+    /** The last garbage collections (up to 200), most recent first. */
+    @GET
+    @Path("/gc/events")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response gcEvents() {
+        return Response.ok(gcEvents.recent()).build();
     }
 
     @POST

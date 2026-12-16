@@ -15,14 +15,15 @@ const DockerPage      = lazy(() => import('./pages/docker/DockerPage').then(m =>
 const TracePage       = lazy(() => import('./pages/trace/TracePage').then(m => ({ default: m.TracePage })))
 const ConnectionsPage = lazy(() => import('./pages/connections/ConnectionsPage').then(m => ({ default: m.ConnectionsPage })))
 const EndpointsPage   = lazy(() => import('./pages/endpoints/EndpointsPage').then(m => ({ default: m.EndpointsPage })))
+const MemoryPage      = lazy(() => import('./pages/memory/MemoryPage').then(m => ({ default: m.MemoryPage })))
 const ThreadDumpPage  = lazy(() => import('./pages/threads/ThreadDumpPage').then(m => ({ default: m.ThreadDumpPage })))
 
-type Page = 'dashboard' | 'docker' | 'beans' | 'trace' | 'endpoints' | 'conns' | 'threads'
+type Page = 'dashboard' | 'memory' | 'docker' | 'beans' | 'trace' | 'endpoints' | 'conns' | 'threads'
 
 // navigation, grouped so it still scans once more pages arrive
 const NAV: readonly { group: string, pages: readonly Page[] }[] = [
   { group: 'overview', pages: ['dashboard'] },
-  { group: 'jvm', pages: ['threads'] },
+  { group: 'jvm', pages: ['memory', 'threads'] },
   { group: 'app', pages: ['endpoints', 'trace', 'beans', 'conns'] },
   { group: 'infra', pages: ['docker'] },
 ]
@@ -115,7 +116,8 @@ export function App() {
           {page === 'trace' && <TracePage />}
           {page === 'endpoints' && <EndpointsPage />}
           {page === 'conns' && <ConnectionsPage />}
-          {page === 'threads' && <ThreadDumpPage />}
+          {page === 'threads' && <ThreadDumpPage topThreads={metrics?.topThreads} />}
+          {page === 'memory' && <MemoryPage metrics={metrics} />}
         </Suspense>
       </div>
     </div>

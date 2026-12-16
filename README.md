@@ -148,6 +148,17 @@ Connects to the Docker socket and monitors all running containers:
 
 Containers are grouped by cluster and color-coded by role. Provided by the optional `heimdall-docker` module.
 
+### Off-heap, process and container
+| Metric | Source |
+|---|---|
+| Non-heap, metaspace and every memory pool (eden, survivor, old, code cache) | `MemoryPoolMXBean` |
+| Direct and mapped buffers (where Netty and Vert.x keep I/O memory) | `BufferPoolMXBean` |
+| Classes loaded / unloaded, open and max file descriptors | `ClassLoadingMXBean`, `UnixOperatingSystemMXBean` |
+| Container memory and CPU limits | cgroup v2 / v1 files (nothing outside a container with limits) |
+| Top 10 threads by CPU since the previous snapshot | `ThreadMXBean.getThreadCpuTime` |
+| Allocation rate (MB/s) | `ThreadMXBean.getTotalThreadAllocatedBytes` |
+| Each garbage collection (collector, cause, duration, heap before/after; last 200) | GC notifications |
+
 ### Metrics History
 Every 3 seconds Heimdall captures a full metrics snapshot and keeps the last 60 readings in memory. The dashboard plots these as live area charts with a switchable metric selector, giving you a rolling 3-minute window of your application's behavior.
 
@@ -157,7 +168,9 @@ Every 3 seconds Heimdall captures a full metrics snapshot and keeps the last 60 
 
 The Heimdall dashboard provides:
 
-- **Live metric cards** — memory, CPU, threads, and GC at a glance
+- **Live metric cards** — memory, CPU, threads, GC, off-heap memory, file descriptors and container limits at a glance
+- **Memory page** — every pool and buffer, container limits, and a timeline of the last garbage collections
+- **Top CPU threads** — on the threads page, live
 - **JVM status bar** — uptime, PID, Java version, JVM name always visible in the header
 - **Interactive history chart** — switch between memory, CPU, threads, and GC to see trends
 - **Endpoints** — every route of your application with requests/s, error rate, 4xx count and p50/p95/p99 latency; click a row for its traces
@@ -278,6 +291,7 @@ heimdall.tracing.packages=com.example
 | GET | `/heimdall/api/metrics` | Current JVM snapshot |
 | GET | `/heimdall/api/metrics/history` | Last N metric snapshots |
 | POST | `/heimdall/api/metrics/gc` | Trigger a garbage collection |
+| GET | `/heimdall/api/metrics/gc/events` | The last garbage collections (up to 200), most recent first |
 | GET | `/heimdall/api/metrics/heapdump?live=true` | Download a `.hprof` heap dump (pauses the JVM — dev/staging only) |
 | GET | `/heimdall/api/beans/graph` | CDI bean dependency graph |
 | GET | `/heimdall/api/beans/stats` | Per-method call stats of `@HeimdallMonitor` beans (calls, errors, avg/min/max, p50/p95/p99, last-minute rate and error %, health) |

@@ -4,6 +4,8 @@ import { CopyButton } from '../../components/CopyButton'
 import { downloadJson, downloadText, timestampedName } from '../../utils/download'
 import { apiUrl } from '../../utils/api'
 import { diffDumps, toJstackText } from './dumpUtils'
+import { TopThreads } from '../../components/TopThreads'
+import { ThreadCpu } from '../../types/metrics'
 
 const STATE_COLORS: Record<string, string> = {
   RUNNABLE:      '#00e5a0',
@@ -184,7 +186,7 @@ function ComparePanel({ base, current }: { base: ThreadDump; current: ThreadDump
   )
 }
 
-export function ThreadDumpPage() {
+export function ThreadDumpPage({ topThreads }: { topThreads?: ThreadCpu[] | null }) {
   const [history, setHistory] = useState<ThreadDumpSummary[]>([])
   const [dump, setDump] = useState<ThreadDump | null>(null)
   const [compareBase, setCompareBase] = useState<ThreadDump | null>(null)
@@ -268,6 +270,7 @@ export function ThreadDumpPage() {
 
   return (
     <div className="p-6 max-w-full">
+      <TopThreads threads={topThreads} />
       <div className="flex items-center justify-between mb-5 gap-2 flex-wrap">
         <h2 className="font-mono text-xs tracking-widest uppercase text-gray-500">Thread Dump</h2>
         <div className="flex items-center gap-2">

@@ -2,7 +2,10 @@ package com.fischer.heimdall.stats;
 
 import org.junit.jupiter.api.Test;
 
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Random;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -31,10 +34,10 @@ class LatencyHistogramTest {
     @Test
     void percentilesStayWithinBucketResolution() {
         LatencyHistogram histogram = new LatencyHistogram();
-        // uniform 1..1000 ms, shuffled
-        IntStream.rangeClosed(1, 1000).boxed()
-                .sorted((a, b) -> ThreadLocalRandom.current().nextInt(-1, 2))
-                .forEach(ms -> histogram.record(ms * 1_000_000L));
+        // uniform 1..1000 ms, in random order
+        List<Integer> values = new ArrayList<>(IntStream.rangeClosed(1, 1000).boxed().toList());
+        Collections.shuffle(values, new Random(42));
+        values.forEach(ms -> histogram.record(ms * 1_000_000L));
 
         LatencyHistogram.Percentiles p = histogram.percentiles();
         assertEquals(1000, p.count());

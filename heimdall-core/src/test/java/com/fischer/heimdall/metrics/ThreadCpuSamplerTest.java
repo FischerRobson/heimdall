@@ -1,0 +1,60 @@
+package com.fischer.heimdall.metrics;
+
+import org.junit.jupiter.api.Test;
+
+import java.lang.management.ManagementFactory;
+import java.lang.management.ThreadInfo;
+import java.lang.management.ThreadMXBean;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class ThreadCpuSamplerTest {
+
+    private final ThreadMXBean mx = ManagementFactory.getThreadMXBean();
+
+    private List<ThreadCpu> sample(ThreadCpuSampler sampler) {
+        long[] ids = mx.getAllThreadIds();
+        ThreadInfo[] infos = mx.getThreadInfo(ids, 0);
+        return sampler.top(ids, infos);
+    }
+
+    @Test
+    void findsTheThreadThatBurnsCpu() throws InterruptedException {
+        ThreadCpuSampler sampler = new ThreadCpuSampler();
+        AtomicBoolean stop = new AtomicBoolean();
+        Thread burner = new Thread(() -> {
+            long x = 0;
+            while (!stop.get()) x += System.nanoTime() % 7;
+            if (x == 42) System.out.println();
+        }, "cpu-burner");
+        burner.start();
+        try {
+            assertTrue(sample(sampler).isEmpty(), "the first sample has nothing to compare with");
+            Thread.sleep(300);
+            List<ThreadCpu> top = sample(sampler);
+
+            assertTrue(top.size() <= ThreadCpuSampler.TOP);
+            ThreadCpu first = top.get(0);
+            assertEquals("cpu-burner", first.name());
+            assertTrue(first.cpuPercent() > 30, "burner at " + first.cpuPercent() + "%");
+            assertTrue(first.cpuPercent() <= 100);
+        } finally {
+            stop.set(true);
+            burner.join();
+        }
+    }
+
+    @Test
+    void allocationRateNeedsTwoSamples() {
+        ThreadCpuSampler sampler = new ThreadCpuSampler();
+        assertNull(sampler.allocationRateMbPerSec());
+        byte[][] garbage = new byte[64][];
+        for (int i = 0; i < garbage.length; i++) garbage[i] = new byte[1024 * 1024];
+        Double rate = sampler.allocationRateMbPerSec();
+        assertNotNull(rate);
+        assertTrue(rate > 0, "allocated 64 MB, rate " + rate);
+        assertEquals(64, garbage.length);
+    }
+}

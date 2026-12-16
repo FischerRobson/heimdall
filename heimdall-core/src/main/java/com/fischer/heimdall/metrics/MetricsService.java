@@ -1,6 +1,7 @@
 package com.fischer.heimdall.metrics;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import com.fischer.heimdall.tracing.HeimdallMonitor;
 import com.fischer.heimdall.utils.ByteConverter;
 import com.fischer.heimdall.utils.TimeConverter;
@@ -12,6 +13,16 @@ import java.util.*;
 @ApplicationScoped
 @HeimdallMonitor
 public class MetricsService {
+
+    // null when constructed directly (unit tests): those sections are then left out
+    @Inject
+    ThreadCpuSampler threadCpuSampler;
+
+    @Inject
+    GcEventListener gcEvents;
+
+    @Inject
+    ContainerLimitsReader containerLimitsReader;
 
     public MemoryInfo getMemoryInfo() {
         MemoryMXBean memoryMXBean = ManagementFactory.getMemoryMXBean();
@@ -48,17 +59,14 @@ public class MetricsService {
         return garbageCollectorInfo;
     }
 
-    private com.fischer.heimdall.metrics.ThreadInfo getThreadInfo() {
+    private com.fischer.heimdall.metrics.ThreadInfo getThreadInfo(long[] ids, ThreadInfo[] infos) {
         ThreadMXBean threadMXBean = ManagementFactory.getThreadMXBean();
-
-        long[] ids = threadMXBean.getAllThreadIds();
 
         int blocked = 0;
         int waiting = 0;
         int timedWaiting = 0;
 
-        for(long id: ids) {
-            ThreadInfo threadInfo = threadMXBean.getThreadInfo(id);
+        for (ThreadInfo threadInfo : infos) {
             if (threadInfo == null) continue;
             Thread.State state = threadInfo.getThreadState();
             if (state == Thread.State.BLOCKED){
@@ -110,7 +118,69 @@ public class MetricsService {
     }
 
     public Metrics getMetrics() {
-        return new Metrics(getMemoryInfo(), getGarbageCollectorInfo(), getThreadInfo(), getCPUInfo(), getJvmInfo());
+        ThreadMXBean threadMXBean = ManagementFactory.getThreadMXBean();
+        long[] ids = threadMXBean.getAllThreadIds();
+        // one call for every thread (depth 0: no stack traces), instead of one per thread
+        ThreadInfo[] infos = threadMXBean.getThreadInfo(ids, 0);
+
+        Metrics metrics = new Metrics(getMemoryInfo(), getGarbageCollectorInfo(), getThreadInfo(ids, infos),
+                getCPUInfo(), getJvmInfo());
+        metrics.setMemoryPools(getMemoryPools());
+        metrics.setProcessInfo(getProcessInfo());
+        if (containerLimitsReader != null) metrics.setContainerLimits(containerLimitsReader.read());
+        if (threadCpuSampler != null) {
+            metrics.setTopThreads(threadCpuSampler.top(ids, infos));
+            Double allocation = threadCpuSampler.allocationRateMbPerSec();
+            if (gcEvents != null) metrics.setGcActivity(gcEvents.lastMinute(allocation));
+        }
+        return metrics;
+    }
+
+    MemoryPoolsInfo getMemoryPools() {
+        MemoryUsage nonHeap = ManagementFactory.getMemoryMXBean().getNonHeapMemoryUsage();
+        double metaspaceUsed = 0;
+        Double metaspaceMax = null;
+        List<MemoryPoolsInfo.Pool> pools = new ArrayList<>();
+        for (MemoryPoolMXBean pool : ManagementFactory.getMemoryPoolMXBeans()) {
+            MemoryUsage usage = pool.getUsage();
+            if (usage == null) continue;   // pool no longer valid
+            Double max = usage.getMax() > 0 ? ByteConverter.toMegabytes(usage.getMax()) : null;
+            pools.add(new MemoryPoolsInfo.Pool(pool.getName(), pool.getType().name(),
+                    ByteConverter.toMegabytes(usage.getUsed()), ByteConverter.toMegabytes(usage.getCommitted()), max));
+            if (pool.getName().equals("Metaspace")) {
+                metaspaceUsed = ByteConverter.toMegabytes(usage.getUsed());
+                metaspaceMax = max;
+            }
+        }
+
+        double directUsed = 0;
+        double directCapacity = 0;
+        List<MemoryPoolsInfo.Buffer> buffers = new ArrayList<>();
+        for (BufferPoolMXBean buffer : ManagementFactory.getPlatformMXBeans(BufferPoolMXBean.class)) {
+            buffers.add(new MemoryPoolsInfo.Buffer(buffer.getName(), buffer.getCount(),
+                    ByteConverter.toMegabytes(Math.max(0, buffer.getMemoryUsed())),
+                    ByteConverter.toMegabytes(Math.max(0, buffer.getTotalCapacity()))));
+            if (buffer.getName().equals("direct")) {
+                directUsed = ByteConverter.toMegabytes(Math.max(0, buffer.getMemoryUsed()));
+                directCapacity = ByteConverter.toMegabytes(Math.max(0, buffer.getTotalCapacity()));
+            }
+        }
+
+        return new MemoryPoolsInfo(ByteConverter.toMegabytes(nonHeap.getUsed()),
+                ByteConverter.toMegabytes(nonHeap.getCommitted()), metaspaceUsed, metaspaceMax,
+                directUsed, directCapacity, pools, buffers);
+    }
+
+    ProcessInfo getProcessInfo() {
+        ClassLoadingMXBean classes = ManagementFactory.getClassLoadingMXBean();
+        Long open = null;
+        Long max = null;
+        if (ManagementFactory.getOperatingSystemMXBean() instanceof com.sun.management.UnixOperatingSystemMXBean unix) {
+            open = unix.getOpenFileDescriptorCount();
+            max = unix.getMaxFileDescriptorCount();
+        }
+        return new ProcessInfo(classes.getLoadedClassCount(), classes.getUnloadedClassCount(),
+                classes.getTotalLoadedClassCount(), open, max);
     }
 
     public GcResult triggerGarbageCollection() {

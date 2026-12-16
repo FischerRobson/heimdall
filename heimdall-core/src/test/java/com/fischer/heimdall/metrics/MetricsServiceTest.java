@@ -49,6 +49,37 @@ class MetricsServiceTest {
     }
 
     @Test
+    void memoryPoolsAndBuffersAreListed() {
+        MemoryPoolsInfo pools = service.getMemoryPools();
+
+        assertTrue(pools.nonHeapUsedMb() > 0);
+        assertTrue(pools.metaspaceUsedMb() > 0);
+        assertTrue(pools.pools().stream().anyMatch(p -> p.type().equals("HEAP")));
+        assertTrue(pools.pools().stream().anyMatch(p -> p.name().equals("Metaspace")));
+        assertTrue(pools.buffers().stream().anyMatch(b -> b.name().equals("direct")));
+    }
+
+    @Test
+    void processInfoCountsClasses() {
+        ProcessInfo info = service.getProcessInfo();
+        assertTrue(info.classesLoaded() > 0);
+        assertTrue(info.classesLoadedTotal() >= info.classesLoaded());
+        if (info.openFileDescriptors() != null) {
+            assertTrue(info.openFileDescriptors() > 0);
+            assertTrue(info.maxFileDescriptors() >= info.openFileDescriptors());
+        }
+    }
+
+    @Test
+    void snapshotWithoutCollaboratorsLeavesThoseSectionsOut() {
+        Metrics metrics = service.getMetrics();
+        assertNotNull(metrics.getMemoryPools());
+        assertNotNull(metrics.getProcessInfo());
+        assertNull(metrics.getTopThreads());
+        assertNull(metrics.getGcActivity());
+    }
+
+    @Test
     void gcResultIsConsistent() {
         GcResult result = service.triggerGarbageCollection();
 

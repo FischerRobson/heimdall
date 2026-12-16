@@ -1,6 +1,7 @@
 import { CpuInfo } from "../../components/CpuInfo";
 import { GarbageCollectorInfo } from "../../components/GarbageCollectorInfo";
 import { MemoryInfo } from "../../components/MemoryInfo";
+import { NativeMemoryInfo } from "../../components/NativeMemoryInfo";
 import { MetricsChart, SnapshotEntry } from "../../components/MetricsChart";
 import { ThreadInfo } from "../../components/ThreadInfo";
 import { Metrics } from "../../types/metrics";
@@ -19,6 +20,7 @@ export function DashboardPage({ metrics, history }: Props) {
       <CpuInfo data={metrics.cpuInfo} />
       <ThreadInfo data={metrics.threadInfo} />
       <GarbageCollectorInfo data={metrics.garbageCollectorInfo} />
+      <NativeMemoryInfo data={metrics} />
     </div>
   )
 }

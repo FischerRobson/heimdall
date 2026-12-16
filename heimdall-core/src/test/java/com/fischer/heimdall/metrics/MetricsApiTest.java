@@ -78,4 +78,34 @@ class MetricsApiTest {
                 .body("status", equalTo("UP"))
                 .body("snapshots", greaterThan(0));
     }
+
+    @Test
+    void snapshotHasTheJvmDetails() {
+        given().get("/heimdall/api/metrics")
+                .then()
+                .statusCode(200)
+                .body("memoryPools.metaspaceUsedMb", greaterThan(0f))
+                .body("memoryPools.buffers.name", hasItem("direct"))
+                .body("processInfo.classesLoaded", greaterThan(0))
+                .body("topThreads", notNullValue())
+                .body("gcActivity.collectionsLastMinute", greaterThanOrEqualTo(0));
+    }
+
+    @Test
+    void gcEventsAfterACollection() throws InterruptedException {
+        given().post("/heimdall/api/metrics/gc").then().statusCode(200);
+        // the notification comes in on the JVM's own thread
+        for (int i = 0; i < 50; i++) {
+            int size = given().get("/heimdall/api/metrics/gc/events").then().statusCode(200)
+                    .extract().path("size()");
+            if (size > 0) break;
+            Thread.sleep(100);
+        }
+        given().get("/heimdall/api/metrics/gc/events")
+                .then()
+                .body("size()", greaterThan(0))
+                .body("[0].collector", notNullValue())
+                .body("[0].durationMs", greaterThanOrEqualTo(0))
+                .body("[0].freedMb", notNullValue());
+    }
 }

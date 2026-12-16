@@ -113,6 +113,15 @@ Primeira fase do plano de execução dos itens P8–P13 e "Qualidade e projeto".
 - UI: página **Endpoints** (tabela ordenável, barra de p95; clicar abre os traces filtrados via `#/trace?endpoint=...`); coluna p95 na tabela por método da página Beans.
 - Validado no demo sob carga: `GET /orders/report` com p50 ≈ 667 ms e p95 ≈ 871 ms (atraso simulado de 400–900 ms), 404 contados como 4xx, `/orders/fail` com 100% de erro, `OrderService.get` (que lança `NotFoundException`) sem erros.
 
+### Levantamento de 16/12/2026 — Fase 4 (métricas da JVM, P9)
+
+- Snapshot (`Metrics`) ganhou: `memoryPools` (non-heap, metaspace, cada pool, buffers direct/mapped), `processInfo` (classes, file descriptors), `containerLimits` (`ContainerLimitsReader`: cgroup v2 com o caminho de `/proc/self/cgroup`, fallback v1, cache de 1 min; tudo null fora de container com limite), `topThreads` (`ThreadCpuSampler`: delta de `getThreadCpuTime` sobre o tempo de parede desde a amostra anterior, top 10) e `gcActivity` (coletas, maior e total do último minuto + taxa de alocação via `getTotalThreadAllocatedBytes`).
+- `GcEventListener`: escuta as notificações de GC (registrado no startup, removido no shutdown), guarda as últimas 200 com coletor, ação, causa, duração e heap antes/depois. `GET /heimdall/api/metrics/gc/events`.
+- Débito corrigido: `getThreadInfo(ids, 0)` em lote, reaproveitado pela contagem de estados e pelo top de CPU.
+- UI: página **Memory** (pools com barra usado/committed/max, buffers, limites do container, timeline das coletas com a tabela das últimas 12), card "Off-heap & process" no dashboard, abas Off-heap / Allocation / GC time no gráfico (e no CSV), tabela "Top CPU threads" ao vivo na página de threads.
+- Validado no demo: pools e buffers aparecem, `System.gc()` gera um evento "end of major GC" com heap 21 → 12 MB, top threads mostra as threads do event loop e do compilador. 194 testes no core.
+- Observação: no WSL não há limite de cgroup, então o card de container mostra "no cgroup limits"; os limites foram testados com árvores falsas de cgroup v1/v2.
+
 ### Tracing (revisão anterior)
 
 Já feitos antes desta revisão: `tags` automáticas por parâmetro + `Heimdall.tag()`, captura de request/response body com redação de campos sensíveis, contexto de trace em Vert.x context locals.
@@ -192,11 +201,7 @@ Ordem sugerida, encaixando nas prioridades acima: a chave `heimdall.enabled` (j�
 - Concluído na Fase 3 (ver seção 1).
 
 #### P9 — Cobertura de métricas da JVM
-- Non-heap, metaspace e pools de memória (eden, survivor, old) via `MemoryPoolMXBean`.
-- Memória direta e mapeada (`BufferPoolMXBean`), onde Netty/Vert.x costumam vazar.
-- Pausas de GC reais com `GarbageCollectionNotificationInfo`: duração de cada pausa, memória liberada por ciclo e taxa de alocação. Hoje só há tempo e contagem acumulados.
-- Top threads por CPU (`ThreadMXBean.getThreadCpuTime`), com delta entre coletas.
-- Limites do container (cgroup: CPU e memória), file descriptors abertos e classes carregadas/descarregadas.
+- Concluído na Fase 4 (ver seção 1).
 
 #### P10 — Histórico estendido
 - Hoje são 60 snapshots de 3 s (~3 min). Manter uma segunda série reduzida em memória (ex.: 1 h em resolução de 1 min, com média/máx por janela) para ver o que aconteceu antes de abrir o dashboard.
@@ -224,6 +229,5 @@ Ordem sugerida, encaixando nas prioridades acima: a chave `heimdall.enabled` (j�
 ## 4. Débitos menores encontrados na revisão
 
 - Memória dos containers Docker inclui page cache (o `docker stats` desconta `inactive_file`).
-- `MetricsService.getThreadInfo` chama `getThreadInfo(id)` uma vez por thread — usar a versão em lote.
 - `HealthResource` tem a versão `"1.0.0"` fixa no código.
 - Mais testes: os mappers de exceção por resource e os caminhos de detecção via CDI (Redis/RabbitMQ) seguem sem teste.

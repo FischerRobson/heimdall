@@ -10,6 +10,7 @@ export interface SnapshotEntry {
 
 const CSV_HEADERS = [
   'timestamp', 'heap_used_mb', 'heap_committed_mb', 'heap_max_mb', 'heap_percent',
+  'non_heap_used_mb', 'metaspace_used_mb', 'direct_used_mb', 'allocation_mb_per_s', 'gc_longest_ms_last_min',
   'process_cpu_percent', 'system_cpu_percent',
   'threads', 'threads_blocked', 'threads_waiting', 'threads_timed_waiting', 'threads_peak',
   'gc_collections', 'gc_time_ms',
@@ -21,6 +22,8 @@ function exportCsv(history: SnapshotEntry[]) {
     return [
       timestamp,
       m.memoryInfo.inUsage, m.memoryInfo.committed, m.memoryInfo.maxAllowed, m.memoryInfo.percentage,
+      m.memoryPools?.nonHeapUsedMb, m.memoryPools?.metaspaceUsedMb, m.memoryPools?.directUsedMb,
+      m.gcActivity?.allocationRateMbPerSec, m.gcActivity?.maxDurationMsLastMinute,
       m.cpuInfo.processCpuLoad, m.cpuInfo.systemCpuLoad,
       m.threadInfo.threadCount, m.threadInfo.threadBlocked, m.threadInfo.threadWaiting,
       m.threadInfo.threadTimedWaiting, m.threadInfo.threadPeak,
@@ -36,7 +39,7 @@ interface Props {
 }
 
 
-type MetricKey = 'memory' | 'cpu' | 'threads' | 'gc'
+type MetricKey = 'memory' | 'nonheap' | 'cpu' | 'threads' | 'gc' | 'alloc' | 'pause'
 
 interface TabConfig {
   label: string
@@ -63,6 +66,21 @@ const tabs: Record<MetricKey, TabConfig> = {
       { label: 'COMMITTED', value: `${m.memoryInfo.committed} MB` },
       { label: 'MAX', value: `${m.memoryInfo.maxAllowed} MB` },
       { label: 'INITIAL', value: `${m.memoryInfo.initialMemory} MB` },
+    ]
+  },
+  nonheap: {
+    label: 'Off-heap',
+    color: '#2dd4bf',
+    activeClass: 'border-[#2dd4bf] text-[#2dd4bf] bg-[#2dd4bf]/5',
+    getValue: (m) => round1((m.memoryPools?.nonHeapUsedMb ?? 0) + (m.memoryPools?.directUsedMb ?? 0)),
+    getUnit: () => 'MB',
+    getSub: () => 'non-heap + direct buffers',
+    getDataKey: () => 'nonheap',
+    getSubStats: (m) => [
+      { label: 'NON-HEAP', value: `${m.memoryPools?.nonHeapUsedMb ?? '–'} MB` },
+      { label: 'METASPACE', value: `${m.memoryPools?.metaspaceUsedMb ?? '–'} MB` },
+      { label: 'DIRECT', value: `${m.memoryPools?.directUsedMb ?? '–'} MB` },
+      { label: 'CLASSES', value: `${m.processInfo?.classesLoaded ?? '–'}` },
     ]
   },
   cpu: {
@@ -107,7 +125,41 @@ const tabs: Record<MetricKey, TabConfig> = {
       label: gc.name.replace('G1 ', '').toUpperCase(),
       value: `${gc.collectionCount} · ${gc.collectionTime}ms`
     }))
+  },
+  alloc: {
+    label: 'Allocation',
+    color: '#f472b6',
+    activeClass: 'border-[#f472b6] text-[#f472b6] bg-[#f472b6]/5',
+    getValue: (m) => m.gcActivity?.allocationRateMbPerSec ?? 0,
+    getUnit: () => 'MB/s',
+    getSub: () => 'allocated since the previous snapshot',
+    getDataKey: () => 'alloc',
+    getSubStats: (m) => [
+      { label: 'RATE', value: `${m.gcActivity?.allocationRateMbPerSec ?? '–'} MB/s` },
+      { label: 'GCS / MIN', value: `${m.gcActivity?.collectionsLastMinute ?? '–'}` },
+      { label: 'HEAP USED', value: `${m.memoryInfo.inUsage} MB` },
+      { label: 'HEAP %', value: `${m.memoryInfo.percentage}%` },
+    ]
+  },
+  pause: {
+    label: 'GC time',
+    color: '#fb923c',
+    activeClass: 'border-[#fb923c] text-[#fb923c] bg-[#fb923c]/5',
+    getValue: (m) => m.gcActivity?.maxDurationMsLastMinute ?? 0,
+    getUnit: () => 'ms',
+    getSub: () => 'longest collection, last minute',
+    getDataKey: () => 'pause',
+    getSubStats: (m) => [
+      { label: 'LONGEST', value: `${m.gcActivity?.maxDurationMsLastMinute ?? '–'} ms` },
+      { label: 'TOTAL', value: `${m.gcActivity?.totalDurationMsLastMinute ?? '–'} ms` },
+      { label: 'COLLECTIONS', value: `${m.gcActivity?.collectionsLastMinute ?? '–'}` },
+      { label: 'ALLOCATION', value: `${m.gcActivity?.allocationRateMbPerSec ?? '–'} MB/s` },
+    ]
   }
+}
+
+function round1(value: number) {
+  return Math.round(value * 10) / 10
 }
 
 export function MetricsChart({ history }: Props) {
