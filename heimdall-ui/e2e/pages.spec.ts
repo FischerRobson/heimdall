@@ -88,3 +88,10 @@ test('runtime page streams logs and lists config, jobs and caches', async ({ aut
   await page.getByRole('tab', { name: 'cache' }).click()
   await expect(page.getByText('order-summary')).toBeVisible()
 })
+
+test('profiling page samples CPU into a flame graph', async ({ authed: page }) => {
+  await page.getByRole('button', { name: 'profiling' }).click()
+  await page.getByRole('button', { name: 'start sampling' }).click()
+  await expect(page.getByRole('img', { name: 'flame graph' })).toBeVisible({ timeout: 20_000 })
+  await page.getByRole('button', { name: 'stop sampling' }).click()
+})

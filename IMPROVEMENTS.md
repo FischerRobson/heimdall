@@ -135,6 +135,16 @@ Primeira fase do plano de execução dos itens P8–P13 e "Qualidade e projeto".
 - Página de traces: filtro "> X ms" e chips 2xx/3xx/4xx/5xx, combináveis com a busca, os filtros antigos e o filtro por endpoint; o export respeita todos.
 - Testes: `PathPatternsTest` e `ExcludePathsTest` (perfil com exclusões: sem trace, mas contado).
 
+### Levantamento de 16/12/2026 — Fase 8 (JFR, P12)
+
+- Flag nova `heimdall.features.jfr` (sensível). `/features` também a reporta `false` quando o JFR não existe na JVM (`profiling/JfrSupport`, ex.: imagem nativa sem JFR).
+- **Flame graph sem agente** (`ProfilingSession`): `RecordingStream` sob demanda com `jdk.ExecutionSample` a cada 20 ms, dobrado numa árvore de chamadas (até 128 frames de profundidade, até 50 mil nós; `GET /profiling/flamegraph` corta o que tem menos de 0,1% das amostras). Para sozinho após 5 min sem leitura pela UI.
+- **Pinning de virtual threads**: `jdk.VirtualThreadPinned` (≥ 20 ms) com duração, thread e stack, num anel de 100 (`GET /profiling/pinned`). No JDK 24+ `synchronized` não prende mais (JEP 491) — o teste correspondente só roda até o 23.
+- **Gravação JFR** (`JfrRecorder`): uma por vez, configuração `profile`, até 10 min e 200 MB; o download para a gravação, grava num diretório temporário só do dono, transmite e apaga, e descarta a gravação.
+- UI: página **Profiling** (grupo jvm, só com a flag): icicle em SVG próprio (zoom por clique, busca que destaca frames, cor por pacote: app quente, JDK/framework frios), tabela de pinning com stack expansível, gravar/parar/baixar `.jfr`.
+- Demo: `slowReport` faz ~50 ms de CPU real (`reconcile`) para aparecer no flame graph. O e2e do CI agora liga as flags sensíveis que as páginas testadas usam (faltava desde a Fase 7).
+- Testes: `ProfilingApiTest` (árvore com o método que queima CPU, gravação baixada começa com `FLR` e some depois do download), `PinnedEventsTest`, `FeatureFlagsTest` (403), Vitest de `flame.ts`. 209 testes no core.
+
 ### Levantamento de 16/12/2026 — Fase 7 (operação em runtime, P11)
 
 - **Logs** (`runtime/LogCapture`): `Handler` no logger raiz do JBoss LogManager, instalado no startup quando `heimdall.features.logs` está ligado. Guarda os últimos 1000 registros (mensagem até 4 KB, stack até 8 KB) e ignora `com.fischer.heimdall.*` e `io.quarkus.websockets*` (para o envio não gerar log que vira o próximo envio). Lotes enviados a cada 1 s pelo WebSocket `/heimdall/ws/logs` (o histórico vai no `@OnOpen`); `GET /heimdall/api/logs/recent`.
@@ -145,7 +155,7 @@ Primeira fase do plano de execução dos itens P8–P13 e "Qualidade e projeto".
 - Flags novas em `Feature`: `logs`, `log-levels`, `config`, `scheduler-control`, `cache-control` (todas sensíveis: desligadas em prod se não configuradas).
 - UI: página **Runtime** com abas Logs (ao vivo, filtro por nível/texto, pausar, stack expansível), Loggers (filtro, "set X to DEBUG" para um nome novo, reset), Config (fontes ruidosas ocultas por padrão, extensões ao lado), Scheduler e Cache (só aparece com o módulo).
 - Demo: usa `heimdall-cache`, tem `GET /orders/summary/{prefix}` com `@CacheResult`, chamado pelo gerador de carga.
-- Testes: `RuntimeApiTest` (captura, filtro dos próprios logs, níveis, config mascarada, extensões, pause/resume), `FeatureFlagsTest` (403 com as flags desligadas), `CacheResourceTest` no módulo novo. 218 testes no core + 4 no cache.
+- Testes: `RuntimeApiTest` (captura, filtro dos próprios logs, níveis, config mascarada, extensões, pause/resume), `FeatureFlagsTest` (403 com as flags desligadas), `CacheResourceTest` no módulo novo. 204 testes no core + 4 no cache.
 
 ### Tracing (revisão anterior)
 
@@ -234,9 +244,7 @@ Ordem sugerida, encaixando nas prioridades acima: a chave `heimdall.enabled` (j�
 - Concluído na Fase 7 (ver seção 1), exceto "disparar agora" no scheduler (sem API no Quarkus).
 
 #### P12 — Diferenciais com JFR
-- Iniciar/parar uma gravação JFR pela UI e baixar o `.jfr`.
-- Flame graph de CPU a partir de eventos `jdk.ExecutionSample` via JFR streaming (profiling sem agente).
-- Virtual threads (Java 21): exibir eventos `jdk.VirtualThreadPinned`, com stack e duração.
+- Concluído na Fase 8 (ver seção 1).
 
 #### P13 — Métricas da aplicação (Micrometer)
 - Se a app tiver Micrometer, listar e plotar qualquer métrica do registry (inclusive as customizadas), reaproveitando o `MetricsChart`.

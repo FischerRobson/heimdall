@@ -25,7 +25,9 @@ public enum Feature {
     /** Pause and resume @Scheduled jobs. */
     SCHEDULER_CONTROL("scheduler-control", true),
     /** Invalidate application caches (heimdall-cache module). */
-    CACHE_CONTROL("cache-control", true);
+    CACHE_CONTROL("cache-control", true),
+    /** JFR recordings, CPU sampling (flame graph) and virtual thread pinning. */
+    JFR("jfr", true);
 
     private final String key;
     private final boolean sensitive;

@@ -7,6 +7,7 @@ import { JvmInfo } from './components/JvmInfo'
 import { BifrostLoader } from './components/BifrostLoader'
 import { DashboardPage } from './pages/dashboard/DashboardPage'
 import { apiUrl } from './utils/api'
+import { useFeature } from './hooks/useFeatures'
 
 // the dashboard is the landing page and stays in the main bundle; the other pages are
 // split into their own chunks (BeansPage pulls in @xyflow/react) and load on first visit
@@ -17,14 +18,15 @@ const ConnectionsPage = lazy(() => import('./pages/connections/ConnectionsPage')
 const EndpointsPage   = lazy(() => import('./pages/endpoints/EndpointsPage').then(m => ({ default: m.EndpointsPage })))
 const MemoryPage      = lazy(() => import('./pages/memory/MemoryPage').then(m => ({ default: m.MemoryPage })))
 const RuntimePage     = lazy(() => import('./pages/runtime/RuntimePage').then(m => ({ default: m.RuntimePage })))
+const ProfilingPage   = lazy(() => import('./pages/profiling/ProfilingPage').then(m => ({ default: m.ProfilingPage })))
 const ThreadDumpPage  = lazy(() => import('./pages/threads/ThreadDumpPage').then(m => ({ default: m.ThreadDumpPage })))
 
-type Page = 'dashboard' | 'runtime' | 'memory' | 'docker' | 'beans' | 'trace' | 'endpoints' | 'conns' | 'threads'
+type Page = 'dashboard' | 'runtime' | 'profiling' | 'memory' | 'docker' | 'beans' | 'trace' | 'endpoints' | 'conns' | 'threads'
 
 // navigation, grouped so it still scans once more pages arrive
 const NAV: readonly { group: string, pages: readonly Page[] }[] = [
   { group: 'overview', pages: ['dashboard'] },
-  { group: 'jvm', pages: ['memory', 'threads'] },
+  { group: 'jvm', pages: ['memory', 'threads', 'profiling'] },
   { group: 'app', pages: ['endpoints', 'trace', 'beans', 'conns', 'runtime'] },
   { group: 'infra', pages: ['docker'] },
 ]
@@ -36,6 +38,7 @@ export function App() {
   const [beanGraphError, setBeanGraphError] = useState(false)
   const [page, setPage] = useHashPage(PAGES, 'dashboard')
   const [hoveredPage, setHoveredPage] = useState<string | null>(null)
+  const jfr = useFeature('jfr')
 
   // the bean graph doesn't change at runtime — load it once, retrying until it works
   useEffect(() => {
@@ -83,7 +86,7 @@ export function App() {
             <div key={group} className="flex flex-col gap-1">
               <span className="font-mono text-gray-700 tracking-widest uppercase" style={{ fontSize: '9px' }}>{group}</span>
               <div className="flex gap-2">
-                {pages.map(p => (
+                {pages.filter(p => p !== 'profiling' || jfr).map(p => (
                   <button
                     key={p}
                     onClick={() => setPage(p)}
@@ -120,6 +123,7 @@ export function App() {
           {page === 'threads' && <ThreadDumpPage topThreads={metrics?.topThreads} />}
           {page === 'memory' && <MemoryPage metrics={metrics} />}
           {page === 'runtime' && <RuntimePage />}
+          {page === 'profiling' && jfr && <ProfilingPage />}
         </Suspense>
       </div>
     </div>

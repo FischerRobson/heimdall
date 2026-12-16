@@ -30,7 +30,8 @@ class FeatureFlagsTest {
                     "heimdall.features.logs", "false",
                     "heimdall.features.log-levels", "false",
                     "heimdall.features.config", "false",
-                    "heimdall.features.scheduler-control", "false");
+                    "heimdall.features.scheduler-control", "false",
+                    "heimdall.features.jfr", "false");
         }
     }
 
@@ -53,6 +54,8 @@ class FeatureFlagsTest {
         given().contentType(ContentType.JSON).body(Map.of("level", "DEBUG"))
                 .put("/heimdall/api/logs/loggers/x").then().statusCode(403);
         given().get("/heimdall/api/config").then().statusCode(403);
+        given().post("/heimdall/api/profiling/sampling/start").then().statusCode(403);
+        given().get("/heimdall/api/profiling/recording/download").then().statusCode(403);
         given().post("/heimdall/api/scheduler/jobs/sample-job/pause").then().statusCode(403);
         // the job list itself stays readable, without controls
         given().get("/heimdall/api/scheduler/jobs").then().statusCode(200).body("canControl", is(false));

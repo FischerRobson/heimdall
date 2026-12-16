@@ -48,7 +48,21 @@ public class OrderService {
     /** Deliberately slow, to see a long span in the waterfall. */
     public List<Order> slowReport() {
         OrderRepository.simulateLatency(400, 900);
-        return repository.findAll();
+        List<Order> orders = repository.findAll();
+        reconcile(orders);
+        return orders;
+    }
+
+    /** Real CPU work (~50 ms), so the report shows up in the profiling page's flame graph. */
+    long reconcile(List<Order> orders) {
+        long hash = 17;
+        long until = System.nanoTime() + 50_000_000L;
+        while (System.nanoTime() < until) {
+            for (Order order : orders) {
+                hash = hash * 31 + Double.hashCode(Math.sqrt(order.total() * hash));
+            }
+        }
+        return hash;
     }
 
     /** Deliberately failing, to see an error span. */

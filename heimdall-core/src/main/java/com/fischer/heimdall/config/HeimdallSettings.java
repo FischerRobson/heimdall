@@ -77,7 +77,10 @@ public class HeimdallSettings {
     public Map<String, Boolean> features() {
         Map<String, Boolean> view = new LinkedHashMap<>();
         for (Feature feature : Feature.values()) {
-            view.put(feature.key(), isOn(feature));
+            boolean on = isOn(feature);
+            // switched on but impossible here (e.g. a native image without JFR)
+            if (feature == Feature.JFR) on = on && com.fischer.heimdall.profiling.JfrSupport.available();
+            view.put(feature.key(), on);
         }
         return view;
     }

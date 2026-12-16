@@ -181,6 +181,7 @@ The Heimdall dashboard provides:
 - **Endpoints** — every route of your application with requests/s, error rate, 4xx count and p50/p95/p99 latency; click a row for its traces
 - **Bean dependency graph** — visualize your CDI bean tree with focus, search, and scope filters
 - **Connection panel** — auto-detected connection pools with live stats
+- **Profiling page** — CPU flame graph sampled with JFR (no agent), virtual thread pinning events, and JFR recordings to download (`heimdall.features.jfr`)
 - **Runtime page** — the live application log (filter by level and text, pause), logger levels changed at runtime, the effective configuration with secrets masked and the installed extensions, `@Scheduled` jobs with last/next run and pause/resume, and caches with invalidation (`heimdall-cache`)
 - **Docker page** — full-page container dashboard grouped by cluster
 - **Bifrost loader** — animated loading screen while connecting to the JVM
@@ -284,6 +285,7 @@ heimdall.features.log-levels=true
 heimdall.features.config=true
 heimdall.features.scheduler-control=true
 heimdall.features.cache-control=true
+heimdall.features.jfr=true
 # how often metrics are collected
 heimdall.scheduler.interval=3s
 # metric snapshots / request traces kept in memory
@@ -328,6 +330,12 @@ heimdall.tracing.exclude-paths=/health,/static/**
 | POST | `/heimdall/api/scheduler/jobs/{id}/pause` · `/resume` | Pause or resume a job |
 | GET | `/heimdall/api/cache` | Caches and their size (`heimdall-cache`) |
 | DELETE | `/heimdall/api/cache/{name}` · `/heimdall/api/cache` | Invalidate one cache / all of them |
+| GET | `/heimdall/api/profiling/status` | Sampling and recording state |
+| POST | `/heimdall/api/profiling/sampling/start` · `/stop` | Start/stop CPU sampling (stops by itself after 5 idle minutes) |
+| GET / DELETE | `/heimdall/api/profiling/flamegraph` · `/heimdall/api/profiling/sampling` | The sampled call tree `{name, value, children}` / clear it |
+| GET | `/heimdall/api/profiling/pinned` | Virtual thread pinning events (≥ 20 ms) |
+| POST | `/heimdall/api/profiling/recording/start?seconds=60` · `/stop` | Start/stop a JFR recording (max 10 min) |
+| GET | `/heimdall/api/profiling/recording/download` | The recording as `.jfr` (stopped and discarded once downloaded) |
 | GET | `/heimdall/api/features` | Which features are on |
 | GET | `/heimdall/api/connections` | Detected connection pools |
 | GET | `/heimdall/api/traces` | Recent request traces (Heimdall's own requests excluded) |

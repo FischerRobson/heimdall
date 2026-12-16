@@ -81,7 +81,7 @@ class HeimdallSettingsTest {
                 "heimdall.enabled", "true")), LaunchMode.NORMAL);
         assertEquals(Map.of("heap-dump", false, "capture-bodies", false, "capture-headers", false,
                         "logs", false, "log-levels", false, "config", false,
-                        "scheduler-control", false, "cache-control", false),
+                        "scheduler-control", false, "cache-control", false, "jfr", false),
                 settings.features());
     }
 }
