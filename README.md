@@ -181,6 +181,7 @@ The Heimdall dashboard provides:
 - **Endpoints** — every route of your application with requests/s, error rate, 4xx count and p50/p95/p99 latency; click a row for its traces
 - **Bean dependency graph** — visualize your CDI bean tree with focus, search, and scope filters
 - **Connection panel** — auto-detected connection pools with live stats
+- **Metrics page** — any Micrometer meter of the application, picked from a filterable list and charted live (counters per second, timer mean/rate/max, gauges); needs a Micrometer registry in the application
 - **Profiling page** — CPU flame graph sampled with JFR (no agent), virtual thread pinning events, and JFR recordings to download (`heimdall.features.jfr`)
 - **Runtime page** — the live application log (filter by level and text, pause), logger levels changed at runtime, the effective configuration with secrets masked and the installed extensions, `@Scheduled` jobs with last/next run and pause/resume, and caches with invalidation (`heimdall-cache`)
 - **Docker page** — full-page container dashboard grouped by cluster
@@ -330,6 +331,8 @@ heimdall.tracing.exclude-paths=/health,/static/**
 | POST | `/heimdall/api/scheduler/jobs/{id}/pause` · `/resume` | Pause or resume a job |
 | GET | `/heimdall/api/cache` | Caches and their size (`heimdall-cache`) |
 | DELETE | `/heimdall/api/cache/{name}` · `/heimdall/api/cache` | Invalidate one cache / all of them |
+| GET | `/heimdall/api/app-metrics` | The application's Micrometer meters (name, type, unit, tags) |
+| GET | `/heimdall/api/app-metrics/value?name=…&tag=key:value` | A meter's current values (times in ms; counts and totals cumulative) |
 | GET | `/heimdall/api/profiling/status` | Sampling and recording state |
 | POST | `/heimdall/api/profiling/sampling/start` · `/stop` | Start/stop CPU sampling (stops by itself after 5 idle minutes) |
 | GET / DELETE | `/heimdall/api/profiling/flamegraph` · `/heimdall/api/profiling/sampling` | The sampled call tree `{name, value, children}` / clear it |

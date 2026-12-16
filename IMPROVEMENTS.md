@@ -135,6 +135,15 @@ Primeira fase do plano de execução dos itens P8–P13 e "Qualidade e projeto".
 - Página de traces: filtro "> X ms" e chips 2xx/3xx/4xx/5xx, combináveis com a busca, os filtros antigos e o filtro por endpoint; o export respeita todos.
 - Testes: `PathPatternsTest` e `ExcludePathsTest` (perfil com exclusões: sem trace, mas contado).
 
+### Levantamento de 16/12/2026 — Fase 9 (métricas da aplicação, P13)
+
+- `appmetrics/AppMetricsResource`: `GET /heimdall/api/app-metrics` lista todos os meters do `MeterRegistry` (nome, tipo, unidade, descrição, tags); `GET /app-metrics/value?name=&tag=chave:valor` lê um (ou todos com aquele nome, se as tags não fixarem um). Tempos sempre em ms, independente da unidade base do registry; valores acumulados (o cliente deriva taxas). Sem registry na app: `available: false`, sem erro.
+- UI: página **Metrics** (grupo app): lista filtrável (jvm.*, process.*, system.* ocultos por padrão — as páginas da JVM já mostram), até 8 meters acompanhados, guardados no `localStorage`, polling de 3 s, 5 min de série no cliente. Counter → por segundo; timer/summary → média por intervalo, taxa ou máximo; gauge → valor.
+- O gráfico do `MetricsChart` foi extraído para `components/SeriesChart` (área + máximo tracejado opcional), usado pelas duas páginas.
+- Demo: `quarkus-micrometer-registry-prometheus` e meters próprios (`demo.orders.created`, `demo.orders.amount`, `@Timed demo.orders.report`).
+- Débito antigo resolvido: o core não impõe mais registry Prometheus à aplicação (só `quarkus-micrometer`; o registry é dependência de teste).
+- Testes: `AppMetricsApiTest` (lista, counter por tag, timer em ms, gauge, várias séries, 404/400), Vitest de `series.ts`. 215 testes no core.
+
 ### Levantamento de 16/12/2026 — Fase 8 (JFR, P12)
 
 - Flag nova `heimdall.features.jfr` (sensível). `/features` também a reporta `false` quando o JFR não existe na JVM (`profiling/JfrSupport`, ex.: imagem nativa sem JFR).
@@ -247,7 +256,7 @@ Ordem sugerida, encaixando nas prioridades acima: a chave `heimdall.enabled` (j�
 - Concluído na Fase 8 (ver seção 1).
 
 #### P13 — Métricas da aplicação (Micrometer)
-- Se a app tiver Micrometer, listar e plotar qualquer métrica do registry (inclusive as customizadas), reaproveitando o `MetricsChart`.
+- Concluído na Fase 9 (ver seção 1).
 
 #### Qualidade e projeto
 - Card no Quarkus Dev UI (junto com a extensão do P5).

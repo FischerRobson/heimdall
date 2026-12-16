@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { ComposedChart, Area, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
 import { Metrics } from '../types/metrics'
 import { downloadCsv, downloadJson, timestampedName } from '../utils/download'
 import { apiUrl } from '../utils/api'
+import { SeriesChart } from './SeriesChart'
 
 type Range = '3m' | '1h'
 
@@ -278,52 +278,13 @@ export function MetricsChart({ history }: Props) {
         </div>
       )}
 
-      <ResponsiveContainer width="100%" height={120}>
-        <ComposedChart data={chartData} margin={{ top: 5, right: 0, left: 0, bottom: 0 }}>
-          <defs>
-            <linearGradient id={`grad-${selected}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={tab.color} stopOpacity={0.2} />
-              <stop offset="100%" stopColor={tab.color} stopOpacity={0} />
-            </linearGradient>
-          </defs>
-          <XAxis dataKey="time" hide />
-          <YAxis hide domain={['auto', 'auto']} />
-          <Tooltip
-            contentStyle={{
-              background: '#13161e',
-              border: '1px solid #1e2433',
-              borderRadius: '8px',
-              fontFamily: 'monospace',
-              fontSize: '11px',
-              color: '#e2e8f0'
-            }}
-            itemStyle={{ color: tab.color }}
-          />
-          <Area
-            type="monotone"
-            dataKey="value"
-            stroke={tab.color}
-            strokeWidth={1.5}
-            fill={`url(#grad-${selected})`}
-            dot={false}
-            activeDot={{ r: 4, fill: tab.color }}
-            isAnimationActive={false}
-            name={range === '1h' ? 'avg' : tab.label}
-          />
-          {range === '1h' && (
-            <Line
-              type="monotone"
-              dataKey="max"
-              stroke={tab.color}
-              strokeWidth={1}
-              strokeDasharray="4 3"
-              dot={false}
-              isAnimationActive={false}
-              name="max"
-            />
-          )}
-        </ComposedChart>
-      </ResponsiveContainer>
+      <SeriesChart
+        data={chartData}
+        color={tab.color}
+        id={selected}
+        name={range === '1h' ? 'avg' : tab.label}
+        showMax={range === '1h'}
+      />
 
       <div className="flex justify-between mt-1 mb-4">
         <span className="text-gray-600 font-mono text-xs">{firstLabel}</span>

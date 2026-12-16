@@ -95,3 +95,11 @@ test('profiling page samples CPU into a flame graph', async ({ authed: page }) =
   await expect(page.getByRole('img', { name: 'flame graph' })).toBeVisible({ timeout: 20_000 })
   await page.getByRole('button', { name: 'stop sampling' }).click()
 })
+
+test('app metrics page charts a demo meter', async ({ authed: page }) => {
+  await page.getByRole('button', { name: 'metrics', exact: true }).click()
+  await page.getByLabel('filter meters').fill('demo.orders.created')
+  await page.getByRole('button', { name: /demo\.orders\.created/ }).click()
+  await expect(page.getByText('Watching')).toBeVisible()
+  await expect(page.getByText('per second')).toBeVisible()
+})

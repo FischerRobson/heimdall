@@ -2,6 +2,8 @@ package com.example.demo.orders;
 
 import com.fischer.heimdall.tracing.Heimdall;
 import com.fischer.heimdall.tracing.HeimdallMonitor;
+import io.micrometer.core.annotation.Timed;
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.NotFoundException;
@@ -14,6 +16,10 @@ public class OrderService {
 
     @Inject
     OrderRepository repository;
+
+    // the demo's own meters, for the app metrics page
+    @Inject
+    MeterRegistry registry;
 
     public List<Order> list() {
         return repository.findAll();
@@ -32,6 +38,8 @@ public class OrderService {
         }
         Order order = repository.save(request.customer(), request.total());
         Heimdall.tag("orderId", order.id());
+        registry.counter("demo.orders.created").increment();
+        registry.summary("demo.orders.amount").record(request.total());
         return order;
     }
 
@@ -46,6 +54,7 @@ public class OrderService {
     }
 
     /** Deliberately slow, to see a long span in the waterfall. */
+    @Timed(value = "demo.orders.report", description = "Time to build the orders report")
     public List<Order> slowReport() {
         OrderRepository.simulateLatency(400, 900);
         List<Order> orders = repository.findAll();
