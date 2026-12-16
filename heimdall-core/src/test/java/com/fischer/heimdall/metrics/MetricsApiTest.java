@@ -3,7 +3,6 @@ package com.fischer.heimdall.metrics;
 import com.fischer.heimdall.history.MetricsHistory;
 import com.fischer.heimdall.history.MetricsSnapshot;
 import io.quarkus.test.junit.QuarkusTest;
-import io.restassured.response.Response;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
@@ -44,15 +43,30 @@ class MetricsApiTest {
     @Test
     void heapDumpIsStreamedAsAttachment() throws Exception {
         java.util.Set<java.nio.file.Path> before = heapDumpDirs();
-        Response response = given().queryParam("live", true).get("/heimdall/api/metrics/heapdump");
+        // streamed straight to a file with the JDK client: the dump is as big as the heap,
+        // and RestAssured keeps a copy of every response in memory to print it should a
+        // check fail (Quarkus turns that on) — enough to exhaust the test JVM
+        java.nio.file.Path download = java.nio.file.Files.createTempFile("heapdump-test", ".hprof");
+        try {
+            var http = java.net.http.HttpClient.newHttpClient();
+            var request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(
+                    "http://localhost:" + io.restassured.RestAssured.port + "/heimdall/api/metrics/heapdump?live=true")).build();
+            var response = http.send(request, java.net.http.HttpResponse.BodyHandlers.ofFile(download));
 
-        assertEquals(200, response.statusCode());
-        assertTrue(response.header("Content-Disposition").matches("attachment; filename=\"heimdall-heap-\\d+-\\d{8}-\\d{6}\\.hprof\""),
-                response.header("Content-Disposition"));
-        byte[] body = response.asByteArray();
-        assertEquals(Long.parseLong(response.header("Content-Length")), body.length);
-        // .hprof files start with "JAVA PROFILE 1.0.x"
-        assertTrue(new String(body, 0, 12).startsWith("JAVA PROFILE"));
+            assertEquals(200, response.statusCode());
+            String disposition = response.headers().firstValue("Content-Disposition").orElse("");
+            assertTrue(disposition.matches("attachment; filename=\"heimdall-heap-\\d+-\\d{8}-\\d{6}\\.hprof\""), disposition);
+            long length = Long.parseLong(response.headers().firstValue("Content-Length").orElseThrow());
+            assertEquals(length, java.nio.file.Files.size(download));
+            // .hprof files start with "JAVA PROFILE 1.0.x"
+            byte[] head = new byte[12];
+            try (var in = java.nio.file.Files.newInputStream(download)) {
+                assertEquals(12, in.readNBytes(head, 0, 12));
+            }
+            assertTrue(new String(head).startsWith("JAVA PROFILE"));
+        } finally {
+            java.nio.file.Files.deleteIfExists(download);
+        }
 
         // nothing is left on disk once the download is done (a dump holds every secret)
         java.util.Set<java.nio.file.Path> left = heapDumpDirs();

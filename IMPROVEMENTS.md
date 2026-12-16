@@ -149,8 +149,14 @@ Primeira fase do plano de execução dos itens P8–P13 e "Qualidade e projeto".
 - `ProfilingSession.stop()` fechava o stream segurando o lock que o callback do JFR usa (risco de deadlock); agora fecha fora.
 - `DELETE /logs/loggers/{nome}` de um logger inexistente criava o logger; agora 404.
 - CI com `permissions: contents: read`.
-- **Limitações conhecidas, não alteradas:** o cookie de sessão é derivado do token (HMAC), então vale até o token mudar (logout só apaga no navegador); o limite de logins é global, então alguém errando de propósito bloqueia novos logins por um minuto; logs capturados e traces não passam pelo `Redactor` na mensagem/caminho (a flag `logs` fica desligada em prod por isso).
-- 234 testes no core.
+- **Limitações tratadas logo depois:**
+  - sessão: o cookie era um HMAC do token, válido até o token mudar. Agora é um id aleatório (256 bits) guardado em memória com expiração (`heimdall.auth.session-ttl`, padrão 12h, também no `Max-Age` do cookie). O logout revoga no servidor e um restart encerra todas; no máximo 1000 sessões, e a mais perto de expirar abre espaço (`SessionTokensTest`).
+  - limite de tentativas: era global, e qualquer um bloqueava o login de todos. Agora é por endereço do cliente (até 10 mil endereços em memória), respeitando `quarkus.http.proxy.proxy-address-forwarding` atrás de proxy. Aviso no startup para token com menos de 16 caracteres.
+- **Ainda em aberto:** logs capturados e caminhos de URL nos traces não passam pelo `Redactor` (a flag `logs` fica desligada em prod por isso). Atrás de proxy sem forwarding, todos os clientes dividem o limite do endereço do proxy.
+- Matriz de compatibilidade rodada localmente (Java 21 e 25 × Quarkus 3.20.6, 3.27.6, 3.33.5, 3.34.5): as 8 passam. Dois problemas de teste apareceram e foram corrigidos:
+  - no 3.27 o framework de teste liga `quarkus.test.rest-assured.enable-logging-on-failure`, e o RestAssured guarda cópia de cada resposta para imprimir em caso de falha — com o heap dump (centenas de MB) a JVM de teste estourava a memória. O teste agora baixa o dump com o `HttpClient` do JDK direto para arquivo;
+  - `ThreadCpuSamplerTest` exigia a thread de teste em primeiro lugar, mas no GraalVM a thread do compilador JIT às vezes gasta mais CPU na janela de 300 ms; agora basta estar no top, e a ordem é verificada.
+- 242 testes no core.
 
 ### Levantamento de 16/12/2026 — Fase 9 (métricas da aplicação, P13)
 

@@ -8,6 +8,7 @@ import org.eclipse.microprofile.config.Config;
 import org.eclipse.microprofile.config.ConfigProvider;
 import org.jboss.logging.Logger;
 
+import java.time.Duration;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -33,6 +34,7 @@ public class HeimdallSettings {
     private final boolean prod;
     private final boolean enabled;
     private final Optional<String> authToken;
+    private final Duration sessionTtl;
     private final Map<Feature, Boolean> features = new EnumMap<>(Feature.class);
 
     public HeimdallSettings() {
@@ -46,6 +48,10 @@ public class HeimdallSettings {
         this.authToken = config.getOptionalValue("heimdall.auth.token", String.class)
                 .map(String::trim)
                 .filter(t -> !t.isEmpty());
+        this.sessionTtl = config.getOptionalValue("heimdall.auth.session-ttl", String.class)
+                .map(io.quarkus.runtime.configuration.DurationConverter::parseDuration)
+                .filter(d -> !d.isNegative() && !d.isZero())
+                .orElse(Duration.ofHours(12));
         for (Feature feature : Feature.values()) {
             boolean byDefault = !(prod && feature.sensitive());
             features.put(feature, config
@@ -59,6 +65,10 @@ public class HeimdallSettings {
             LOG.warn("Heimdall is enabled in prod without heimdall.auth.token: anyone who can reach "
                     + "/heimdall can read the dashboard. Set a token, or heimdall.enabled=false.");
         }
+        if (enabled && authToken.map(t -> t.length() < 16).orElse(false)) {
+            LOG.warn("heimdall.auth.token is shorter than 16 characters: use a long random value "
+                    + "(e.g. openssl rand -hex 32).");
+        }
     }
 
     public boolean isEnabled() {
@@ -67,6 +77,11 @@ public class HeimdallSettings {
 
     public Optional<String> authToken() {
         return authToken;
+    }
+
+    /** How long a dashboard login lasts ({@code heimdall.auth.session-ttl}, 12h by default). */
+    public Duration sessionTtl() {
+        return sessionTtl;
     }
 
     public boolean isOn(Feature feature) {

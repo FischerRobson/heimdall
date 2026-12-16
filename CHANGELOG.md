@@ -34,6 +34,8 @@ use Heimdall, not for its developers.
 - Heap dumps are written to an owner-only temporary directory and deleted once downloaded.
 
 ### Fixed
+- **Security:** dashboard sessions are random ids kept on the server, with an expiry (`heimdall.auth.session-ttl`, 12h) and ended by logout. Before, the cookie was derived from the token and stayed valid until the token changed.
+- **Security:** the wrong-token limit is per client address, so someone guessing can no longer lock everyone else out of the login. A startup warning flags tokens shorter than 16 characters.
 - **Security:** requests could skip Heimdall's guard — and with it the token, the cross-site check and `heimdall.enabled=false` — by adding matrix parameters to the path (`/heimdall;x/api/metrics`, `/heimdall/api;x/metrics`, which JAX-RS ignores), or, in applications with `quarkus.http.root-path`, by simply using the prefixed path. The guard now sees every request and decides on the path as the REST layer matches it.
 - **Security:** wrong tokens sent as `Authorization: Bearer` are now limited like wrong logins (20 per minute, then 429); before, the header allowed unlimited guessing.
 - **Security:** JFR recordings leave out environment variables, system properties and JVM arguments, where secrets usually are.

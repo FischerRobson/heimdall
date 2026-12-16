@@ -41,12 +41,25 @@ class GuardPathsTest {
     }
 
     @Test
-    void throttleBlocksAfterTwentyFailures() {
-        LoginThrottle throttle = new LoginThrottle();
+    void throttleBlocksOneAddressForAMinute() {
+        java.util.concurrent.atomic.AtomicLong now = new java.util.concurrent.atomic.AtomicLong(0);
+        LoginThrottle throttle = new LoginThrottle(now::get);
         for (int i = 0; i < LoginThrottle.MAX_FAILURES_PER_MINUTE; i++) {
-            assertFalse(throttle.blocked());
-            throttle.failed();
+            assertFalse(throttle.blocked("10.0.0.1"));
+            throttle.failed("10.0.0.1");
         }
-        assertTrue(throttle.blocked());
+        assertTrue(throttle.blocked("10.0.0.1"));
+        assertFalse(throttle.blocked("10.0.0.2"), "other addresses can still log in");
+
+        now.addAndGet(60_001);
+        assertFalse(throttle.blocked("10.0.0.1"), "the next minute starts clean");
+    }
+
+    @Test
+    void throttleMemoryIsBounded() {
+        LoginThrottle throttle = new LoginThrottle();
+        for (int i = 0; i < LoginThrottle.MAX_CLIENTS + 10; i++) throttle.failed("client-" + i);
+        throttle.failed("last");
+        assertFalse(throttle.blocked("last"));
     }
 }

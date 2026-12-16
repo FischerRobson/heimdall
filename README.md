@@ -251,7 +251,7 @@ Every HTTP request to your application is traced either way; the annotation adds
 
 **What comes with the dependency:** Quarkus REST + Jackson, WebSockets Next, Scheduler and the Micrometer API. No endpoint is added outside `/heimdall` (no `/q/metrics`, no `/q/health`). Agroal pool stats need `quarkus.datasource.metrics.enabled=true` and a Micrometer registry in your application (e.g. `quarkus-micrometer-registry-prometheus`).
 
-> **Off in prod by default.** Heimdall runs in dev and test mode; in prod (a packaged jar) `/heimdall` answers 404 and nothing is collected unless you set `heimdall.enabled=true`. When you do, also set `heimdall.auth.token`: the dashboard then asks for it once and keeps an HttpOnly session cookie, and scripts send `Authorization: Bearer <token>`. Sensitive features (heap dumps, request/response bodies and headers in traces, logs, configuration, JFR, runtime controls) stay off in prod until turned on one by one under `heimdall.features.*`. Wrong tokens are limited to 20 a minute. JFR recordings leave out environment variables, system properties and JVM arguments; a heap dump, though, holds everything in memory — treat the file as a secret.
+> **Off in prod by default.** Heimdall runs in dev and test mode; in prod (a packaged jar) `/heimdall` answers 404 and nothing is collected unless you set `heimdall.enabled=true`. When you do, also set `heimdall.auth.token` to a long random value (`openssl rand -hex 32`): the dashboard then asks for it once and keeps an HttpOnly session cookie, and scripts send `Authorization: Bearer <token>`. A session lasts `heimdall.auth.session-ttl` (12h by default), ends on logout, and all of them end when the application restarts. Sensitive features (heap dumps, request/response bodies and headers in traces, logs, configuration, JFR, runtime controls) stay off in prod until turned on one by one under `heimdall.features.*`. Wrong tokens are limited to 20 a minute per client address (behind a reverse proxy, enable `quarkus.http.proxy.proxy-address-forwarding` so the real address is used). JFR recordings leave out environment variables, system properties and JVM arguments; a heap dump, though, holds everything in memory — treat the file as a secret.
 >
 > What it does protect: secrets are masked before anything is stored (the `Authorization` scheme only, cookie values, and any header, query parameter, argument or JSON/form/XML field whose name looks like a secret, e.g. `password`, `access_token`, `X-Api-Key`), and browsers can't reach `/heimdall` on behalf of another site (`Sec-Fetch-Site` must be `same-origin` or absent), so a web page can't trigger a heap dump or read the metrics stream.
 
@@ -277,6 +277,7 @@ For hot reload on the dashboard, `./start.sh` runs the demo app and the Vite dev
 heimdall.enabled=true
 # when set, the API and the live stream need this token (the dashboard asks for it)
 heimdall.auth.token=change-me
+heimdall.auth.session-ttl=12h
 # sensitive features: on in dev/test, off in prod when not set
 heimdall.features.heap-dump=true
 heimdall.features.capture-bodies=true

@@ -11,12 +11,14 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.NewCookie;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
+import io.vertx.core.http.HttpServerRequest;
 import lombok.RequiredArgsConstructor;
 
 import java.util.Map;
 
 /**
- * Login for the dashboard: trades the access token for the session cookie. Public by
+ * Login for the dashboard: trades the access token for a session cookie (see
+ * {@link SessionTokens}); logout ends the session on the server. Public by
  * design (HeimdallGuard lets /heimdall/api/auth/ through); failures are rate-limited.
  */
 @Path("/heimdall/api/auth")
@@ -42,23 +44,27 @@ public class AuthResource {
     @POST
     @Path("/login")
     @Consumes(MediaType.APPLICATION_JSON)
-    public Response login(LoginRequest request, @Context UriInfo uri) {
+    public Response login(LoginRequest request, @Context UriInfo uri, @Context HttpServerRequest http) {
         if (!sessionTokens.required()) {
             return Response.noContent().build();
         }
-        if (throttle.blocked()) {
+        String client = http.remoteAddress() == null ? null : http.remoteAddress().hostAddress();
+        if (throttle.blocked(client)) {
             return Response.status(429).entity(Map.of("message", "too many failed logins, wait a minute")).build();
         }
         if (request == null || !sessionTokens.matchesToken(request.token())) {
-            throttle.failed();
+            throttle.failed(client);
             return Response.status(401).entity(Map.of("message", "wrong token")).build();
         }
-        return Response.noContent().cookie(cookie(sessionTokens.sessionValue(), uri, -1)).build();
+        int maxAge = (int) Math.min(Integer.MAX_VALUE, sessionTokens.ttl().toSeconds());
+        return Response.noContent().cookie(cookie(sessionTokens.newSession(), uri, maxAge)).build();
     }
 
     @POST
     @Path("/logout")
-    public Response logout(@Context UriInfo uri) {
+    public Response logout(@Context UriInfo uri, @Context HttpHeaders headers) {
+        var cookie = headers.getCookies().get(SessionTokens.COOKIE);
+        if (cookie != null) sessionTokens.revoke(cookie.getValue());
         return Response.noContent().cookie(cookie("", uri, 0)).build();
     }
 

@@ -129,11 +129,17 @@ public class HeimdallGuard {
         String authorization = rc.request().getHeader("Authorization");
         if (authorization != null && authorization.regionMatches(true, 0, "Bearer ", 0, 7)) {
             // a wrong bearer token counts like a wrong login: no guessing through the header
-            if (throttle.blocked()) return Auth.THROTTLED;
+            String client = clientAddress(rc);
+            if (throttle.blocked(client)) return Auth.THROTTLED;
             if (sessionTokens.matchesToken(authorization.substring(7).trim())) return Auth.OK;
-            throttle.failed();
+            throttle.failed(client);
         }
         return Auth.MISSING;
+    }
+
+    private static String clientAddress(RoutingContext rc) {
+        var address = rc.request().remoteAddress();
+        return address == null ? null : address.hostAddress();
     }
 
     /** An Origin header naming another host than the one asked (null Origin: not a browser call). */

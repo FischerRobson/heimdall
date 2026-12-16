@@ -2,38 +2,59 @@ package com.fischer.heimdall.security;
 
 import com.fischer.heimdall.config.HeimdallSettings;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
-import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.time.Duration;
 import java.util.HexFormat;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.LongSupplier;
 
 /**
- * The access token and the session cookie derived from it.
+ * The access token and the dashboard sessions opened with it.
  *
- * The cookie holds an HMAC of the token rather than the token itself, so a leaked
- * cookie doesn't reveal the configured secret. Changing the token invalidates every
- * session. All comparisons are constant-time.
+ * A login creates a random session id (256 bits) kept in memory with its expiry
+ * ({@code heimdall.auth.session-ttl}, 12 hours by default). The cookie carries only
+ * that id: it says nothing about the token, logging out ends it on the server, and a
+ * restart ends every session. At most {@value #MAX_SESSIONS} live at once; the one
+ * closest to expiring makes room for a new one.
  */
 @ApplicationScoped
 public class SessionTokens {
 
     public static final String COOKIE = "heimdall_session";
+    static final int MAX_SESSIONS = 1000;
+
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     private final Optional<byte[]> token;
-    private final Optional<String> session;
+    private final Duration ttl;
+    private final LongSupplier clock;
+    // session id -> expiry, epoch millis
+    private final Map<String, Long> sessions = new ConcurrentHashMap<>();
 
+    @Inject
     public SessionTokens(HeimdallSettings settings) {
+        this(settings, System::currentTimeMillis);
+    }
+
+    SessionTokens(HeimdallSettings settings, LongSupplier clock) {
         this.token = settings.authToken().map(t -> t.getBytes(StandardCharsets.UTF_8));
-        this.session = token.map(SessionTokens::hmac);
+        this.ttl = settings.sessionTtl();
+        this.clock = clock;
     }
 
     /** False when no token is configured: no login at all. */
     public boolean required() {
         return token.isPresent();
+    }
+
+    public Duration ttl() {
+        return ttl;
     }
 
     public boolean matchesToken(String candidate) {
@@ -42,25 +63,43 @@ public class SessionTokens {
                 .orElse(false);
     }
 
+    /** A live session id (the ids are random, so looking one up reveals nothing). */
     public boolean matchesSession(String candidate) {
-        return candidate != null && session
-                .map(s -> MessageDigest.isEqual(s.getBytes(StandardCharsets.UTF_8),
-                        candidate.getBytes(StandardCharsets.UTF_8)))
-                .orElse(false);
-    }
-
-    /** The cookie value for a successful login. */
-    public String sessionValue() {
-        return session.orElseThrow();
-    }
-
-    private static String hmac(byte[] key) {
-        try {
-            Mac mac = Mac.getInstance("HmacSHA256");
-            mac.init(new SecretKeySpec(key, "HmacSHA256"));
-            return HexFormat.of().formatHex(mac.doFinal("heimdall-session".getBytes(StandardCharsets.UTF_8)));
-        } catch (GeneralSecurityException e) {
-            throw new IllegalStateException("HmacSHA256 unavailable", e);
+        if (candidate == null || !required()) return false;
+        Long expiry = sessions.get(candidate);
+        if (expiry == null) return false;
+        if (expiry <= clock.getAsLong()) {
+            sessions.remove(candidate);
+            return false;
         }
+        return true;
+    }
+
+    /** A new session for a successful login; its id goes in the cookie. */
+    public String newSession() {
+        if (!required()) throw new IllegalStateException("no token configured");
+        long now = clock.getAsLong();
+        if (sessions.size() >= MAX_SESSIONS) {
+            sessions.values().removeIf(expiry -> expiry <= now);
+            while (sessions.size() >= MAX_SESSIONS) {
+                sessions.entrySet().stream()
+                        .min(Map.Entry.comparingByValue())
+                        .ifPresent(oldest -> sessions.remove(oldest.getKey()));
+            }
+        }
+        byte[] bytes = new byte[32];
+        RANDOM.nextBytes(bytes);
+        String id = HexFormat.of().formatHex(bytes);
+        sessions.put(id, now + ttl.toMillis());
+        return id;
+    }
+
+    /** Logout: the session stops working at once, whoever holds the cookie. */
+    public void revoke(String candidate) {
+        if (candidate != null) sessions.remove(candidate);
+    }
+
+    int liveSessions() {
+        return sessions.size();
     }
 }

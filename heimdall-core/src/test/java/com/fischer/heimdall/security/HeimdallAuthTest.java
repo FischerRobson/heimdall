@@ -70,7 +70,7 @@ class HeimdallAuthTest {
                 .cookie(SessionTokens.COOKIE, notNullValue())
                 .extract().cookie(SessionTokens.COOKIE);
 
-        // the cookie is derived from the token, never the token itself
+        // a random session id, never the token itself
         assertNotEquals(TOKEN, session);
         assertFalse(session.contains(TOKEN));
 
@@ -89,6 +89,7 @@ class HeimdallAuthTest {
         assertTrue(setCookie.contains("HttpOnly"), setCookie);
         assertTrue(setCookie.toLowerCase().contains("samesite=strict"), setCookie);
         assertTrue(setCookie.contains("Path=/heimdall"), setCookie);
+        assertTrue(setCookie.contains("Max-Age=43200"), "expires with the session (12h): " + setCookie);
     }
 
     @Test
@@ -109,6 +110,18 @@ class HeimdallAuthTest {
         given().post("/heimdall/api/auth/logout")
                 .then().statusCode(204)
                 .header("Set-Cookie", containsString("Max-Age=0"));
+    }
+
+    @Test
+    void logoutEndsTheSessionOnTheServer() {
+        String session = given().contentType(ContentType.JSON).body(Map.of("token", TOKEN))
+                .post("/heimdall/api/auth/login")
+                .then().statusCode(204).extract().cookie(SessionTokens.COOKIE);
+        given().cookie(SessionTokens.COOKIE, session).get("/heimdall/api/metrics").then().statusCode(200);
+
+        given().cookie(SessionTokens.COOKIE, session).post("/heimdall/api/auth/logout").then().statusCode(204);
+        // a copy of the cookie kept elsewhere no longer works
+        given().cookie(SessionTokens.COOKIE, session).get("/heimdall/api/metrics").then().statusCode(401);
     }
 
     @Test
