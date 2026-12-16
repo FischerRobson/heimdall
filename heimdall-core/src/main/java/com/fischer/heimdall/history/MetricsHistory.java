@@ -14,6 +14,12 @@ public class MetricsHistory {
     @ConfigProperty(name = "heimdall.history.limit", defaultValue = "60")
     int limit;
 
+    // minutes kept in the long, per-minute history (default: one hour)
+    @ConfigProperty(name = "heimdall.history.long-limit", defaultValue = "60")
+    int longLimit = 60;
+
+    private final MinuteAggregator minutes = new MinuteAggregator(60);
+
     private final List<MetricsSnapshot> metricsSnapshotLinkedList;
 
     public MetricsHistory() {
@@ -28,6 +34,15 @@ public class MetricsHistory {
                 metricsSnapshotLinkedList.removeFirst();
             }
             metricsSnapshotLinkedList.add(metricsSnapshot);
+            minutes.setLimit(longLimit);
+            minutes.add(metricsSnapshot);
+        }
+    }
+
+    /** One entry per minute, oldest first, up to heimdall.history.long-limit minutes. */
+    public List<AggregatedSnapshot> getPerMinute() {
+        synchronized (metricsSnapshotLinkedList) {
+            return minutes.getAll();
         }
     }
 

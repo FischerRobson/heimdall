@@ -108,4 +108,12 @@ class MetricsApiTest {
                 .body("[0].durationMs", greaterThanOrEqualTo(0))
                 .body("[0].freedMb", notNullValue());
     }
+
+    @Test
+    void perMinuteHistory() {
+        given().queryParam("range", "1h").get("/heimdall/api/metrics/history")
+                .then()
+                .statusCode(200)
+                .body("size()", greaterThanOrEqualTo(0));
+    }
 }

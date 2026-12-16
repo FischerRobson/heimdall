@@ -122,6 +122,13 @@ Primeira fase do plano de execução dos itens P8–P13 e "Qualidade e projeto".
 - Validado no demo: pools e buffers aparecem, `System.gc()` gera um evento "end of major GC" com heap 21 → 12 MB, top threads mostra as threads do event loop e do compilador. 194 testes no core.
 - Observação: no WSL não há limite de cgroup, então o card de container mostra "no cgroup limits"; os limites foram testados com árvores falsas de cgroup v1/v2.
 
+### Levantamento de 16/12/2026 — Fase 5 (histórico estendido, P10)
+
+- `MinuteAggregator` (dentro do `MetricsHistory`): cada coleta também entra num acumulador do minuto corrente, que fecha na virada do minuto num `AggregatedSnapshot` com média e máximo por série (memory, nonheap, cpu, processCpu, threads, alloc, pause) e o tempo de GC gasto no minuto (do contador acumulado). Guarda `heimdall.history.long-limit` minutos (padrão 60); o minuto em andamento vem por último.
+- `GET /heimdall/api/metrics/history?range=1h` (sem parâmetro, ou `3m`, continua devolvendo os snapshots crus).
+- UI: seletor 3m / 1h no gráfico; no 1h a área é a média e a linha tracejada é o máximo do minuto, atualizado a cada 15 s.
+- Validado no demo: 20 amostras por minuto (coleta de 3 s) e o minuto corrente parcial no fim.
+
 ### Tracing (revisão anterior)
 
 Já feitos antes desta revisão: `tags` automáticas por parâmetro + `Heimdall.tag()`, captura de request/response body com redação de campos sensíveis, contexto de trace em Vert.x context locals.
@@ -204,7 +211,7 @@ Ordem sugerida, encaixando nas prioridades acima: a chave `heimdall.enabled` (j�
 - Concluído na Fase 4 (ver seção 1).
 
 #### P10 — Histórico estendido
-- Hoje são 60 snapshots de 3 s (~3 min). Manter uma segunda série reduzida em memória (ex.: 1 h em resolução de 1 min, com média/máx por janela) para ver o que aconteceu antes de abrir o dashboard.
+- Concluído na Fase 5 (ver seção 1).
 
 #### P11 — Operação em runtime (estilo Actuator)
 - **Logs**: tail ao vivo pelo WebSocket e troca de nível de logger em runtime.

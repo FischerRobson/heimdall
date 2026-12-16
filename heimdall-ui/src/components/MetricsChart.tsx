@@ -1,7 +1,41 @@
-import { useState } from 'react'
-import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
+import { useEffect, useState } from 'react'
+import { ComposedChart, Area, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
 import { Metrics } from '../types/metrics'
 import { downloadCsv, downloadJson, timestampedName } from '../utils/download'
+import { apiUrl } from '../utils/api'
+
+type Range = '3m' | '1h'
+
+// GET /heimdall/api/metrics/history?range=1h — one entry per minute, avg and max per
+// series; series keys are the tab keys below (gc = GC time within the minute, ms)
+interface MinuteEntry {
+  timestamp: string
+  samples: number
+  series: Record<string, { avg: number, max: number }>
+}
+
+const LONG_REFRESH_MS = 15_000
+
+function useMinuteHistory(enabled: boolean): MinuteEntry[] | null {
+  const [minutes, setMinutes] = useState<MinuteEntry[] | null>(null)
+  useEffect(() => {
+    if (!enabled) return
+    let stopped = false
+    const load = () => {
+      fetch(apiUrl('api/metrics/history?range=1h'))
+        .then(res => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
+        .then(data => { if (!stopped) setMinutes(data) })
+        .catch(() => { if (!stopped) setMinutes(prev => prev ?? []) })
+    }
+    load()
+    const interval = setInterval(load, LONG_REFRESH_MS)
+    return () => {
+      stopped = true
+      clearInterval(interval)
+    }
+  }, [enabled])
+  return minutes
+}
 
 export interface SnapshotEntry {
   timestamp: string
@@ -164,13 +198,27 @@ function round1(value: number) {
 
 export function MetricsChart({ history }: Props) {
   const [selected, setSelected] = useState<MetricKey>('memory')
+  const [range, setRange] = useState<Range>('3m')
+  const minutes = useMinuteHistory(range === '1h')
 
   const tab = tabs[selected]
 
-  const chartData = history.map((snapshot) => ({
-    time: new Date(snapshot.timestamp).toLocaleTimeString(),
-    value: tab.getValue(snapshot.metrics)
-  }))
+  // 3m: every live snapshot; 1h: per-minute average, with the minute's max as a dashed line
+  const chartData = range === '3m'
+    ? history.map((snapshot) => ({
+      time: new Date(snapshot.timestamp).toLocaleTimeString(),
+      value: tab.getValue(snapshot.metrics),
+      max: undefined as number | undefined,
+    }))
+    : (minutes ?? []).map(minute => ({
+      time: new Date(minute.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      value: minute.series[selected]?.avg,
+      max: minute.series[selected]?.max,
+    }))
+
+  const firstLabel = range === '3m'
+    ? (history.length > 0 ? new Date(history[0].timestamp).toLocaleTimeString() : '')
+    : (minutes && minutes.length > 0 ? new Date(minutes[0].timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '')
 
   const latest = history[history.length - 1]?.metrics
 
@@ -189,6 +237,21 @@ export function MetricsChart({ history }: Props) {
           </button>
         ))}
         <div className="ml-auto flex gap-2">
+          <div className="flex rounded-md border border-gray-700 overflow-hidden" role="group" aria-label="time range">
+            {(['3m', '1h'] as const).map(r => (
+              <button
+                key={r}
+                onClick={() => setRange(r)}
+                aria-pressed={range === r}
+                title={r === '3m' ? 'every snapshot of the last minutes' : 'one point per minute (average, dashed = max)'}
+                className={`px-2.5 py-1.5 font-mono text-xs tracking-widest uppercase transition-all ${
+                  range === r ? 'bg-white/10 text-gray-200' : 'text-gray-500 hover:text-gray-300 hover:bg-white/5'
+                }`}
+              >
+                {r}
+              </button>
+            ))}
+          </div>
           {(['csv', 'json'] as const).map(format => (
             <button
               key={format}
@@ -216,7 +279,7 @@ export function MetricsChart({ history }: Props) {
       )}
 
       <ResponsiveContainer width="100%" height={120}>
-        <AreaChart data={chartData} margin={{ top: 5, right: 0, left: 0, bottom: 0 }}>
+        <ComposedChart data={chartData} margin={{ top: 5, right: 0, left: 0, bottom: 0 }}>
           <defs>
             <linearGradient id={`grad-${selected}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={tab.color} stopOpacity={0.2} />
@@ -245,14 +308,31 @@ export function MetricsChart({ history }: Props) {
             dot={false}
             activeDot={{ r: 4, fill: tab.color }}
             isAnimationActive={false}
+            name={range === '1h' ? 'avg' : tab.label}
           />
-        </AreaChart>
+          {range === '1h' && (
+            <Line
+              type="monotone"
+              dataKey="max"
+              stroke={tab.color}
+              strokeWidth={1}
+              strokeDasharray="4 3"
+              dot={false}
+              isAnimationActive={false}
+              name="max"
+            />
+          )}
+        </ComposedChart>
       </ResponsiveContainer>
 
       <div className="flex justify-between mt-1 mb-4">
-        <span className="text-gray-600 font-mono text-xs">
-          {history.length > 0 ? new Date(history[0].timestamp).toLocaleTimeString() : ''}
-        </span>
+        <span className="text-gray-600 font-mono text-xs">{firstLabel}</span>
+        {range === '1h' && selected === 'gc' && (
+          <span className="text-gray-600 font-mono text-xs">GC time per minute, ms</span>
+        )}
+        {range === '1h' && minutes && minutes.length < 2 && (
+          <span className="text-gray-600 font-mono text-xs">one point per minute — more appear as the minutes go by</span>
+        )}
         <span className="text-gray-600 font-mono text-xs">now</span>
       </div>
 

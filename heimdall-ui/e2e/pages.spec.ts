@@ -61,3 +61,9 @@ test('threads page shows the top CPU threads', async ({ authed: page }) => {
   await page.getByRole('button', { name: 'threads' }).click()
   await expect(page.getByText('Top CPU threads · live')).toBeVisible()
 })
+
+test('the chart switches to the per-minute history', async ({ authed: page }) => {
+  await page.getByRole('button', { name: '1h' }).click()
+  await expect(page.getByRole('button', { name: '1h' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.recharts-surface').first()).toBeVisible()
+})

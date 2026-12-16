@@ -47,7 +47,12 @@ public class MetricsResource {
     @GET
     @Path("/history")
     @Produces(MediaType.APPLICATION_JSON)
-    public Response getMetricsHistory() {
+    public Response getMetricsHistory(@QueryParam("range") @DefaultValue("3m") String range) {
+        // 3m: every snapshot (heimdall.history.limit); 1h: one aggregate per minute
+        // (heimdall.history.long-limit)
+        if (range.equals("1h")) {
+            return Response.ok(metricsHistory.getPerMinute()).build();
+        }
         return Response.ok(metricsHistory.getAll()).build();
     }
 

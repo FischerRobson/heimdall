@@ -11,7 +11,11 @@ public class MetricsSnapshot {
     private final Metrics metrics;
 
     public MetricsSnapshot(Metrics metrics) {
+        this(metrics, Instant.now());
+    }
+
+    public MetricsSnapshot(Metrics metrics, Instant timestamp) {
         this.metrics = metrics;
-        this.timestamp = Instant.now();
+        this.timestamp = timestamp;
     }
 }

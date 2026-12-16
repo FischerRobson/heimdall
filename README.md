@@ -270,6 +270,8 @@ heimdall.features.capture-headers=true
 heimdall.scheduler.interval=3s
 # metric snapshots / request traces kept in memory
 heimdall.history.limit=60
+# minutes kept in the per-minute history (the chart's 1h view)
+heimdall.history.long-limit=60
 heimdall.traces.limit=100
 # stack frames per thread, and thread dumps kept for comparison
 heimdall.threaddump.max-depth=100
@@ -289,7 +291,7 @@ heimdall.tracing.packages=com.example
 | Method | Endpoint | Description |
 |---|---|---|
 | GET | `/heimdall/api/metrics` | Current JVM snapshot |
-| GET | `/heimdall/api/metrics/history` | Last N metric snapshots |
+| GET | `/heimdall/api/metrics/history` | Every snapshot of the last minutes; `?range=1h` for one average/max entry per minute |
 | POST | `/heimdall/api/metrics/gc` | Trigger a garbage collection |
 | GET | `/heimdall/api/metrics/gc/events` | The last garbage collections (up to 200), most recent first |
 | GET | `/heimdall/api/metrics/heapdump?live=true` | Download a `.hprof` heap dump (pauses the JVM — dev/staging only) |

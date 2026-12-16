@@ -15,6 +15,7 @@ use Heimdall, not for its developers.
 - **Endpoints page**: every route of the application (method + template, e.g. `GET /orders/{id}`) with requests/s and 5xx rate over the last minute, 4xx count, and avg/p50/p95/p99/max latency (`GET/DELETE /heimdall/api/endpoints/stats`). Clicking a row opens the trace list filtered to that endpoint; traces now carry their `route`.
 - JVM details in every snapshot: non-heap, metaspace and each memory pool, direct/mapped buffers, classes, file descriptors, container (cgroup) limits, the top 10 threads by CPU and the allocation rate. Each garbage collection is recorded (`GET /heimdall/api/metrics/gc/events`), with longest and total GC time over the last minute.
 - **Memory page** (pools, buffers, container limits, GC timeline), an off-heap card on the dashboard, new chart series (off-heap, allocation, GC time) and live top CPU threads on the threads page.
+- One hour of history: every collection is also folded into a per-minute average and maximum (`heimdall.history.long-limit`, default 60 minutes), served at `/heimdall/api/metrics/history?range=1h` and shown by the chart's new 3m / 1h switch (dashed line = the minute's max).
 - Per-method stats gain p50/p95/p99, calls per second and the error rate of the last minute.
 - `heimdall-demo` has a load generator (on in dev mode) so the dashboard has live data.
 
