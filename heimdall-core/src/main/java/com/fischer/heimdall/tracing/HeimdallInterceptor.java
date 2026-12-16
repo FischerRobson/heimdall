@@ -1,6 +1,7 @@
 package com.fischer.heimdall.tracing;
 
 import com.fischer.heimdall.beans.MethodStatsRegistry;
+import com.fischer.heimdall.config.HeimdallSettings;
 import io.smallrye.mutiny.Multi;
 import io.smallrye.mutiny.Uni;
 import jakarta.annotation.Priority;
@@ -31,15 +32,13 @@ public class HeimdallInterceptor {
     @ConfigProperty(name = "heimdall.tracing.packages")
     Optional<String> tracingPackages;
 
-    // heimdall.enabled=false: see HeimdallGuard
-    @ConfigProperty(name = "heimdall.enabled", defaultValue = "true")
-    boolean enabled;
+    private final HeimdallSettings settings;
 
     @AroundInvoke
     public Object intercept(InvocationContext ctx) throws Exception {
         // the target is the generated subclass; its superclass is the bean class itself
         Class<?> beanClass = ctx.getTarget().getClass().getSuperclass();
-        if (!enabled || IS_INTERNAL.get(beanClass)) {
+        if (!settings.isEnabled() || IS_INTERNAL.get(beanClass)) {
             return ctx.proceed();
         }
 

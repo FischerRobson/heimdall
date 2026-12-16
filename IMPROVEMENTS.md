@@ -90,6 +90,15 @@ Primeira fase do plano de execução dos itens P8–P13 e "Qualidade e projeto".
 - `CHANGELOG.md`; o `release.yml` usa a seção da tag como corpo do GitHub Release (com fallback para as notas geradas).
 - `.github/dependabot.yml` para Maven, npm e GitHub Actions, com minor/patch agrupados.
 
+### Levantamento de 16/12/2026 — Fase 1 (segurança, P4)
+
+- **Desligado em prod por padrão:** `HeimdallSettings` resolve `heimdall.enabled` uma vez (sem valor: liga em dev/test, desliga em prod) e é a única fonte usada pelo guard, `TraceFilter`, interceptor e coletor.
+- **Token opcional** (`heimdall.auth.token`): o `HeimdallGuard` exige `Authorization: Bearer` ou o cookie `heimdall_session` em `/heimdall/api/*` e `/heimdall/ws/*`; os arquivos do dashboard continuam públicos para mostrar o login. O cookie é um HMAC do token (não o token), HttpOnly e SameSite=Strict. `AuthResource` faz login, logout e status, com limite de 20 falhas por minuto. Aviso no log quando roda em prod sem token.
+- **Flags por recurso** (`heimdall.features.*`: `heap-dump`, `capture-bodies`, `capture-headers`): as sensíveis ficam desligadas em prod quando não configuradas. `GET /heimdall/api/features` informa a UI, que esconde o botão de heap dump; o endpoint responde 403 com a flag desligada.
+- UI: tela de login (`AuthGate`), que também reaparece quando o WebSocket cai por falta de sessão.
+- Testes: `HeimdallSettingsTest` (perfis e padrões), `HeimdallAuthTest` (token, cookie, WebSocket, logout) e `FeatureFlagsTest`. 146 testes no core.
+- Desvio do plano: em vez de migrar tudo para um `@ConfigMapping`, as configurações novas ficaram num bean `HeimdallSettings`; as `@ConfigProperty` de tamanhos e limites continuam onde estão (os testes unitários as ajustam diretamente).
+
 ### Tracing (revisão anterior)
 
 Já feitos antes desta revisão: `tags` automáticas por parâmetro + `Heimdall.tag()`, captura de request/response body com redação de campos sensíveis, contexto de trace em Vert.x context locals.
@@ -127,11 +136,8 @@ Já feitos antes desta revisão: `tags` automáticas por parâmetro + `Heimdall.
 - Detecção de N+1 (mesma query repetida dentro de um trace), depois que os spans de SQL existirem.
 
 ### P4 — Segurança mínima (bloqueador para sair do ambiente local)
-- Chave geral `heimdall.enabled` e comportamento por perfil (ex.: desligado por padrão em `prod`, a menos que habilitado explicitamente). Hoje nada no core consulta o perfil nem permite desligar o Heimdall como um todo.
-- Autenticação opcional em `/heimdall/*` (ex.: `heimdall.auth.token` ou integração com `quarkus-security`).
-- CORS configurável (hoje fixo em `localhost:5173`).
-- Flags para desligar recursos sensíveis: heap dump, captura de bodies, cookies/headers.
-- Não expor `e.getMessage()` cru nas respostas de erro fora de dev.
+- Concluído na Fase 1 (ver seção 1): `heimdall.enabled` por perfil, token, flags por recurso. O CORS já não fica no core (só no `%dev` do demo) e as respostas de erro já não expõem `e.getMessage()`.
+- Pendente: integração opcional com `quarkus-security` (papéis/OIDC) para quem já tem autenticação na aplicação.
 
 ### P5 — Fase 7: extensão Quarkus
 Pré-requisitos já resolvidos: prefixo das rotas, módulo Docker opcional, pacotes `com.fischer.heimdall`, UI empacotada no jar e core sem configuração própria.

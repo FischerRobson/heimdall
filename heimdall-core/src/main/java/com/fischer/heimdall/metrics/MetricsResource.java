@@ -1,5 +1,7 @@
 package com.fischer.heimdall.metrics;
 
+import com.fischer.heimdall.config.Feature;
+import com.fischer.heimdall.config.HeimdallSettings;
 import com.fischer.heimdall.exceptions.ErrorResponse;
 import com.fischer.heimdall.exceptions.ExceptionMappers;
 import com.fischer.heimdall.history.MetricsHistory;
@@ -33,6 +35,7 @@ public class MetricsResource {
     private final MetricsHistory metricsHistory;
     private final HeapDumpService heapDumpService;
     private final CurrentVertxRequest currentVertxRequest;
+    private final HeimdallSettings settings;
 
     @GET
     @Produces(MediaType.APPLICATION_JSON)
@@ -63,6 +66,10 @@ public class MetricsResource {
     @Path("/heapdump")
     @Produces(MediaType.APPLICATION_OCTET_STREAM)
     public Response heapDump(@QueryParam("live") @DefaultValue("true") boolean live) throws IOException {
+        if (!settings.isOn(Feature.HEAP_DUMP)) {
+            return error(Response.Status.FORBIDDEN,
+                    new IllegalStateException("heap dumps are turned off (heimdall.features.heap-dump)"));
+        }
         java.nio.file.Path file;
         try {
             file = heapDumpService.dump(live);

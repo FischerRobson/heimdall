@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Metrics } from '../types/metrics'
 import { SnapshotEntry } from '../components/MetricsChart'
-import { wsUrl } from '../utils/api'
+import { apiUrl, wsUrl } from '../utils/api'
+import { UNAUTHORIZED_EVENT } from '../components/AuthGate'
 
 const HISTORY_LIMIT = 60
 const RECONNECT_DELAY_MS = 2000
@@ -13,6 +14,15 @@ export interface LiveMetrics {
   connected: boolean
   // data arrived, or the connection failed — no reason to keep showing the loader
   settled: boolean
+}
+
+function notifyIfLoggedOut() {
+  fetch(apiUrl('api/auth/status'))
+    .then(res => (res.ok ? res.json() : null))
+    .then((status: { required: boolean, authenticated: boolean } | null) => {
+      if (status?.required && !status.authenticated) window.dispatchEvent(new Event(UNAUTHORIZED_EVENT))
+    })
+    .catch(() => {})
 }
 
 /**
@@ -53,6 +63,8 @@ export function useLiveMetrics(): LiveMetrics {
         if (stopped) return
         setConnected(false)
         setSettled(true)
+        // a socket refused for lack of a session looks like any other close: ask
+        notifyIfLoggedOut()
         reconnectTimer = setTimeout(connect, RECONNECT_DELAY_MS)
       }
 

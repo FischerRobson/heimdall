@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { MemoryInfo as MemoryInfoType, GcResult } from '../types/metrics'
 import { apiUrl } from '../utils/api'
+import { useFeature } from '../hooks/useFeatures'
 
 interface Props {
   data: MemoryInfoType
@@ -9,6 +10,8 @@ interface Props {
 export function MemoryInfo({ data }: Props) {
   const [running, setRunning] = useState(false)
   const [result, setResult] = useState<GcResult | null>(null)
+  // off by default in prod (heimdall.features.heap-dump)
+  const heapDumpOn = useFeature('heap-dump')
 
   const runGc = () => {
     setRunning(true)
@@ -28,14 +31,14 @@ export function MemoryInfo({ data }: Props) {
         </h2>
         <div className="flex items-center gap-2">
           {/* a plain link so the browser streams the .hprof straight to disk */}
-          <a
+          {heapDumpOn && <a
             href={apiUrl('api/metrics/heapdump?live=true')}
             download
             title="Downloads a .hprof heap dump (live objects). Pauses the JVM while it is written and can be as large as the heap."
             className="font-mono text-xs tracking-widest uppercase px-2.5 py-1 rounded border border-gray-700 text-gray-400 hover:border-amber-400 hover:text-amber-400 hover:bg-amber-400/5 transition-colors"
           >
             heap dump
-          </a>
+          </a>}
           <button
             onClick={runGc}
             disabled={running}

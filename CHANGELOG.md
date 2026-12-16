@@ -9,10 +9,13 @@ use Heimdall, not for its developers.
 ### Added
 - Per-method call stats for `@HeimdallMonitor` beans: calls, errors, avg/min/max time, last call and last error, with health colors on the beans page (`GET/DELETE /heimdall/api/beans/stats`, `heimdall.monitor.slow-threshold`).
 - `heimdall.enabled=false` turns Heimdall off entirely: 404 under `/heimdall`, nothing traced, counted or collected.
+- Optional access token (`heimdall.auth.token`): the API and the live stream need it, the dashboard shows a login and keeps an HttpOnly, SameSite=Strict session cookie, scripts send `Authorization: Bearer`. Failed logins are rate-limited.
+- Feature switches under `heimdall.features.*` (`heap-dump`, `capture-bodies`, `capture-headers`), listed at `GET /heimdall/api/features`; the dashboard hides what is off.
 - Dashboard pages are linkable and survive a reload (`/heimdall/#/trace`), the navigation is grouped, and keyboard focus is visible.
 - `heimdall-demo` has a load generator (on in dev mode) so the dashboard has live data.
 
 ### Changed
+- **Heimdall is off in prod unless `heimdall.enabled=true`**, and when on in prod, heap dumps and body/header capture stay off until turned on. Dev and test mode behave as before. A warning is logged when it runs in prod without a token.
 - Requests a browser sends on behalf of another site (`Sec-Fetch-Site`) are refused under `/heimdall`.
 - Capturing a thread dump is now a `POST`.
 - The core no longer adds endpoints to the host application: the Prometheus registry (`/q/metrics`), SmallRye Health (`/q/health`) and Heimdall's readiness check are gone. Agroal pool stats need the application's own Micrometer registry.

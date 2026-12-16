@@ -10,7 +10,8 @@ import jakarta.ws.rs.container.ContainerResponseContext;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.ext.Provider;
 import lombok.RequiredArgsConstructor;
-import org.eclipse.microprofile.config.inject.ConfigProperty;
+import com.fischer.heimdall.config.Feature;
+import com.fischer.heimdall.config.HeimdallSettings;
 import org.jboss.resteasy.reactive.server.ServerRequestFilter;
 import org.jboss.resteasy.reactive.server.ServerResponseFilter;
 import org.jboss.resteasy.reactive.server.SimpleResourceInfo;
@@ -55,20 +56,22 @@ public class TraceFilter {
     // the REST root path, and a host app could have its own routes starting with "/heimdall".
     private static final String HEIMDALL_PACKAGE = "com.fischer.heimdall.";
 
-    // heimdall.enabled=false: see HeimdallGuard
-    @ConfigProperty(name = "heimdall.enabled", defaultValue = "true")
-    boolean enabled;
+    private final HeimdallSettings settings;
 
     @ServerRequestFilter
     public void requestFilter(ContainerRequestContext ctx, SimpleResourceInfo resourceInfo) {
-        if (!enabled) return;
+        if (!settings.isEnabled()) return;
         // don't trace the dashboard's own polling — it would flood the registry
         if (isHeimdallResource(resourceInfo)) return;
 
-        Map<String, String> headers  = extractHeaders(ctx);
+        // headers, cookies and bodies are kept only when their feature is on (both off
+        // by default in prod); the method, path and query parameters always are
+        boolean withHeaders          = settings.isOn(Feature.CAPTURE_HEADERS);
+        boolean withBodies           = settings.isOn(Feature.CAPTURE_BODIES);
+        Map<String, String> headers  = withHeaders ? extractHeaders(ctx) : null;
         Map<String, String> params   = extractParams(ctx);
-        Map<String, String> cookies  = extractCookies(ctx);
-        String requestBody           = extractRequestBody(ctx);
+        Map<String, String> cookies  = withHeaders ? extractCookies(ctx) : null;
+        String requestBody           = withBodies ? extractRequestBody(ctx) : null;
 
         HeimdallTrace trace = HeimdallTrace.builder()
                 .id(UUID.randomUUID().toString())
@@ -106,8 +109,12 @@ public class TraceFilter {
         if (trace == null) return;
 
         trace.setStatus(resCtx.getStatus());
-        trace.setResponseHeaders(extractResponseHeaders(resCtx));
-        trace.setResponseBody(extractResponseBody(resCtx));
+        if (settings.isOn(Feature.CAPTURE_HEADERS)) {
+            trace.setResponseHeaders(extractResponseHeaders(resCtx));
+        }
+        if (settings.isOn(Feature.CAPTURE_BODIES)) {
+            trace.setResponseBody(extractResponseBody(resCtx));
+        }
     }
 
     private void complete(HeimdallTrace trace, RoutingContext routingContext) {
@@ -117,7 +124,7 @@ public class TraceFilter {
         // take status and headers from what was really sent
         HttpServerResponse response = routingContext.response();
         trace.setStatus(response.getStatusCode());
-        if (trace.getResponseHeaders() == null) {
+        if (trace.getResponseHeaders() == null && settings.isOn(Feature.CAPTURE_HEADERS)) {
             Map<String, String> headers = new HashMap<>();
             response.headers().forEach(h -> headers.merge(h.getKey().toLowerCase(),
                     Redactor.header(h.getKey(), h.getValue()), (a, b) -> a + ", " + b));

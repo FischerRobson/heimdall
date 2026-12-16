@@ -165,7 +165,7 @@ Suba o projeto (`./mvnw quarkus:dev`) e abra http://localhost:8080/heimdall/.
 
 **O que entra junto com a dependência:** Quarkus REST + Jackson, WebSockets Next, Scheduler e a API do Micrometer. Nenhum endpoint é criado fora de `/heimdall` (nada de `/q/metrics` ou `/q/health`). Os stats do Agroal precisam de um registry Micrometer no seu projeto (ex.: `quarkus-micrometer-registry-prometheus`). O Heimdall não traz `application.properties` próprio e não muda as rotas do seu projeto.
 
-> ⚠️ Sem autenticação: o dashboard expõe detalhes de requests e heap dumps. Use só em dev/staging e ponha `heimdall.enabled=false` onde a dependência não deve rodar. Segredos (Authorization, cookies, campos tipo `password`/`token`) são mascarados, e requests de outros sites (`Sec-Fetch-Site`) são recusados.
+> ⚠️ **Desligado em prod por padrão:** em dev e test o Heimdall roda sozinho; no jar empacotado (prod) `/heimdall` responde 404 até `heimdall.enabled=true`. Ligando em prod, defina também `heimdall.auth.token` (o dashboard pede o token uma vez e guarda um cookie de sessão; scripts mandam `Authorization: Bearer <token>`). Heap dump e captura de bodies/headers ficam desligados em prod até serem ligados em `heimdall.features.*`. Segredos (Authorization, cookies, campos tipo `password`/`token`) são mascarados, e requests de outros sites (`Sec-Fetch-Site`) são recusados.
 
 ---
 

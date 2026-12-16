@@ -222,7 +222,7 @@ Every HTTP request to your application is traced either way; the annotation adds
 
 **What comes with the dependency:** Quarkus REST + Jackson, WebSockets Next, Scheduler and the Micrometer API. No endpoint is added outside `/heimdall` (no `/q/metrics`, no `/q/health`). Agroal pool stats need `quarkus.datasource.metrics.enabled=true` and a Micrometer registry in your application (e.g. `quarkus-micrometer-registry-prometheus`).
 
-> Heimdall exposes JVM internals, request details and heap dumps with no authentication. Use it in development and staging only, and set `heimdall.enabled=false` wherever the dependency must not run.
+> **Off in prod by default.** Heimdall runs in dev and test mode; in prod (a packaged jar) `/heimdall` answers 404 and nothing is collected unless you set `heimdall.enabled=true`. When you do, also set `heimdall.auth.token`: the dashboard then asks for it once and keeps an HttpOnly session cookie, and scripts send `Authorization: Bearer <token>`. Sensitive features (heap dumps, request/response bodies and headers in traces) stay off in prod until turned on one by one under `heimdall.features.*`.
 >
 > What it does protect: secrets are masked before anything is stored (the `Authorization` scheme only, cookie values, and any header, query parameter, argument or JSON/form/XML field whose name looks like a secret, e.g. `password`, `access_token`, `X-Api-Key`), and browsers can't reach `/heimdall` on behalf of another site (`Sec-Fetch-Site` must be `same-origin` or absent), so a web page can't trigger a heap dump or read the metrics stream.
 
@@ -235,6 +235,7 @@ cd heimdall-demo
 ```
 
 - Dashboard: `http://localhost:8080/heimdall/`
+- In dev mode a load generator keeps calling the demo endpoints (`%dev.demo.load.enabled=true`), so the dashboard always has data
 - Demo endpoints to generate traces: `GET /orders`, `GET /orders/1`, `POST /orders`, `GET /orders/report` (slow), `GET /orders/fail` (error) — or use the Swagger UI at `http://localhost:8080/q/swagger-ui`
 
 For hot reload on the dashboard, `./start.sh` runs the demo app and the Vite dev server together; open `http://localhost:5173/heimdall/`. To skip the UI build in Maven and reuse an existing `heimdall-ui/dist`, pass `-Dskip.npm -Dskip.installnodenpm`.
@@ -242,8 +243,15 @@ For hot reload on the dashboard, `./start.sh` runs the demo app and the Vite dev
 ### Optional configuration
 
 ```properties
-# false turns Heimdall off: /heimdall answers 404, nothing is traced or collected
+# on in dev/test, off in prod when not set. false: /heimdall answers 404, nothing is
+# traced or collected
 heimdall.enabled=true
+# when set, the API and the live stream need this token (the dashboard asks for it)
+heimdall.auth.token=change-me
+# sensitive features: on in dev/test, off in prod when not set
+heimdall.features.heap-dump=true
+heimdall.features.capture-bodies=true
+heimdall.features.capture-headers=true
 # how often metrics are collected
 heimdall.scheduler.interval=3s
 # metric snapshots / request traces kept in memory
