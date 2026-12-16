@@ -208,8 +208,27 @@ Já feitos antes desta revisão: `tags` automáticas por parâmetro + `Heimdall.
 
 - **Nomes das métricas Agroal** (`agroal.active.count`, `agroal.available.count`…) foram escritos de memória — conferir em `/q/metrics` numa app com datasource e `quarkus.datasource.metrics.enabled=true`.
 - **`ubuntu-latest` vai migrar para Ubuntu 26:** acompanhar o primeiro build do CI e da release depois da troca.
-- **`npm run lint` não verifica TypeScript:** o script usa `--ext js,jsx`, então nenhum `.ts/.tsx` é analisado. Trocar para `--ext ts,tsx` (e corrigir o que aparecer) antes de colocar lint no CI.
 - **Heap dump com erro** (409/501) é baixado pelo navegador como `.hprof` contendo o JSON de erro — melhorar com uma checagem antes do download.
+
+### Pendências de 16/12/2026 (depois das Fases 0–9, da revisão e do Maven Central)
+
+**Primeira publicação no Maven Central — ações do dono do repositório** (detalhes no `RELEASING.md`):
+1. Entrar em central.sonatype.com com "Sign in with GitHub" (namespace `io.github.fischerrobson` é verificado sozinho) e gerar o User Token.
+2. Gerar a chave GPG, enviar a pública para `keys.openpgp.org` (confirmar o e-mail) e `keyserver.ubuntu.com`.
+3. Cadastrar os secrets `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `GPG_PRIVATE_KEY`, `GPG_PASSPHRASE`.
+4. Push dos commits locais da `master` e rodar o ensaio (*Actions → Release → Run workflow*, nada é publicado).
+5. Primeira release: `## [Unreleased]` → `## [0.2.0] - data` no CHANGELOG, commit, `git tag v0.2.0 && git push origin v0.2.0`.
+
+**Validação que só acontece no CI (no primeiro push):**
+- Testes e2e do Playwright nunca rodaram: localmente falta `libnspr4` no WSL (`sudo npx playwright install-deps chromium` resolve). Cobrem login e todas as páginas, inclusive Runtime, Profiling e Metrics.
+- Matriz Java 21/25 × Quarkus 3.20–3.34 passou localmente; confirmar no CI.
+- O job de e2e sobe o demo em modo prod e liga as flags sensíveis que os testes usam; se uma página nova entrar no e2e, a flag dela precisa entrar lá também.
+
+**Técnicas em aberto:**
+- Logs capturados e caminhos de URL nos traces não passam pelo `Redactor` (por isso a flag `logs` fica desligada em prod).
+- Atrás de proxy reverso sem `quarkus.http.proxy.proxy-address-forwarding`, todos os clientes dividem o limite de tentativas de token do endereço do proxy.
+- Scheduler sem "disparar agora": o Quarkus 3.34 não tem API para executar um `@Scheduled` sob demanda.
+- Fora do plano de 16/12: card no Quarkus Dev UI (depende da extensão, P5) e detecção de N+1 (depende dos spans de SQL, P3).
 
 ---
 
