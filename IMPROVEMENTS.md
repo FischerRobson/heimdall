@@ -135,6 +135,17 @@ Primeira fase do plano de execução dos itens P8–P13 e "Qualidade e projeto".
 - Página de traces: filtro "> X ms" e chips 2xx/3xx/4xx/5xx, combináveis com a busca, os filtros antigos e o filtro por endpoint; o export respeita todos.
 - Testes: `PathPatternsTest` e `ExcludePathsTest` (perfil com exclusões: sem trace, mas contado).
 
+### Fase 11 — Erros e eventos (PLANO.md)
+
+- `errors/ErrorRegistry`: agrupa por tipo + primeiro frame da aplicação (pula JDK, Quarkus, Vert.x, Hibernate, proxies CDI...).
+  - Três fontes: `HeimdallInterceptor` (métodos monitorados, sem 4xx de `WebApplicationException`), `TraceFilter` (5xx: `routingContext.failure()`, ou um grupo `HTTP 500 @ rota` quando nada lançou) e um handler no logger raiz para ERROR com throwable (instalado sempre que o Heimdall está ligado, independente da flag `logs`).
+  - A mesma exceção vista pelas três conta uma vez (mapa fraco por identidade).
+  - Até 200 grupos (sai o menos recente), 20 trace ids por grupo, stack de 40 frames, mensagem mascarada com `maskInline`.
+- `events/EventLog` (anel de 500) com `GET /heimdall/api/events?since=`: startup com versão da aplicação, pausa de GC ≥ 250 ms, erro novo, nível de log alterado/restaurado, job pausado/retomado, cache invalidado.
+- UI: página **Errors** (nav "app"), com filtro, detalhe com stack e o botão que abre a página de traces filtrada pelos ids (`#/trace?ids=`). Marcadores como linhas verticais no gráfico do dashboard, com a legenda dos últimos 4 embaixo.
+- Observação: um `IllegalArgumentException` que a aplicação mapeia para 400 ainda conta como erro do método (como na página Beans); só `WebApplicationException` 4xx é ignorada.
+- Testes: `ErrorsApiTest` (agrupamento e deduplicação, log, 500 sem exceção, 4xx ignorado, evento de erro novo, frames de framework), `EventsApiTest`; Vitest de `markers.ts` e `ago.ts`; e2e da página Errors.
+
 ### Fase 10 — Diagnóstico da JVM (PLANO.md)
 
 - `diagnostics/`: comandos de diagnóstico da JVM (os do `jcmd`) pelo MBean `DiagnosticCommand`.

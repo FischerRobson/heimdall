@@ -3,6 +3,8 @@ import { Metrics } from '../types/metrics'
 import { downloadCsv, downloadJson, timestampedName } from '../utils/download'
 import { apiUrl } from '../utils/api'
 import { SeriesChart } from './SeriesChart'
+import { useEvents } from '../hooks/useEvents'
+import { MARKER_COLORS, placeMarkers } from '../utils/markers'
 
 type Range = '3m' | '1h'
 
@@ -207,11 +209,13 @@ export function MetricsChart({ history }: Props) {
   const chartData = range === '3m'
     ? history.map((snapshot) => ({
       time: new Date(snapshot.timestamp).toLocaleTimeString(),
+      ts: Date.parse(snapshot.timestamp),
       value: tab.getValue(snapshot.metrics),
       max: undefined as number | undefined,
     }))
     : (minutes ?? []).map(minute => ({
       time: new Date(minute.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      ts: Date.parse(minute.timestamp),
       value: minute.series[selected]?.avg,
       max: minute.series[selected]?.max,
     }))
@@ -221,6 +225,8 @@ export function MetricsChart({ history }: Props) {
     : (minutes && minutes.length > 0 ? new Date(minutes[0].timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '')
 
   const latest = history[history.length - 1]?.metrics
+  const events = useEvents()
+  const markers = placeMarkers(chartData, events)
 
   return (
     <div className="bg-gray-900 border border-gray-700 rounded-xl p-5 col-span-2">
@@ -284,6 +290,7 @@ export function MetricsChart({ history }: Props) {
         id={selected}
         name={range === '1h' ? 'avg' : tab.label}
         showMax={range === '1h'}
+        markers={markers}
       />
 
       <div className="flex justify-between mt-1 mb-4">
@@ -296,6 +303,18 @@ export function MetricsChart({ history }: Props) {
         )}
         <span className="text-gray-600 font-mono text-xs">now</span>
       </div>
+
+      {markers.length > 0 && (
+        <ul className="mb-4 -mt-2 font-mono space-y-0.5" style={{ fontSize: '10px' }} aria-label="events on the chart">
+          {markers.slice(-4).reverse().map(m => (
+            <li key={`${m.type}-${m.timestamp}`} className="flex gap-2 text-gray-500">
+              <span style={{ color: MARKER_COLORS[m.type] ?? '#94a3b8' }}>┆ {m.type}</span>
+              <span className="text-gray-600">{new Date(m.timestamp).toLocaleTimeString()}</span>
+              <span className="truncate">{m.message}</span>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {latest && (
         <div className="grid grid-cols-4 gap-2">

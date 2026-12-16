@@ -11,6 +11,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.ext.Provider;
 import lombok.RequiredArgsConstructor;
 import com.fischer.heimdall.config.Feature;
+import com.fischer.heimdall.errors.ErrorRegistry;
 import com.fischer.heimdall.endpoints.EndpointStatsRegistry;
 import com.fischer.heimdall.endpoints.RouteTemplates;
 import com.fischer.heimdall.config.HeimdallSettings;
@@ -50,6 +51,7 @@ public class TraceFilter {
     private final TraceContext traceContext;
 
     private final TraceRegistry traceRegistry;
+    private final ErrorRegistry errors;
 
     private final ObjectMapper objectMapper;
 
@@ -173,8 +175,20 @@ public class TraceFilter {
         }
 
         traceRegistry.add(trace);
+        if (trace.getStatus() >= 500) recordError(trace, routingContext.failure());
         endpointStats.record(trace.getHttpMethod(), trace.getRoute(),
                 System.nanoTime() - trace.getStartNanos(), trace.getStatus());
+    }
+
+    // an unmapped exception reaches here as the request's failure; a mapped one only as
+    // the spans that failed (already recorded by the interceptor) or not at all
+    private void recordError(HeimdallTrace trace, Throwable failure) {
+        if (failure != null) {
+            errors.record(failure, ErrorRegistry.Source.TRACE, trace.getId());
+            return;
+        }
+        boolean spanFailed = trace.getSpans() != null && trace.getSpans().stream().anyMatch(s -> s.getError() != null);
+        if (!spanFailed) errors.recordStatus(trace.getStatus(), trace.getHttpMethod() + " " + trace.getRoute(), trace.getId());
     }
 
     private boolean isHeimdallResource(SimpleResourceInfo resourceInfo) {

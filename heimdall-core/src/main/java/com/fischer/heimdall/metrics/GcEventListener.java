@@ -34,6 +34,11 @@ public class GcEventListener {
 
     static final int CAPACITY = 200;
     private static final long MINUTE_MS = 60_000;
+    // a pause this long gets a marker on the charts
+    static final long LONG_PAUSE_MS = 250;
+
+    @Inject
+    com.fischer.heimdall.events.EventLog eventLog;
 
     @Inject
     HeimdallSettings settings;
@@ -94,6 +99,9 @@ public class GcEventListener {
     synchronized void add(GcEvent event) {
         if (events.size() >= CAPACITY) events.removeFirst();
         events.addLast(event);
+        if (event.durationMs() >= LONG_PAUSE_MS && eventLog != null) {
+            eventLog.record("gc", event.collector() + " took " + event.durationMs() + " ms (" + event.cause() + ")");
+        }
     }
 
     /** Most recent first. */

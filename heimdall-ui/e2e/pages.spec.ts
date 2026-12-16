@@ -111,3 +111,11 @@ test('diagnostics page takes a class histogram and shows JVM flags', async ({ au
   await page.getByRole('tab', { name: 'vm flags' }).click()
   await expect(page.getByText('MaxHeapSize')).toBeVisible()
 })
+
+test('errors page groups the demo failures and links to their traces', async ({ authed: page }) => {
+  await page.getByRole('button', { name: 'errors' }).click()
+  // the demo's load generator calls a failing endpoint
+  await expect(page.getByText(/ at /).first()).toBeVisible({ timeout: 30_000 })
+  await page.getByRole('row').nth(1).getByRole('button').first().click()
+  await expect(page.getByRole('button', { name: /open \d+ traces/ }).first()).toBeVisible()
+})

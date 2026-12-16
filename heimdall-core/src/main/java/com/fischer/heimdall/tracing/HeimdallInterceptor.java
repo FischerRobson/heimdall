@@ -28,6 +28,7 @@ public class HeimdallInterceptor {
 
     private final TraceContext traceContext;
     private final MethodStatsRegistry statsRegistry;
+    private final com.fischer.heimdall.errors.ErrorRegistry errors;
 
     @ConfigProperty(name = "heimdall.tracing.packages")
     Optional<String> tracingPackages;
@@ -47,7 +48,8 @@ public class HeimdallInterceptor {
         HeimdallSpan span = traceContext.hasActiveTrace() && shouldTrace(beanClass)
                 ? startSpan(beanClass, ctx)
                 : null;
-        Call call = new Call(beanClass.getName(), ctx.getMethod().getName(), span);
+        HeimdallTrace trace = traceContext.current();
+        Call call = new Call(beanClass.getName(), ctx.getMethod().getName(), span, trace == null ? null : trace.getId());
 
         long start = System.nanoTime();
         Object result;
@@ -116,17 +118,22 @@ public class HeimdallInterceptor {
         private final String className;
         private final String methodName;
         private final HeimdallSpan span;
+        private final String traceId;
         private final AtomicBoolean finished = new AtomicBoolean();
 
-        Call(String className, String methodName, HeimdallSpan span) {
+        Call(String className, String methodName, HeimdallSpan span, String traceId) {
             this.className = className;
             this.methodName = methodName;
             this.span = span;
+            this.traceId = traceId;
         }
 
         void finish(long elapsedNanos, Throwable failure) {
             if (!finished.compareAndSet(false, true)) return;
             statsRegistry.record(className, methodName, elapsedNanos, failure);
+            if (failure != null && !com.fischer.heimdall.beans.MethodStats.isClientError(failure)) {
+                errors.record(failure, com.fischer.heimdall.errors.ErrorRegistry.Source.METHOD, traceId);
+            }
             if (span != null) {
                 span.setDuration(elapsedNanos / 1_000_000);
                 span.setError(failure == null ? null

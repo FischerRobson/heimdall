@@ -38,6 +38,7 @@ public class LoggersResource {
 
     private final LogCapture logCapture;
     private final HeimdallSettings settings;
+    private final com.fischer.heimdall.events.EventLog events;
 
     // logger -> level before Heimdall changed it (Optional.empty() = it had none)
     private final Map<String, Optional<String>> originals = new ConcurrentHashMap<>();
@@ -83,6 +84,7 @@ public class LoggersResource {
         Logger logger = logger(name);
         originals.putIfAbsent(name, Optional.ofNullable(logger.getLevel()).map(Level::getName));
         logger.setLevel(level);
+        events.record("log-level", "logger " + name + " set to " + level.getName());
         return Response.ok(view(name)).build();
     }
 
@@ -99,6 +101,7 @@ public class LoggersResource {
         }
         Logger logger = logger(name);
         logger.setLevel(original.map(l -> LogContext.getLogContext().getLevelForName(l)).orElse(null));
+        events.record("log-level", "logger " + name + " reset to " + original.orElse("inherited"));
         return Response.ok(view(name)).build();
     }
 

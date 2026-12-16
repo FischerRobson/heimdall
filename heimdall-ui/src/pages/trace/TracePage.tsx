@@ -1,4 +1,4 @@
-import { useState, useEffect, type ReactNode } from 'react'
+import { useState, useEffect, useMemo, type ReactNode } from 'react'
 import { HeimdallSpan, HeimdallTrace } from '../../types/traces'
 import { CopyButton } from '../../components/CopyButton'
 import { downloadJson, timestampedName } from '../../utils/download'
@@ -389,9 +389,15 @@ export function TracePage() {
   const [statusClasses, setStatusClasses] = useState<Set<StatusClass>>(() => new Set(STATUS_CLASSES))
   // "GET /orders/{id}" when opened from the endpoints page
   const [endpoint, setEndpoint]       = useState<string | null>(() => hashParam('endpoint'))
+  // trace ids, when opened from the errors page
+  const [ids, setIds]                 = useState<string | null>(() => hashParam('ids'))
+  const idSet = useMemo(() => (ids ? new Set(ids.split(',')) : null), [ids])
 
   useEffect(() => {
-    const onHash = () => setEndpoint(hashParam('endpoint'))
+    const onHash = () => {
+      setEndpoint(hashParam('endpoint'))
+      setIds(hashParam('ids'))
+    }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
@@ -412,6 +418,7 @@ export function TracePage() {
 
   const filtered = traces.filter(t => {
     if (endpoint && `${t.httpMethod} ${t.route}` !== endpoint) return false
+    if (idSet && !idSet.has(t.id)) return false
     const slowerThan = Number(minDuration)
     if (minDuration !== '' && !Number.isNaN(slowerThan) && t.duration < slowerThan) return false
     if (!statusClasses.has(statusClassOf(t.status))) return false
@@ -496,6 +503,15 @@ export function TracePage() {
             className="font-mono text-xs px-3 py-1.5 rounded border border-sky-500 text-sky-400 bg-sky-400/5 hover:bg-sky-400/10 transition-colors"
           >
             {endpoint} ✕
+          </button>
+        )}
+        {idSet && (
+          <button
+            onClick={clearEndpoint}
+            title="show all traces"
+            className="font-mono text-xs px-3 py-1.5 rounded border border-rose-500 text-rose-400 bg-rose-400/5 hover:bg-rose-400/10 transition-colors"
+          >
+            {idSet.size} traces of one error ✕
           </button>
         )}
         {filters.map(f => (

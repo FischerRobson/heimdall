@@ -10,6 +10,8 @@ use Heimdall, not for its developers.
 - **New Maven coordinates:** the libraries are now `io.github.fischerrobson:heimdall-core` (and `heimdall-docker`, `heimdall-cache`), published to **Maven Central** — no token or extra repository needed. Releases no longer go to GitHub Packages. Java packages are unchanged (`com.fischer.heimdall.*`).
 
 ### Added
+- **Errors page**: exceptions grouped by type and the application frame that threw them, from HTTP 5xx traces, monitored bean methods and ERROR logs with an exception (one exception seen by all three counts once). Count, last minute, first and last seen, a sample stack, the message with secrets masked, and a link to the traces that failed with it.
+- **Event markers** on the dashboard chart: startup (with the application version), GC pauses of 250 ms or more, new kinds of error, log levels changed, jobs paused or resumed, caches invalidated. `GET /heimdall/api/events`.
 - **Diagnostics page**: live class histogram (objects and bytes per class, with what grew since the previous capture — `heimdall.features.heap-histogram`, off in prod unless set), the JVM's effective flags, collectors and command line (secrets masked; the command line only with `heimdall.features.config`), and native memory by category when the JVM runs with `-XX:NativeMemoryTracking=summary`.
 - **Virtual threads** on the threads page: a full thread dump (which, unlike the regular one, sees virtual threads) with counts per executor and threads grouped by identical stack, downloadable as JSON.
 - Apache License 2.0.

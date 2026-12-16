@@ -183,6 +183,7 @@ The Heimdall dashboard provides:
 - **Endpoints** — every route of your application with requests/s, error rate, 4xx count and p50/p95/p99 latency; click a row for its traces
 - **Bean dependency graph** — visualize your CDI bean tree with focus, search, and scope filters
 - **Connection panel** — auto-detected connection pools with live stats
+- **Errors page** — exceptions grouped by type and the application frame that threw them (5xx traces, monitored methods, ERROR logs), with counts, a sample stack and links to the failing traces; deploys, long GC pauses and manual changes appear as markers on the dashboard chart
 - **Diagnostics page** — live class histogram with growth between captures (`heimdall.features.heap-histogram`), JVM flags and collectors, native memory by category (with `-XX:NativeMemoryTracking=summary`); the threads page also captures a full dump that includes virtual threads
 - **Metrics page** — any Micrometer meter of the application, picked from a filterable list and charted live (counters per second, timer mean/rate/max, gauges); needs a Micrometer registry in the application
 - **Profiling page** — CPU flame graph sampled with JFR (no agent), virtual thread pinning events, and JFR recordings to download (`heimdall.features.jfr`)
@@ -336,6 +337,8 @@ heimdall.tracing.exclude-paths=/health,/static/**
 | POST | `/heimdall/api/scheduler/jobs/{id}/pause` · `/resume` | Pause or resume a job |
 | GET | `/heimdall/api/cache` | Caches and their size (`heimdall-cache`) |
 | DELETE | `/heimdall/api/cache/{name}` · `/heimdall/api/cache` | Invalidate one cache / all of them |
+| GET · DELETE | `/heimdall/api/errors` | Errors grouped by type and location / clear them |
+| GET | `/heimdall/api/events?since=<ms>` | Startup, long GC pauses, new errors, log level, job and cache changes |
 | POST | `/heimdall/api/diagnostics/histogram?live=false&top=200` | Objects and bytes per class (`live=true` runs a full GC first) |
 | GET | `/heimdall/api/diagnostics/vm` | JVM flags in effect, collectors, processors, max heap, command line (masked; with `config`) |
 | GET | `/heimdall/api/diagnostics/native-memory` | Native memory by category (needs `-XX:NativeMemoryTracking=summary`) |

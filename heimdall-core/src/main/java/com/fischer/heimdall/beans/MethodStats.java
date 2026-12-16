@@ -43,7 +43,7 @@ public class MethodStats {
      * A JAX-RS exception with a 4xx status (NotFoundException, BadRequestException...) is
      * the caller's mistake answered on purpose, not a failure of the method.
      */
-    static boolean isClientError(Throwable failure) {
+    public static boolean isClientError(Throwable failure) {
         if (!(failure instanceof WebApplicationException web) || web.getResponse() == null) return false;
         int status = web.getResponse().getStatus();
         return status >= 400 && status < 500;

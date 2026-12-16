@@ -43,7 +43,7 @@ Status: ☐ a fazer · ◐ em andamento · ☑ feito
   - página **Diagnostics** (grupo jvm), com as abas Histogram, VM flags e Native memory;
   - virtual threads na página Threads.
 
-### Fase 11 — Erros e eventos ☐
+### Fase 11 — Erros e eventos ☑
 - **Página de erros**:
   - exceções agrupadas por tipo e local (primeiro frame da aplicação), juntando traces que
     falharam, métodos monitorados e logs `ERROR` com throwable;

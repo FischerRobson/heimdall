@@ -19,17 +19,18 @@ const EndpointsPage   = lazy(() => import('./pages/endpoints/EndpointsPage').the
 const MemoryPage      = lazy(() => import('./pages/memory/MemoryPage').then(m => ({ default: m.MemoryPage })))
 const RuntimePage     = lazy(() => import('./pages/runtime/RuntimePage').then(m => ({ default: m.RuntimePage })))
 const DiagnosticsPage = lazy(() => import('./pages/diagnostics/DiagnosticsPage').then(m => ({ default: m.DiagnosticsPage })))
+const ErrorsPage      = lazy(() => import('./pages/errors/ErrorsPage').then(m => ({ default: m.ErrorsPage })))
 const AppMetricsPage  = lazy(() => import('./pages/appmetrics/AppMetricsPage').then(m => ({ default: m.AppMetricsPage })))
 const ProfilingPage   = lazy(() => import('./pages/profiling/ProfilingPage').then(m => ({ default: m.ProfilingPage })))
 const ThreadDumpPage  = lazy(() => import('./pages/threads/ThreadDumpPage').then(m => ({ default: m.ThreadDumpPage })))
 
-type Page = 'dashboard' | 'runtime' | 'profiling' | 'metrics' | 'diagnostics' | 'memory' | 'docker' | 'beans' | 'trace' | 'endpoints' | 'conns' | 'threads'
+type Page = 'dashboard' | 'runtime' | 'profiling' | 'metrics' | 'diagnostics' | 'errors' | 'memory' | 'docker' | 'beans' | 'trace' | 'endpoints' | 'conns' | 'threads'
 
 // navigation, grouped so it still scans once more pages arrive
 const NAV: readonly { group: string, pages: readonly Page[] }[] = [
   { group: 'overview', pages: ['dashboard'] },
   { group: 'jvm', pages: ['memory', 'threads', 'diagnostics', 'profiling'] },
-  { group: 'app', pages: ['endpoints', 'trace', 'beans', 'conns', 'metrics', 'runtime'] },
+  { group: 'app', pages: ['endpoints', 'trace', 'errors', 'beans', 'conns', 'metrics', 'runtime'] },
   { group: 'infra', pages: ['docker'] },
 ]
 const PAGES: readonly Page[] = NAV.flatMap(g => g.pages)
@@ -121,6 +122,7 @@ export function App() {
               : <LoadingState />)}
           {page === 'trace' && <TracePage />}
           {page === 'endpoints' && <EndpointsPage />}
+          {page === 'errors' && <ErrorsPage />}
           {page === 'conns' && <ConnectionsPage />}
           {page === 'threads' && <ThreadDumpPage topThreads={metrics?.topThreads} />}
           {page === 'memory' && <MemoryPage metrics={metrics} />}

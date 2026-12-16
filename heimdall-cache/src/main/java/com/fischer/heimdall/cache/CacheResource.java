@@ -32,6 +32,7 @@ public class CacheResource {
 
     private final CacheManager cacheManager;
     private final HeimdallSettings settings;
+    private final com.fischer.heimdall.events.EventLog events;
 
     /** {@code size} is null for a cache that isn't backed by Caffeine. */
     public record CacheView(String name, Long size) {}
@@ -54,6 +55,7 @@ public class CacheResource {
             return Response.status(404).entity(Map.of("message", "no cache " + name)).build();
         }
         cache.get().invalidateAll().await().atMost(TIMEOUT);
+        events.record("cache", "cache " + name + " invalidated");
         return Response.noContent().build();
     }
 
@@ -63,6 +65,7 @@ public class CacheResource {
         for (String name : cacheManager.getCacheNames()) {
             cacheManager.getCache(name).ifPresent(c -> c.invalidateAll().await().atMost(TIMEOUT));
         }
+        events.record("cache", "all caches invalidated");
         return Response.noContent().build();
     }
 

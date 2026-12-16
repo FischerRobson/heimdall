@@ -1,4 +1,5 @@
-import { ComposedChart, Area, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
+import { ComposedChart, Area, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts'
+import { ChartMarker, MARKER_COLORS } from '../utils/markers'
 
 export interface SeriesPoint {
   time: string
@@ -16,10 +17,12 @@ interface Props {
   showMax?: boolean
   height?: number
   format?: (value: number) => string
+  /** events drawn as vertical lines */
+  markers?: ChartMarker[]
 }
 
 /** One series as an area, optionally with its max as a dashed line. No axes: values show on hover. */
-export function SeriesChart({ data, color, id, name, showMax = false, height = 120, format }: Props) {
+export function SeriesChart({ data, color, id, name, showMax = false, height = 120, format, markers = [] }: Props) {
   const gradient = `grad-${id.replace(/[^a-zA-Z0-9_-]/g, '_')}`
   return (
     <ResponsiveContainer width="100%" height={height}>
@@ -56,6 +59,16 @@ export function SeriesChart({ data, color, id, name, showMax = false, height = 1
           connectNulls
           name={name}
         />
+        {markers.map(m => (
+          <ReferenceLine
+            key={`${m.type}-${m.timestamp}`}
+            x={m.x}
+            stroke={MARKER_COLORS[m.type] ?? '#94a3b8'}
+            strokeDasharray="2 3"
+            strokeOpacity={0.8}
+            ifOverflow="hidden"
+          />
+        ))}
         {showMax && (
           <Line
             type="monotone"

@@ -48,6 +48,26 @@ public class SampleResource {
         sampleService.fail();
     }
 
+    /** Fails, catches and logs the failure at ERROR: the error page still sees it. */
+    @GET
+    @Path("/logged-error")
+    @Produces(MediaType.TEXT_PLAIN)
+    public String loggedError() {
+        try {
+            throw new IllegalArgumentException("bad input, password=hunter2");
+        } catch (IllegalArgumentException e) {
+            org.jboss.logging.Logger.getLogger("sample.errors").error("could not process", e);
+            return "handled";
+        }
+    }
+
+    /** A 500 answered without an exception. */
+    @GET
+    @Path("/unavailable")
+    public Response unavailable() {
+        return Response.serverError().build();
+    }
+
     /** Echoes a JSON body back — exercises request/response body capture and redaction. */
     @POST
     @Path("/login")

@@ -32,6 +32,7 @@ public class SchedulerResource {
 
     private final Scheduler scheduler;
     private final HeimdallSettings settings;
+    private final com.fischer.heimdall.events.EventLog events;
 
     public record Job(String id, String method, Instant previousFireTime, Instant nextFireTime,
                       boolean overdue, boolean paused) {}
@@ -70,6 +71,7 @@ public class SchedulerResource {
         }
         if (pause) scheduler.pause(id);
         else scheduler.resume(id);
+        events.record("scheduler", "job " + trigger.getMethodDescription() + (pause ? " paused" : " resumed"));
         return Response.ok(toJob(trigger)).build();
     }
 
