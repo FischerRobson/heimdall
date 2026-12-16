@@ -27,6 +27,11 @@
             <groupId>com.fischer</groupId>
             <artifactId>heimdall-core</artifactId>
         </dependency>
+        <!-- optional: the application's caches on the runtime page -->
+        <dependency>
+            <groupId>com.fischer</groupId>
+            <artifactId>heimdall-cache</artifactId>
+        </dependency>
         <!-- optional Docker monitoring -->
         <dependency>
             <groupId>com.fischer</groupId>

@@ -15,7 +15,17 @@ public enum Feature {
     /** Keep request and response bodies in traces (secrets are masked either way). */
     CAPTURE_BODIES("capture-bodies", true),
     /** Keep request/response headers and cookie names in traces. */
-    CAPTURE_HEADERS("capture-headers", true);
+    CAPTURE_HEADERS("capture-headers", true),
+    /** Live application log on the runtime page. */
+    LOGS("logs", true),
+    /** Change logger levels at runtime. */
+    LOG_LEVELS("log-levels", true),
+    /** Show the effective configuration (secrets masked) and the installed extensions. */
+    CONFIG("config", true),
+    /** Pause and resume @Scheduled jobs. */
+    SCHEDULER_CONTROL("scheduler-control", true),
+    /** Invalidate application caches (heimdall-cache module). */
+    CACHE_CONTROL("cache-control", true);
 
     private final String key;
     private final boolean sensitive;

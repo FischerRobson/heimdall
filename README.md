@@ -32,6 +32,7 @@ Heimdall is organized as a Maven multi-module project:
 heimdall/
 ├── heimdall-core/        ← library — JVM monitoring, tracing, REST endpoints + the bundled dashboard
 ├── heimdall-docker/      ← optional library — Docker container monitoring
+├── heimdall-cache/       ← optional library — the application's caches (quarkus-cache)
 ├── heimdall-ui/          ← React + Vite dashboard (packaged into the heimdall-core jar)
 └── heimdall-demo/        ← example host application, used to develop and try Heimdall
 ```
@@ -45,6 +46,10 @@ It ships no `application.properties`: every `heimdall.*` setting has a default, 
 ### heimdall-docker
 
 An optional library that adds Docker container monitoring. Add it next to `heimdall-core` and its endpoints are registered automatically; leave it out if you don't need it.
+
+### heimdall-cache
+
+An optional library that lists the application's caches (`quarkus-cache`) on the runtime page, with their size and an invalidate button. It brings `quarkus-cache` and `heimdall-core` with it.
 
 ### heimdall-ui
 
@@ -176,6 +181,7 @@ The Heimdall dashboard provides:
 - **Endpoints** — every route of your application with requests/s, error rate, 4xx count and p50/p95/p99 latency; click a row for its traces
 - **Bean dependency graph** — visualize your CDI bean tree with focus, search, and scope filters
 - **Connection panel** — auto-detected connection pools with live stats
+- **Runtime page** — the live application log (filter by level and text, pause), logger levels changed at runtime, the effective configuration with secrets masked and the installed extensions, `@Scheduled` jobs with last/next run and pause/resume, and caches with invalidation (`heimdall-cache`)
 - **Docker page** — full-page container dashboard grouped by cluster
 - **Bifrost loader** — animated loading screen while connecting to the JVM
 - **Auto-refresh** — all data updates every 3 seconds automatically
@@ -216,6 +222,13 @@ Then add it to your application's `pom.xml`:
 <dependency>
     <groupId>com.fischer</groupId>
     <artifactId>heimdall-docker</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+</dependency>
+
+<!-- optional: the application's caches (quarkus-cache) on the runtime page -->
+<dependency>
+    <groupId>com.fischer</groupId>
+    <artifactId>heimdall-cache</artifactId>
     <version>1.0.0-SNAPSHOT</version>
 </dependency>
 ```
@@ -266,6 +279,11 @@ heimdall.auth.token=change-me
 heimdall.features.heap-dump=true
 heimdall.features.capture-bodies=true
 heimdall.features.capture-headers=true
+heimdall.features.logs=true
+heimdall.features.log-levels=true
+heimdall.features.config=true
+heimdall.features.scheduler-control=true
+heimdall.features.cache-control=true
 # how often metrics are collected
 heimdall.scheduler.interval=3s
 # metric snapshots / request traces kept in memory
@@ -302,6 +320,15 @@ heimdall.tracing.exclude-paths=/health,/static/**
 | DELETE | `/heimdall/api/beans/stats` | Reset the per-method stats |
 | GET | `/heimdall/api/endpoints/stats` | Per-endpoint request stats (route template, req/s, 4xx/5xx, error %, avg, p50/p95/p99, max) |
 | DELETE | `/heimdall/api/endpoints/stats` | Reset the per-endpoint stats |
+| GET | `/heimdall/api/logs/recent` | The last 1000 application log records (live: WebSocket `/heimdall/ws/logs`) |
+| GET | `/heimdall/api/logs/loggers` | Every logger with its own and effective level |
+| PUT / DELETE | `/heimdall/api/logs/loggers/{name}` | Set a logger's level (`{"level":"DEBUG"}`; `ROOT` for the root) / put the previous one back |
+| GET | `/heimdall/api/config` | Effective configuration (name, value, source, ordinal; secrets masked) and installed extensions |
+| GET | `/heimdall/api/scheduler/jobs` | Scheduled jobs with last/next run and paused state |
+| POST | `/heimdall/api/scheduler/jobs/{id}/pause` · `/resume` | Pause or resume a job |
+| GET | `/heimdall/api/cache` | Caches and their size (`heimdall-cache`) |
+| DELETE | `/heimdall/api/cache/{name}` · `/heimdall/api/cache` | Invalidate one cache / all of them |
+| GET | `/heimdall/api/features` | Which features are on |
 | GET | `/heimdall/api/connections` | Detected connection pools |
 | GET | `/heimdall/api/traces` | Recent request traces (Heimdall's own requests excluded) |
 | GET | `/heimdall/api/traces/errors` | Traces with status ≥ 400 |

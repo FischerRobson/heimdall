@@ -1,0 +1,85 @@
+package com.fischer.heimdall.runtime;
+
+import com.fischer.heimdall.config.Feature;
+import com.fischer.heimdall.config.HeimdallSettings;
+import io.quarkus.scheduler.Scheduler;
+import io.quarkus.scheduler.Trigger;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+import lombok.RequiredArgsConstructor;
+
+import java.time.Instant;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The application's scheduled jobs (@Scheduled and programmatic), with their last and
+ * next run, and pause/resume. Heimdall's own jobs are left out. Quarkus offers no way to
+ * run a @Scheduled job on demand, so there is no "run now".
+ */
+@Path("/heimdall/api/scheduler")
+@Produces(MediaType.APPLICATION_JSON)
+@RequiredArgsConstructor
+public class SchedulerResource {
+
+    private static final String OWN = "com.fischer.heimdall.";
+
+    private final Scheduler scheduler;
+    private final HeimdallSettings settings;
+
+    public record Job(String id, String method, Instant previousFireTime, Instant nextFireTime,
+                      boolean overdue, boolean paused) {}
+
+    @GET
+    @Path("/jobs")
+    public Map<String, Object> jobs() {
+        List<Job> jobs = scheduler.getScheduledJobs().stream()
+                .filter(t -> !isOwn(t))
+                .map(this::toJob)
+                .sorted(Comparator.comparing(Job::method, Comparator.nullsLast(Comparator.naturalOrder())))
+                .toList();
+        return Map.of(
+                "running", scheduler.isRunning(),
+                "canControl", settings.isOn(Feature.SCHEDULER_CONTROL),
+                "jobs", jobs);
+    }
+
+    @POST
+    @Path("/jobs/{id}/pause")
+    public Response pause(@PathParam("id") String id) {
+        return control(id, true);
+    }
+
+    @POST
+    @Path("/jobs/{id}/resume")
+    public Response resume(@PathParam("id") String id) {
+        return control(id, false);
+    }
+
+    private Response control(String id, boolean pause) {
+        if (!settings.isOn(Feature.SCHEDULER_CONTROL)) return LoggersResource.off(Feature.SCHEDULER_CONTROL);
+        Trigger trigger = scheduler.getScheduledJob(id);
+        if (trigger == null || isOwn(trigger)) {
+            return Response.status(404).entity(Map.of("message", "no job " + id)).build();
+        }
+        if (pause) scheduler.pause(id);
+        else scheduler.resume(id);
+        return Response.ok(toJob(trigger)).build();
+    }
+
+    private Job toJob(Trigger t) {
+        return new Job(t.getId(), t.getMethodDescription(), t.getPreviousFireTime(), t.getNextFireTime(),
+                t.isOverdue(), scheduler.isPaused(t.getId()));
+    }
+
+    private static boolean isOwn(Trigger trigger) {
+        String method = trigger.getMethodDescription();
+        return method != null && method.startsWith(OWN);
+    }
+}

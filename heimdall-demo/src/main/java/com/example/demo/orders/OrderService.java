@@ -35,6 +35,16 @@ public class OrderService {
         return order;
     }
 
+    /** Cached (quarkus-cache, via heimdall-cache): shows up on the runtime page's cache tab. */
+    @io.quarkus.cache.CacheResult(cacheName = "order-summary")
+    public java.util.Map<String, Object> summary(String customerPrefix) {
+        List<Order> matching = repository.findAll().stream()
+                .filter(o -> o.customer().startsWith(customerPrefix))
+                .toList();
+        return java.util.Map.of("prefix", customerPrefix, "orders", matching.size(),
+                "total", matching.stream().mapToDouble(Order::total).sum());
+    }
+
     /** Deliberately slow, to see a long span in the waterfall. */
     public List<Order> slowReport() {
         OrderRepository.simulateLatency(400, 900);

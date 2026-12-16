@@ -11,6 +11,7 @@
     <modules>
         <module>heimdall-core</module>
         <module>heimdall-docker</module>
+        <module>heimdall-cache</module>
         <!-- example host app used for development; not published -->
         <module>heimdall-demo</module>
     </modules>
@@ -48,6 +49,11 @@
             <dependency>
                 <groupId>com.fischer</groupId>
                 <artifactId>heimdall-docker</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.fischer</groupId>
+                <artifactId>heimdall-cache</artifactId>
                 <version>${project.version}</version>
             </dependency>
         </dependencies>

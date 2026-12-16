@@ -51,7 +51,8 @@ public class LoadGenerator {
     private HttpRequest nextRequest() {
         ThreadLocalRandom random = ThreadLocalRandom.current();
         int roll = random.nextInt(100);
-        if (roll < 45) return get("/orders");
+        if (roll < 40) return get("/orders");
+        if (roll < 45) return get("/orders/summary/" + (char) ('a' + random.nextInt(4)));   // cached
         if (roll < 75) return get("/orders/" + random.nextInt(1, 4));     // existing ids
         if (roll < 82) return get("/orders/" + random.nextInt(900, 1000)); // 404
         if (roll < 90) return post("{\"customer\":\"load-" + random.nextInt(1000)

@@ -26,7 +26,11 @@ class FeatureFlagsTest {
             return Map.of(
                     "heimdall.features.heap-dump", "false",
                     "heimdall.features.capture-bodies", "false",
-                    "heimdall.features.capture-headers", "false");
+                    "heimdall.features.capture-headers", "false",
+                    "heimdall.features.logs", "false",
+                    "heimdall.features.log-levels", "false",
+                    "heimdall.features.config", "false",
+                    "heimdall.features.scheduler-control", "false");
         }
     }
 
@@ -40,6 +44,18 @@ class FeatureFlagsTest {
                 .body("'heap-dump'", is(false))
                 .body("'capture-bodies'", is(false))
                 .body("'capture-headers'", is(false));
+    }
+
+    @Test
+    void runtimeFeaturesAreForbidden() {
+        given().get("/heimdall/api/logs/recent").then().statusCode(403);
+        given().get("/heimdall/api/logs/loggers").then().statusCode(403);
+        given().contentType(ContentType.JSON).body(Map.of("level", "DEBUG"))
+                .put("/heimdall/api/logs/loggers/x").then().statusCode(403);
+        given().get("/heimdall/api/config").then().statusCode(403);
+        given().post("/heimdall/api/scheduler/jobs/sample-job/pause").then().statusCode(403);
+        // the job list itself stays readable, without controls
+        given().get("/heimdall/api/scheduler/jobs").then().statusCode(200).body("canControl", is(false));
     }
 
     @Test

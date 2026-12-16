@@ -135,6 +135,18 @@ Primeira fase do plano de execução dos itens P8–P13 e "Qualidade e projeto".
 - Página de traces: filtro "> X ms" e chips 2xx/3xx/4xx/5xx, combináveis com a busca, os filtros antigos e o filtro por endpoint; o export respeita todos.
 - Testes: `PathPatternsTest` e `ExcludePathsTest` (perfil com exclusões: sem trace, mas contado).
 
+### Levantamento de 16/12/2026 — Fase 7 (operação em runtime, P11)
+
+- **Logs** (`runtime/LogCapture`): `Handler` no logger raiz do JBoss LogManager, instalado no startup quando `heimdall.features.logs` está ligado. Guarda os últimos 1000 registros (mensagem até 4 KB, stack até 8 KB) e ignora `com.fischer.heimdall.*` e `io.quarkus.websockets*` (para o envio não gerar log que vira o próximo envio). Lotes enviados a cada 1 s pelo WebSocket `/heimdall/ws/logs` (o histórico vai no `@OnOpen`); `GET /heimdall/api/logs/recent`.
+- **Níveis** (`LoggersResource`): lista todos os loggers (nível próprio e efetivo), `PUT` muda e guarda o nível anterior, `DELETE` devolve. Flag própria `log-levels`.
+- **Config** (`ConfigResource`): todas as propriedades com valor, fonte e ordinal; mascara pelo nome (`Redactor.isSensitiveName`, o mesmo dos traces) e credenciais dentro de valores (`//user:pass@`, `password=`). Extensões lidas de `META-INF/quarkus-extension.properties` (+ nome do `.yaml`).
+- **Scheduler** (`SchedulerResource`): jobs com execução anterior/próxima, atrasado, pausado; pause/resume com a flag `scheduler-control`. Os jobs do Heimdall ficam de fora. **Pendente:** "disparar agora" — a API do Quarkus 3.34 não tem como executar um `@Scheduled` sob demanda.
+- **Cache**: módulo novo **`heimdall-cache`** (depende de `heimdall-core` e `quarkus-cache`): lista caches e tamanho (Caffeine) e invalida um ou todos (flag `cache-control`). Entrou no CI (matriz) e na release.
+- Flags novas em `Feature`: `logs`, `log-levels`, `config`, `scheduler-control`, `cache-control` (todas sensíveis: desligadas em prod se não configuradas).
+- UI: página **Runtime** com abas Logs (ao vivo, filtro por nível/texto, pausar, stack expansível), Loggers (filtro, "set X to DEBUG" para um nome novo, reset), Config (fontes ruidosas ocultas por padrão, extensões ao lado), Scheduler e Cache (só aparece com o módulo).
+- Demo: usa `heimdall-cache`, tem `GET /orders/summary/{prefix}` com `@CacheResult`, chamado pelo gerador de carga.
+- Testes: `RuntimeApiTest` (captura, filtro dos próprios logs, níveis, config mascarada, extensões, pause/resume), `FeatureFlagsTest` (403 com as flags desligadas), `CacheResourceTest` no módulo novo. 218 testes no core + 4 no cache.
+
 ### Tracing (revisão anterior)
 
 Já feitos antes desta revisão: `tags` automáticas por parâmetro + `Heimdall.tag()`, captura de request/response body com redação de campos sensíveis, contexto de trace em Vert.x context locals.
@@ -219,11 +231,7 @@ Ordem sugerida, encaixando nas prioridades acima: a chave `heimdall.enabled` (j�
 - Concluído na Fase 5 (ver seção 1).
 
 #### P11 — Operação em runtime (estilo Actuator)
-- **Logs**: tail ao vivo pelo WebSocket e troca de nível de logger em runtime.
-- **Config/Env**: propriedades efetivas, com valores sensíveis mascarados, e extensões Quarkus carregadas.
-- **Scheduler**: jobs `@Scheduled` com última/próxima execução, pausar/retomar e disparar manualmente (API do Quarkus Scheduler).
-- **Cache** (`quarkus-cache`): caches existentes, com opção de invalidar.
-- Todos esses recursos atrás das flags e da autenticação do P4.
+- Concluído na Fase 7 (ver seção 1), exceto "disparar agora" no scheduler (sem API no Quarkus).
 
 #### P12 — Diferenciais com JFR
 - Iniciar/parar uma gravação JFR pela UI e baixar o `.jfr`.

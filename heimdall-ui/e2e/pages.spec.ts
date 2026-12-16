@@ -76,3 +76,15 @@ test('traces can be filtered by duration and status class', async ({ authed: pag
   await expect(page.getByText('/orders/report').first()).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText(/\/orders\/\d+/)).toHaveCount(0)
 })
+
+test('runtime page streams logs and lists config, jobs and caches', async ({ authed: page }) => {
+  await page.getByRole('button', { name: 'runtime' }).click()
+  await expect(page.getByRole('tab', { name: 'logs' })).toBeVisible()
+  await expect(page.getByText('● live').last()).toBeVisible()
+  await page.getByRole('tab', { name: 'config' }).click()
+  await expect(page.getByText(/extensions \(\d+\)/)).toBeVisible()
+  await page.getByRole('tab', { name: 'scheduler' }).click()
+  await expect(page.getByText('LoadGenerator', { exact: false }).first()).toBeVisible()
+  await page.getByRole('tab', { name: 'cache' }).click()
+  await expect(page.getByText('order-summary')).toBeVisible()
+})

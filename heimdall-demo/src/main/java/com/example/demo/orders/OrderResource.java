@@ -51,6 +51,12 @@ public class OrderResource {
     }
 
     @GET
+    @Path("/summary/{prefix}")
+    public java.util.Map<String, Object> summary(@PathParam("prefix") String prefix) {
+        return orderService.summary(prefix);
+    }
+
+    @GET
     @Path("/report")
     public List<Order> slowReport() {
         return orderService.slowReport();

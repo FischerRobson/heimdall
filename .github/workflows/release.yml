@@ -2,7 +2,7 @@ name: Release
 
 # Publishes a version when a tag like v0.1.0 is pushed:
 #   git tag v0.1.0 && git push origin v0.1.0
-# - deploys heimdall (parent pom), heimdall-core and heimdall-docker to GitHub Packages
+# - deploys heimdall (parent pom), heimdall-core, heimdall-docker and heimdall-cache to GitHub Packages
 # - creates a GitHub Release with the jars attached
 # The version comes from the tag; master keeps its -SNAPSHOT version.
 
@@ -40,7 +40,7 @@ jobs:
       # builds the dashboard into heimdall-core, runs the tests, and deploys the
       # libraries only (-am brings the parent pom, which consumers need to resolve them)
       - name: Build, test and publish to GitHub Packages
-        run: ./mvnw -B deploy -pl heimdall-core,heimdall-docker -am
+        run: ./mvnw -B deploy -pl heimdall-core,heimdall-docker,heimdall-cache -am
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -68,4 +68,6 @@ jobs:
             heimdall-core/target/heimdall-core-$VERSION.jar \
             heimdall-core/target/heimdall-core-$VERSION-sources.jar \
             heimdall-docker/target/heimdall-docker-$VERSION.jar \
-            heimdall-docker/target/heimdall-docker-$VERSION-sources.jar
+            heimdall-docker/target/heimdall-docker-$VERSION-sources.jar \
+            heimdall-cache/target/heimdall-cache-$VERSION.jar \
+            heimdall-cache/target/heimdall-cache-$VERSION-sources.jar

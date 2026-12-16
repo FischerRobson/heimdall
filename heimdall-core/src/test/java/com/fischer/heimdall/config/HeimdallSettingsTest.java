@@ -79,7 +79,9 @@ class HeimdallSettingsTest {
     void featuresAreListedByKey() {
         HeimdallSettings settings = new HeimdallSettings(config(Map.of(
                 "heimdall.enabled", "true")), LaunchMode.NORMAL);
-        assertEquals(Map.of("heap-dump", false, "capture-bodies", false, "capture-headers", false),
+        assertEquals(Map.of("heap-dump", false, "capture-bodies", false, "capture-headers", false,
+                        "logs", false, "log-levels", false, "config", false,
+                        "scheduler-control", false, "cache-control", false),
                 settings.features());
     }
 }
