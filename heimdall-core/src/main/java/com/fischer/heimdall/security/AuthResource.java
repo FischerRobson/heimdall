@@ -15,6 +15,7 @@ import io.vertx.core.http.HttpServerRequest;
 import lombok.RequiredArgsConstructor;
 
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Login for the dashboard: trades the access token for a session cookie (see
@@ -34,11 +35,17 @@ public class AuthResource {
     /** Whether a login is needed and whether this request already has a session. */
     @GET
     @Path("/status")
-    public Map<String, Boolean> status(@Context HttpHeaders headers) {
+    public Map<String, Object> status(@Context HttpHeaders headers) {
+        if (!sessionTokens.required()) {
+            return Map.of("required", false, "authenticated", true, "role", Role.ADMIN.key());
+        }
         var cookie = headers.getCookies().get(SessionTokens.COOKIE);
-        boolean authenticated = !sessionTokens.required()
-                || (cookie != null && sessionTokens.matchesSession(cookie.getValue()));
-        return Map.of("required", sessionTokens.required(), "authenticated", authenticated);
+        Optional<Role> role = cookie == null ? Optional.empty() : sessionTokens.sessionRole(cookie.getValue());
+        Map<String, Object> status = new java.util.LinkedHashMap<>();
+        status.put("required", true);
+        status.put("authenticated", role.isPresent());
+        status.put("role", role.map(Role::key).orElse(null));
+        return status;
     }
 
     @POST
@@ -52,12 +59,13 @@ public class AuthResource {
         if (throttle.blocked(client)) {
             return Response.status(429).entity(Map.of("message", "too many failed logins, wait a minute")).build();
         }
-        if (request == null || !sessionTokens.matchesToken(request.token())) {
+        Optional<Role> role = request == null ? Optional.empty() : sessionTokens.roleForToken(request.token());
+        if (role.isEmpty()) {
             throttle.failed(client);
             return Response.status(401).entity(Map.of("message", "wrong token")).build();
         }
         int maxAge = (int) Math.min(Integer.MAX_VALUE, sessionTokens.ttl().toSeconds());
-        return Response.noContent().cookie(cookie(sessionTokens.newSession(), uri, maxAge)).build();
+        return Response.noContent().cookie(cookie(sessionTokens.newSession(role.get()), uri, maxAge)).build();
     }
 
     @POST

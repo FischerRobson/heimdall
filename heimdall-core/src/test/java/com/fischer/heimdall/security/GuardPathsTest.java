@@ -62,4 +62,17 @@ class GuardPathsTest {
         throttle.failed("last");
         assertFalse(throttle.blocked("last"));
     }
+
+    @Test
+    void actionsAreWritesAndAFewReads() {
+        assertTrue(HeimdallGuard.isAction("POST", "/heimdall/api/metrics/gc"));
+        assertTrue(HeimdallGuard.isAction("DELETE", "/heimdall/api/errors"));
+        assertTrue(HeimdallGuard.isAction("GET", "/heimdall/api/metrics/heapdump"));
+        assertTrue(HeimdallGuard.isAction("GET", "/heimdall/api/incident"));
+        assertFalse(HeimdallGuard.isAction("GET", "/heimdall/api/metrics"));
+        assertFalse(HeimdallGuard.isAction("GET", "/heimdall/api/metrics/heapdumps-list"), "prefix of a segment, not a path");
+        assertFalse(HeimdallGuard.isAction("POST", "/heimdall/api/auth/login"), "login is how you get a role");
+        assertFalse(HeimdallGuard.isAction("GET", "/heimdall/ws/metrics"));
+        assertFalse(HeimdallGuard.isAction("POST", "/orders"));
+    }
 }

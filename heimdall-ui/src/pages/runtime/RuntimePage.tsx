@@ -7,13 +7,15 @@ import { LoggersTab } from './LoggersTab'
 import { ConfigTab } from './ConfigTab'
 import { SchedulerTab } from './SchedulerTab'
 import { CacheTab } from './CacheTab'
+import { AuditTab } from './AuditTab'
 
-type Tab = 'logs' | 'loggers' | 'config' | 'scheduler' | 'cache'
+type Tab = 'logs' | 'loggers' | 'config' | 'scheduler' | 'cache' | 'audit'
 
 /** Operating the running application: live log, logger levels, config, jobs, caches. */
 export function RuntimePage() {
   const logs = useFeature('logs')
   const config = useFeature('config')
+  const admin = useFeature('admin')
   // the cache tab needs the optional heimdall-cache module
   const [hasCache, setHasCache] = useState(false)
 
@@ -28,6 +30,7 @@ export function RuntimePage() {
     ...(config ? (['config'] as Tab[]) : []),
     'scheduler',
     ...(hasCache ? (['cache'] as Tab[]) : []),
+    ...(admin ? (['audit'] as Tab[]) : []),
   ]
   const [selected, setSelected] = useState<Tab>(tabs[0])
   const tab = tabs.includes(selected) ? selected : tabs[0]
@@ -55,6 +58,7 @@ export function RuntimePage() {
       {tab === 'config' && <ConfigTab />}
       {tab === 'scheduler' && <SchedulerTab />}
       {tab === 'cache' && <CacheTab />}
+      {tab === 'audit' && <AuditTab />}
       {!logs && !config && tab === 'scheduler' && (
         <div className="mt-6">
           <EmptyState text="logs and config are turned off" hint="heimdall.features.logs / heimdall.features.config (off in prod unless set)" />

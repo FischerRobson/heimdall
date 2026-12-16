@@ -9,6 +9,8 @@ import jakarta.enterprise.event.Observes;
 import lombok.RequiredArgsConstructor;
 
 import java.net.URI;
+import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -47,9 +49,18 @@ public class HeimdallGuard {
 
     private static final String AUTH_PATHS = "/heimdall/api/auth/";
 
+    // reads that are actions: they pause the JVM, write big files or expose the audit trail
+    private static final List<String> ADMIN_READS = List.of(
+            "/heimdall/api/metrics/heapdump",
+            "/heimdall/api/profiling/recording/download",
+            "/heimdall/api/audit",
+            "/heimdall/api/incident");
+    private static final Set<String> READ_METHODS = Set.of("GET", "HEAD", "OPTIONS");
+
     private final HeimdallSettings settings;
     private final SessionTokens sessionTokens;
     private final LoginThrottle throttle;
+    private final AuditLog audit;
 
     void register(@Observes Router router) {
         // every request: runs before the dashboard's static files, the REST resources and
@@ -99,19 +110,48 @@ public class HeimdallGuard {
             return;
         }
 
+        boolean action = isAction(rc.request().method().name(), path);
+        Caller caller = new Caller(Role.ADMIN, "anonymous");
         if (sessionTokens.required() && needsAuth(path)) {
             Auth auth = authenticate(rc);
-            if (auth == Auth.THROTTLED) {
+            if (auth.outcome == Outcome.THROTTLED) {
                 refuse(rc, 429, "Too many wrong tokens, wait a minute");
                 return;
             }
-            if (auth != Auth.OK) {
+            if (auth.outcome != Outcome.OK) {
                 refuse(rc, 401, "Heimdall needs its access token (heimdall.auth.token)");
                 return;
             }
+            caller = auth.caller;
+        }
+        rc.put(Role.KEY, caller.role);
+
+        if (action || path.startsWith(AUTH_PATHS) && !"GET".equals(rc.request().method().name())) {
+            audit(rc, caller, path);
+        }
+        if (action && caller.role != Role.ADMIN) {
+            refuse(rc, 403, "This needs the admin token (heimdall.auth.token); this session is read-only");
+            return;
         }
 
         rc.next();
+    }
+
+    /** Anything that changes the application or pauses the JVM: every write, and a few reads. */
+    static boolean isAction(String method, String path) {
+        if (!path.startsWith("/heimdall/api/") || path.startsWith(AUTH_PATHS)) return false;
+        if (!READ_METHODS.contains(method)) return true;
+        for (String prefix : ADMIN_READS) {
+            if (path.equals(prefix) || path.startsWith(prefix + "/")) return true;
+        }
+        return false;
+    }
+
+    private void audit(RoutingContext rc, Caller caller, String path) {
+        String method = rc.request().method().name();
+        String address = clientAddress(rc);
+        rc.addEndHandler(ignored -> audit.record(new AuditEntry(System.currentTimeMillis(), caller.actor,
+                address, caller.role.key(), method, path, rc.response().getStatusCode())));
     }
 
     private static boolean needsAuth(String path) {
@@ -119,19 +159,30 @@ public class HeimdallGuard {
         return data && !path.startsWith(AUTH_PATHS);
     }
 
-    private enum Auth { OK, MISSING, THROTTLED }
+    private enum Outcome { OK, MISSING, THROTTLED }
+
+    private record Caller(Role role, String actor) {}
+
+    private record Auth(Outcome outcome, Caller caller) {
+        static final Auth MISSING = new Auth(Outcome.MISSING, null);
+        static final Auth THROTTLED = new Auth(Outcome.THROTTLED, null);
+    }
 
     private Auth authenticate(RoutingContext rc) {
         Cookie cookie = rc.request().getCookie(SessionTokens.COOKIE);
-        if (cookie != null && sessionTokens.matchesSession(cookie.getValue())) {
-            return Auth.OK;
+        if (cookie != null) {
+            Optional<Role> role = sessionTokens.sessionRole(cookie.getValue());
+            if (role.isPresent()) {
+                return new Auth(Outcome.OK, new Caller(role.get(), SessionTokens.sessionLabel(cookie.getValue())));
+            }
         }
         String authorization = rc.request().getHeader("Authorization");
         if (authorization != null && authorization.regionMatches(true, 0, "Bearer ", 0, 7)) {
             // a wrong bearer token counts like a wrong login: no guessing through the header
             String client = clientAddress(rc);
             if (throttle.blocked(client)) return Auth.THROTTLED;
-            if (sessionTokens.matchesToken(authorization.substring(7).trim())) return Auth.OK;
+            Optional<Role> role = sessionTokens.roleForToken(authorization.substring(7).trim());
+            if (role.isPresent()) return new Auth(Outcome.OK, new Caller(role.get(), "bearer token"));
             throttle.failed(client);
         }
         return Auth.MISSING;

@@ -74,7 +74,7 @@ Status: ☐ a fazer · ◐ em andamento · ☑ feito
   `heimdall.alert.webhook.url`. Têm retry com backoff e nunca bloqueiam a coleta.
 - Cada alerta também vira marcador da Fase 11.
 
-### Fase 13 — Acesso e auditoria ☐
+### Fase 13 — Acesso e auditoria ☑
 - **Dois níveis**:
   - `heimdall.auth.token` (admin) e `heimdall.auth.read-token` (só leitura);
   - a sessão guarda o nível;

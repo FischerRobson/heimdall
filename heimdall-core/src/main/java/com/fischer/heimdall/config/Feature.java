@@ -11,32 +11,34 @@ package com.fischer.heimdall.config;
 public enum Feature {
 
     /** Download a heap dump from the dashboard. */
-    HEAP_DUMP("heap-dump", true),
+    HEAP_DUMP("heap-dump", true, true),
     /** Keep request and response bodies in traces (secrets are masked either way). */
-    CAPTURE_BODIES("capture-bodies", true),
+    CAPTURE_BODIES("capture-bodies", true, false),
     /** Keep request/response headers and cookie names in traces. */
-    CAPTURE_HEADERS("capture-headers", true),
+    CAPTURE_HEADERS("capture-headers", true, false),
     /** Live application log on the runtime page. */
-    LOGS("logs", true),
+    LOGS("logs", true, false),
     /** Change logger levels at runtime. */
-    LOG_LEVELS("log-levels", true),
+    LOG_LEVELS("log-levels", true, true),
     /** Show the effective configuration (secrets masked) and the installed extensions. */
-    CONFIG("config", true),
+    CONFIG("config", true, false),
     /** Pause and resume @Scheduled jobs. */
-    SCHEDULER_CONTROL("scheduler-control", true),
+    SCHEDULER_CONTROL("scheduler-control", true, true),
     /** Invalidate application caches (heimdall-cache module). */
-    CACHE_CONTROL("cache-control", true),
+    CACHE_CONTROL("cache-control", true, true),
     /** JFR recordings, CPU sampling (flame graph) and virtual thread pinning. */
-    JFR("jfr", true),
+    JFR("jfr", true, true),
     /** Live class histogram: walks the whole heap at a safepoint, pausing the JVM briefly. */
-    HEAP_HISTOGRAM("heap-histogram", true);
+    HEAP_HISTOGRAM("heap-histogram", true, true);
 
     private final String key;
     private final boolean sensitive;
+    private final boolean action;
 
-    Feature(String key, boolean sensitive) {
+    Feature(String key, boolean sensitive, boolean action) {
         this.key = key;
         this.sensitive = sensitive;
+        this.action = action;
     }
 
     /** The name used in configuration and in {@code /heimdall/api/features}. */
@@ -46,5 +48,10 @@ public enum Feature {
 
     public boolean sensitive() {
         return sensitive;
+    }
+
+    /** Changes the application or pauses the JVM: needs the admin token. */
+    public boolean action() {
+        return action;
     }
 }

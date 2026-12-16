@@ -34,6 +34,7 @@ public class HeimdallSettings {
     private final boolean prod;
     private final boolean enabled;
     private final Optional<String> authToken;
+    private final Optional<String> readToken;
     private final Duration sessionTtl;
     private final Map<Feature, Boolean> features = new EnumMap<>(Feature.class);
 
@@ -46,6 +47,9 @@ public class HeimdallSettings {
         this.prod = mode == LaunchMode.NORMAL;
         this.enabled = config.getOptionalValue("heimdall.enabled", Boolean.class).orElse(!prod);
         this.authToken = config.getOptionalValue("heimdall.auth.token", String.class)
+                .map(String::trim)
+                .filter(t -> !t.isEmpty());
+        this.readToken = config.getOptionalValue("heimdall.auth.read-token", String.class)
                 .map(String::trim)
                 .filter(t -> !t.isEmpty());
         this.sessionTtl = config.getOptionalValue("heimdall.auth.session-ttl", String.class)
@@ -65,8 +69,16 @@ public class HeimdallSettings {
             LOG.warn("Heimdall is enabled in prod without heimdall.auth.token: anyone who can reach "
                     + "/heimdall can read the dashboard. Set a token, or heimdall.enabled=false.");
         }
-        if (enabled && authToken.map(t -> t.length() < 16).orElse(false)) {
-            LOG.warn("heimdall.auth.token is shorter than 16 characters: use a long random value "
+        if (enabled && readToken.isPresent() && authToken.isEmpty()) {
+            LOG.warn("heimdall.auth.read-token is set without heimdall.auth.token: the dashboard is "
+                    + "read-only for everyone, no action (heap dump, log levels, jobs...) can run.");
+        }
+        if (enabled && readToken.isPresent() && readToken.equals(authToken)) {
+            LOG.warn("heimdall.auth.read-token is the same as heimdall.auth.token: it grants admin access.");
+        }
+        if (enabled && (authToken.map(t -> t.length() < 16).orElse(false)
+                || readToken.map(t -> t.length() < 16).orElse(false))) {
+            LOG.warn("a heimdall.auth token is shorter than 16 characters: use a long random value "
                     + "(e.g. openssl rand -hex 32).");
         }
     }
@@ -77,6 +89,11 @@ public class HeimdallSettings {
 
     public Optional<String> authToken() {
         return authToken;
+    }
+
+    /** Grants read-only access: the dashboard, but no actions. */
+    public Optional<String> readToken() {
+        return readToken;
     }
 
     /** How long a dashboard login lasts ({@code heimdall.auth.session-ttl}, 12h by default). */

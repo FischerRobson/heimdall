@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useFeature } from '../../hooks/useFeatures'
 import { ErrorGroup } from '../../types/errors'
 import { apiUrl } from '../../utils/api'
 import { formatCount } from '../../utils/format'
@@ -14,6 +15,8 @@ const SOURCE_TITLE: Record<string, string> = {
 
 /** Exceptions grouped by type and the application frame that threw them. */
 export function ErrorsPage() {
+  // a read-only session (heimdall.auth.read-token) gets no action buttons
+  const admin = useFeature('admin')
   const [groups, setGroups] = useState<ErrorGroup[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState<string | null>(null)
@@ -65,13 +68,15 @@ export function ErrorsPage() {
           onChange={e => setFilter(e.target.value)}
           className="ml-auto bg-gray-900 border border-gray-700 rounded-md px-3 py-1.5 font-mono text-xs text-gray-200 outline-none focus:border-gray-500 placeholder-gray-700 w-56"
         />
-        <button
-          onClick={clear}
-          disabled={groups.length === 0}
-          className="font-mono text-xs tracking-widest uppercase px-3 py-1.5 rounded border border-gray-700 text-gray-500 hover:text-gray-200 disabled:opacity-40"
-        >
-          clear
-        </button>
+        {admin && (
+          <button
+            onClick={clear}
+            disabled={groups.length === 0}
+            className="font-mono text-xs tracking-widest uppercase px-3 py-1.5 rounded border border-gray-700 text-gray-500 hover:text-gray-200 disabled:opacity-40"
+          >
+            clear
+          </button>
+        )}
       </div>
 
       {groups.length === 0

@@ -31,11 +31,13 @@ public class SessionTokens {
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    private final Optional<byte[]> token;
+    private final Optional<byte[]> adminToken;
+    private final Optional<byte[]> readToken;
     private final Duration ttl;
     private final LongSupplier clock;
-    // session id -> expiry, epoch millis
-    private final Map<String, Long> sessions = new ConcurrentHashMap<>();
+    private final Map<String, Session> sessions = new ConcurrentHashMap<>();
+
+    private record Session(long expiresAt, Role role) {}
 
     @Inject
     public SessionTokens(HeimdallSettings settings) {
@@ -43,60 +45,87 @@ public class SessionTokens {
     }
 
     SessionTokens(HeimdallSettings settings, LongSupplier clock) {
-        this.token = settings.authToken().map(t -> t.getBytes(StandardCharsets.UTF_8));
+        this.adminToken = settings.authToken().map(t -> t.getBytes(StandardCharsets.UTF_8));
+        this.readToken = settings.readToken().map(t -> t.getBytes(StandardCharsets.UTF_8));
         this.ttl = settings.sessionTtl();
         this.clock = clock;
     }
 
-    /** False when no token is configured: no login at all. */
+    /** False when no token is configured: no login at all, everyone is admin. */
     public boolean required() {
-        return token.isPresent();
+        return adminToken.isPresent() || readToken.isPresent();
     }
 
     public Duration ttl() {
         return ttl;
     }
 
-    public boolean matchesToken(String candidate) {
-        return candidate != null && token
-                .map(t -> MessageDigest.isEqual(t, candidate.getBytes(StandardCharsets.UTF_8)))
-                .orElse(false);
+    /** The role a token grants, if it is one of the configured tokens. */
+    public Optional<Role> roleForToken(String candidate) {
+        if (candidate == null) return Optional.empty();
+        byte[] bytes = candidate.getBytes(StandardCharsets.UTF_8);
+        // both compared every time, in constant time: no telling which one is set
+        boolean admin = adminToken.map(t -> MessageDigest.isEqual(t, bytes)).orElse(false);
+        boolean read = readToken.map(t -> MessageDigest.isEqual(t, bytes)).orElse(false);
+        return admin ? Optional.of(Role.ADMIN) : read ? Optional.of(Role.READ) : Optional.empty();
     }
 
-    /** A live session id (the ids are random, so looking one up reveals nothing). */
-    public boolean matchesSession(String candidate) {
-        if (candidate == null || !required()) return false;
-        Long expiry = sessions.get(candidate);
-        if (expiry == null) return false;
-        if (expiry <= clock.getAsLong()) {
+    public boolean matchesToken(String candidate) {
+        return roleForToken(candidate).isPresent();
+    }
+
+    /** The role of a live session (the ids are random, so looking one up reveals nothing). */
+    public Optional<Role> sessionRole(String candidate) {
+        if (candidate == null || !required()) return Optional.empty();
+        Session session = sessions.get(candidate);
+        if (session == null) return Optional.empty();
+        if (session.expiresAt() <= clock.getAsLong()) {
             sessions.remove(candidate);
-            return false;
+            return Optional.empty();
         }
-        return true;
+        return Optional.of(session.role());
+    }
+
+    public boolean matchesSession(String candidate) {
+        return sessionRole(candidate).isPresent();
+    }
+
+    public String newSession() {
+        return newSession(Role.ADMIN);
     }
 
     /** A new session for a successful login; its id goes in the cookie. */
-    public String newSession() {
+    public String newSession(Role role) {
         if (!required()) throw new IllegalStateException("no token configured");
         long now = clock.getAsLong();
         if (sessions.size() >= MAX_SESSIONS) {
-            sessions.values().removeIf(expiry -> expiry <= now);
+            sessions.values().removeIf(s -> s.expiresAt() <= now);
             while (sessions.size() >= MAX_SESSIONS) {
                 sessions.entrySet().stream()
-                        .min(Map.Entry.comparingByValue())
+                        .min(Map.Entry.comparingByValue(java.util.Comparator.comparingLong(Session::expiresAt)))
                         .ifPresent(oldest -> sessions.remove(oldest.getKey()));
             }
         }
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);
         String id = HexFormat.of().formatHex(bytes);
-        sessions.put(id, now + ttl.toMillis());
+        sessions.put(id, new Session(now + ttl.toMillis(), role));
         return id;
     }
 
     /** Logout: the session stops working at once, whoever holds the cookie. */
     public void revoke(String candidate) {
         if (candidate != null) sessions.remove(candidate);
+    }
+
+    /** A short, stable name for a session in the audit log; never the id itself. */
+    public static String sessionLabel(String id) {
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256").digest(id.getBytes(StandardCharsets.UTF_8));
+            return "session " + HexFormat.of().formatHex(hash, 0, 4);
+        } catch (java.security.NoSuchAlgorithmException e) {
+            return "session";
+        }
     }
 
     int liveSessions() {

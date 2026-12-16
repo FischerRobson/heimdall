@@ -45,6 +45,7 @@ export function App() {
   const [hoveredPage, setHoveredPage] = useState<string | null>(null)
   const jfr = useFeature('jfr')
   const alerts = useAlerts()
+  const admin = useFeature('admin')
   const firing = alerts?.active.filter(a => a.status === 'firing').length ?? 0
 
   // the bean graph doesn't change at runtime — load it once, retrying until it works
@@ -94,6 +95,23 @@ export function App() {
             >
               {firing} alert{firing > 1 ? 's' : ''} firing
             </button>
+          )}
+          {!admin && (
+            <span className="font-mono text-xs tracking-normal px-2 py-0.5 rounded border border-gray-700 text-gray-500" title="logged in with heimdall.auth.read-token: no actions">
+              read-only
+            </span>
+          )}
+          {admin && (
+            // a plain link: the browser streams the zip to disk; a new tab shows an error as text
+            <a
+              href={apiUrl('api/incident')}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="download everything Heimdall knows right now (metrics, threads, traces, errors, alerts, events, logs and config when on) as one zip"
+              className="font-mono text-xs tracking-normal px-2 py-0.5 rounded border border-gray-700 text-gray-400 hover:border-amber-400 hover:text-amber-400"
+            >
+              incident bundle
+            </a>
           )}
           {metrics && <JvmInfo data={metrics.jvmInfo} />}
         </h1>

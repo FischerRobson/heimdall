@@ -10,6 +10,9 @@ use Heimdall, not for its developers.
 - **New Maven coordinates:** the libraries are now `io.github.fischerrobson:heimdall-core` (and `heimdall-docker`, `heimdall-cache`), published to **Maven Central** — no token or extra repository needed. Releases no longer go to GitHub Packages. Java packages are unchanged (`com.fischer.heimdall.*`).
 
 ### Added
+- **Read-only access**: `heimdall.auth.read-token` opens every page but no action; actions (every write, heap dump, JFR download, audit, incident bundle) answer 403 to it and the dashboard hides their buttons. `/heimdall/api/auth/status` and `/heimdall/api/features` report the role.
+- **Audit log** of actions, logins and refused attempts (`GET /heimdall/api/audit`, Runtime → audit, and the `heimdall.audit` log category). Sessions appear as a hash, never their id.
+- **Incident bundle**: `GET /heimdall/api/incident` and a header button download one zip with everything Heimdall knows at that moment.
 - **Alerts**: rules for heap, process CPU, blocked threads, deadlocks, connection pool usage, Kafka lag, endpoint p95 and 5xx rate over the last minute, and time in GC, each with a threshold and a duration (`heimdall.alert.<rule>.threshold|for|enabled`) and resolving at 90% of the threshold. Header badge, Alerts page, optional browser notifications, a WARN log line, a chart marker, and a webhook (`heimdall.alert.webhook.url`, JSON or Slack format) with retries.
 - **Errors page**: exceptions grouped by type and the application frame that threw them, from HTTP 5xx traces, monitored bean methods and ERROR logs with an exception (one exception seen by all three counts once). Count, last minute, first and last seen, a sample stack, the message with secrets masked, and a link to the traces that failed with it.
 - **Event markers** on the dashboard chart: startup (with the application version), GC pauses of 250 ms or more, new kinds of error, log levels changed, jobs paused or resumed, caches invalidated. `GET /heimdall/api/events`.
@@ -44,6 +47,7 @@ use Heimdall, not for its developers.
 - Heap dumps are written to an owner-only temporary directory and deleted once downloaded.
 
 ### Fixed
+- The live log masked nothing: a password in an exception message or a connection URL reached the dashboard as logged. Messages and stack traces now get the same masking as configuration values.
 - Docker container memory no longer counts the inactive page cache, matching `docker stats`.
 - A heap dump that fails (one already running, unsupported JVM) shows its error instead of being saved as a `.hprof` file.
 - **Security:** dashboard sessions are random ids kept on the server, with an expiry (`heimdall.auth.session-ttl`, 12h) and ended by logout. Before, the cookie was derived from the token and stayed valid until the token changed.

@@ -135,6 +135,33 @@ Primeira fase do plano de execução dos itens P8–P13 e "Qualidade e projeto".
 - Página de traces: filtro "> X ms" e chips 2xx/3xx/4xx/5xx, combináveis com a busca, os filtros antigos e o filtro por endpoint; o export respeita todos.
 - Testes: `PathPatternsTest` e `ExcludePathsTest` (perfil com exclusões: sem trace, mas contado).
 
+### Fase 13 — Acesso e auditoria (PLANO.md)
+
+- **Papéis** (`security/Role`): `heimdall.auth.token` dá admin; `heimdall.auth.read-token` dá leitura.
+  - A sessão guarda o papel. Os dois tokens são comparados sempre, em tempo constante.
+  - Sem nenhum token configurado, todo mundo é admin, como antes.
+  - Só `read-token` configurado: tudo fica somente leitura, com WARN no startup. Tokens iguais também geram WARN.
+- **Guard**: o papel vai para o `RoutingContext`.
+  - "Ação" é qualquer método que não seja GET/HEAD/OPTIONS em `/heimdall/api/`, exceto `/auth/`. Também contam como ação quatro leituras: heap dump, download do `.jfr`, `/audit` e `/incident`.
+  - Uma sessão de leitura recebe 403 nas ações. Como o caminho é o canônico, `;x` não contorna a regra (há teste).
+- **Auditoria** (`AuditLog`, anel de 500, também no log `heimdall.audit`):
+  - registra ações, login/logout e tentativas recusadas, com o status final;
+  - quem: `session <4 bytes do SHA-256 do id>`, `bearer token` ou `anonymous`, mais o endereço e o papel.
+- **`/features`** devolve `admin`; para uma sessão de leitura, as features de ação aparecem como `false`. A UI usa isso para esconder os botões (GC, capturas de thread dump, limpar stats/erros/histórico de alertas, download do dump completo) e mostra o badge "read-only".
+- **Pacote de incidente** (`incident/IncidentResource`): zip em streaming com summary, métricas de 3 min e 1 h, thread dump, traces, endpoints, métodos, erros, alertas, eventos e VM. Logs e config só entram quando as flags permitem. Cada parte é independente: se uma falhar, vira `.error.txt`.
+- **UI**: link "incident bundle" no cabeçalho para admins e aba **audit** em Runtime.
+- **Vazamento corrigido** (o `IncidentApiTest` pegou): o `LogCapture` guardava mensagem e stack trace crus, então `password=hunter2` numa exceção aparecia na página de logs e no zip. Agora os dois passam por `maskInline` (`RuntimeApiTest.capturedLogsAreMasked`).
+- **Validado no demo** com os dois tokens:
+  - leitura: GET 200, POST gc 403, incident 403;
+  - admin: 200 nos dois;
+  - zip com as 13 partes e sem o segredo `hunter2`;
+  - as linhas `heimdall.audit` saem no log.
+- **Testes:**
+  - `ReadTokenTest`: leitura × ação, auditoria por papel, sessão de leitura, features, login auditado sem o id;
+  - `GuardPathsTest.actionsAreWritesAndAFewReads`;
+  - `IncidentApiTest`: as partes do zip e nenhum segredo nele;
+  - e2e: incidente e auditoria.
+
 ### Fase 12 — Alertas (PLANO.md)
 
 - `alerts/`:

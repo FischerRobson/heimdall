@@ -120,4 +120,12 @@ class RuntimeApiTest {
             assertFalse(ConfigResource.isSecretName(name), name);
         }
     }
+
+    @Test
+    void capturedLogsAreMasked() {
+        given().get("/sample/logged-error").then().statusCode(200);
+        given().get("/heimdall/api/logs/recent").then().statusCode(200)
+                .body("findAll { it.logger == 'sample.errors' }.stackTrace", everyItem(containsString("password=***")))
+                .body("stackTrace", everyItem(anyOf(nullValue(), not(containsString("hunter2")))));
+    }
 }

@@ -18,9 +18,19 @@ import java.util.Map;
 public class FeaturesResource {
 
     private final HeimdallSettings settings;
+    private final io.quarkus.vertx.http.runtime.CurrentVertxRequest request;
 
+    /** For a read-only session the features that are actions show as off: the dashboard hides them. */
     @GET
     public Map<String, Boolean> features() {
-        return settings.features();
+        Map<String, Boolean> features = new java.util.LinkedHashMap<>(settings.features());
+        boolean admin = com.fischer.heimdall.security.Role.of(request.getCurrent()) == com.fischer.heimdall.security.Role.ADMIN;
+        features.put("admin", admin);
+        if (!admin) {
+            for (Feature feature : Feature.values()) {
+                if (feature.action()) features.put(feature.key(), false);
+            }
+        }
+        return features;
     }
 }

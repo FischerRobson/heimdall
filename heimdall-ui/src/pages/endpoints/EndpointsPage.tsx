@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useFeature } from '../../hooks/useFeatures'
 import { EndpointStats } from '../../types/endpoints'
 import { apiUrl } from '../../utils/api'
 import { openPage } from '../../hooks/useHashPage'
@@ -37,6 +38,8 @@ function latencyColor(value: number) {
 }
 
 export function EndpointsPage() {
+  // a read-only session (heimdall.auth.read-token) gets no action buttons
+  const admin = useFeature('admin')
   const [endpoints, setEndpoints] = useState<EndpointStats[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [sort, setSort] = useState<{ key: SortKey, desc: boolean }>({ key: 'calls', desc: true })
@@ -88,13 +91,15 @@ export function EndpointsPage() {
     <div className="p-6 max-w-full">
       <div className="flex items-center justify-between mb-5">
         <h2 className="font-mono text-xs tracking-widest uppercase text-gray-500">Endpoints</h2>
-        <button
-          onClick={reset}
-          disabled={endpoints.length === 0}
-          className="font-mono text-xs tracking-widest uppercase px-3 py-1.5 rounded border border-gray-700 text-gray-400 hover:border-gray-500 hover:text-gray-200 hover:bg-white/5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-        >
-          clear stats
-        </button>
+        {admin && (
+          <button
+            onClick={reset}
+            disabled={endpoints.length === 0}
+            className="font-mono text-xs tracking-widest uppercase px-3 py-1.5 rounded border border-gray-700 text-gray-400 hover:border-gray-500 hover:text-gray-200 hover:bg-white/5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            clear stats
+          </button>
+        )}
       </div>
 
       {endpoints.length === 0

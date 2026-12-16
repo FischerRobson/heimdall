@@ -97,8 +97,10 @@ public class LogCapture {
                 record.getLevel() == null ? "INFO" : record.getLevel().getName(),
                 logger,
                 record instanceof ExtLogRecord ext ? ext.getThreadName() : String.valueOf(record.getLongThreadID()),
-                truncate(message(record), MAX_MESSAGE),
-                record.getThrown() == null ? null : truncate(stackTrace(record.getThrown()), MAX_STACK));
+                // the same masking as config values and error messages: a password in an
+                // exception message or a connection URL must not reach the dashboard
+                truncate(mask(message(record)), MAX_MESSAGE),
+                record.getThrown() == null ? null : truncate(mask(stackTrace(record.getThrown())), MAX_STACK));
         synchronized (this) {
             if (entries.size() >= CAPACITY) entries.removeFirst();
             entries.addLast(entry);
@@ -122,6 +124,10 @@ public class LogCapture {
         StringWriter out = new StringWriter();
         t.printStackTrace(new PrintWriter(out));
         return out.toString();
+    }
+
+    private static String mask(String value) {
+        return value == null ? null : ConfigResource.maskInline(value);
     }
 
     private static String truncate(String value, int max) {

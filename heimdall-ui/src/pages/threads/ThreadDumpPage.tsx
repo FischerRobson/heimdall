@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useFeature } from '../../hooks/useFeatures'
 import { ThreadDump, ThreadDumpEntry, ThreadDumpSummary } from '../../types/threads'
 import { CopyButton } from '../../components/CopyButton'
 import { downloadJson, downloadText, timestampedName } from '../../utils/download'
@@ -188,6 +189,8 @@ function ComparePanel({ base, current }: { base: ThreadDump; current: ThreadDump
 }
 
 export function ThreadDumpPage({ topThreads }: { topThreads?: ThreadCpu[] | null }) {
+  // a read-only session (heimdall.auth.read-token) gets no action buttons
+  const admin = useFeature('admin')
   const [history, setHistory] = useState<ThreadDumpSummary[]>([])
   const [dump, setDump] = useState<ThreadDump | null>(null)
   const [compareBase, setCompareBase] = useState<ThreadDump | null>(null)
@@ -292,13 +295,15 @@ export function ThreadDumpPage({ topThreads }: { topThreads?: ThreadCpu[] | null
               </button>
             </>
           )}
-          <button
-            onClick={takeDump}
-            disabled={loading}
-            className="font-mono text-xs tracking-widest uppercase px-3 py-1.5 rounded border border-green-400 text-green-400 bg-green-400/5 hover:bg-green-400/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {loading ? 'capturing…' : 'capture dump'}
-          </button>
+          {admin && (
+            <button
+              onClick={takeDump}
+              disabled={loading}
+              className="font-mono text-xs tracking-widest uppercase px-3 py-1.5 rounded border border-green-400 text-green-400 bg-green-400/5 hover:bg-green-400/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {loading ? 'capturing…' : 'capture dump'}
+            </button>
+          )}
         </div>
       </div>
 

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useFeature } from '../../hooks/useFeatures'
 import { AlertsResponse, Alert } from '../../types/alerts'
 import { EmptyState, LoadingState } from '../../components/PageState'
 import { ago } from '../errors/ago'
@@ -18,6 +19,8 @@ function duration(ms: number) {
 }
 
 export function AlertsPage({ data }: { data: AlertsResponse | null }) {
+  // a read-only session (heimdall.auth.read-token) gets no action buttons
+  const admin = useFeature('admin')
   const [notify, setNotify] = useState(notificationsWanted)
   const [denied, setDenied] = useState(false)
   const now = Date.now()
@@ -76,7 +79,7 @@ export function AlertsPage({ data }: { data: AlertsResponse | null }) {
         <section>
           <div className="flex items-center mb-2">
             <h3 className="font-mono text-xs tracking-widest uppercase text-gray-500">History</h3>
-            {data.history.length > 0 && (
+            {data.history.length > 0 && admin && (
               <button
                 onClick={() => fetch(apiUrl('api/alerts/history'), { method: 'DELETE' }).catch(() => {})}
                 className="ml-auto font-mono text-xs text-gray-600 hover:text-gray-300"

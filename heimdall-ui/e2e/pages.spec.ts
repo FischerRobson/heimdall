@@ -125,3 +125,11 @@ test('alerts page lists the rules', async ({ authed: page }) => {
   await expect(page.getByText('endpoint-p95')).toBeVisible()
   await expect(page.getByText('heap', { exact: true })).toBeVisible()
 })
+
+test('the admin sees the incident bundle and the audit of their actions', async ({ authed: page }) => {
+  await expect(page.getByRole('link', { name: 'incident bundle' })).toBeVisible()
+  await page.getByRole('button', { name: 'runtime' }).click()
+  await page.getByRole('tab', { name: 'audit' }).click()
+  // the e2e login itself is audited
+  await expect(page.getByText('/heimdall/api/auth/login').first()).toBeVisible()
+})

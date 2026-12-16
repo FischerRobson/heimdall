@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, useCallback } from 'react'
+import { useFeature } from '../../hooks/useFeatures'
 import {
   ReactFlow,
   Background,
@@ -118,6 +119,8 @@ interface DetailPanel {
 }
 
 export function BeansPage({ data }: Props) {
+  // a read-only session (heimdall.auth.read-token) gets no action buttons
+  const admin = useFeature('admin')
   const { nodes: beans, edges: beanEdges } = data
 
   const [focusedBean, setFocusedBean] = useState<string | null>(null)
@@ -425,13 +428,15 @@ export function BeansPage({ data }: Props) {
           ))}
         </div>
 
-        <button
-          onClick={clearStats}
-          title="reset the call counters of every bean"
-          className="border border-gray-700 rounded-md px-3 py-1.5 font-mono text-xs text-gray-500 hover:border-gray-500 hover:text-gray-300 hover:bg-white/5 transition-all"
-        >
-          clear stats
-        </button>
+        {admin && (
+          <button
+            onClick={clearStats}
+            title="reset the call counters of every bean"
+            className="border border-gray-700 rounded-md px-3 py-1.5 font-mono text-xs text-gray-500 hover:border-gray-500 hover:text-gray-300 hover:bg-white/5 transition-all"
+          >
+            clear stats
+          </button>
+        )}
 
         <button
           onClick={reset}

@@ -183,6 +183,7 @@ The Heimdall dashboard provides:
 - **Endpoints** — every route of your application with requests/s, error rate, 4xx count and p50/p95/p99 latency; click a row for its traces
 - **Bean dependency graph** — visualize your CDI bean tree with focus, search, and scope filters
 - **Connection panel** — auto-detected connection pools with live stats
+- **Access and audit** — an optional read-only token next to the admin one; every action, login and refused attempt is audited (Runtime → audit, and the `heimdall.audit` log category); a one-click **incident bundle** zips metrics, a thread dump, traces, endpoint and method stats, errors, alerts, events, the JVM setup, and the log and masked config when those features are on
 - **Alerts** — heap, CPU, blocked threads, deadlocks, pool usage, Kafka lag, endpoint p95 and 5xx rate, time in GC; a badge in the header, an Alerts page, browser notifications and a JSON or Slack webhook
 - **Errors page** — exceptions grouped by type and the application frame that threw them (5xx traces, monitored methods, ERROR logs), with counts, a sample stack and links to the failing traces; deploys, long GC pauses and manual changes appear as markers on the dashboard chart
 - **Diagnostics page** — live class histogram with growth between captures (`heimdall.features.heap-histogram`), JVM flags and collectors, native memory by category (with `-XX:NativeMemoryTracking=summary`); the threads page also captures a full dump that includes virtual threads
@@ -283,6 +284,9 @@ heimdall.enabled=true
 # when set, the API and the live stream need this token (the dashboard asks for it)
 heimdall.auth.token=change-me
 heimdall.auth.session-ttl=12h
+# optional second token: every page, but no action (heap dump, GC, thread dump, log levels,
+# jobs, caches, profiling, clearing stats, the incident bundle and the audit log need the token above)
+heimdall.auth.read-token=another-long-random-value
 # sensitive features: on in dev/test, off in prod when not set
 heimdall.features.heap-dump=true
 heimdall.features.capture-bodies=true
@@ -365,6 +369,8 @@ heimdall.alert.webhook.format=slack
 | POST | `/heimdall/api/scheduler/jobs/{id}/pause` · `/resume` | Pause or resume a job |
 | GET | `/heimdall/api/cache` | Caches and their size (`heimdall-cache`) |
 | DELETE | `/heimdall/api/cache/{name}` · `/heimdall/api/cache` | Invalidate one cache / all of them |
+| GET | `/heimdall/api/audit` | Actions, logins and refused attempts, newest first (admin) |
+| GET | `/heimdall/api/incident` | Incident bundle, a zip (admin) |
 | GET | `/heimdall/api/alerts` | Active alerts, history and rules (`DELETE /alerts/history` clears the history) |
 | GET · DELETE | `/heimdall/api/errors` | Errors grouped by type and location / clear them |
 | GET | `/heimdall/api/events?since=<ms>` | Startup, long GC pauses, new errors, log level, job and cache changes |

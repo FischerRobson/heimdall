@@ -8,6 +8,8 @@ interface Props {
 }
 
 export function MemoryInfo({ data }: Props) {
+  // a read-only session (heimdall.auth.read-token) gets no action buttons
+  const admin = useFeature('admin')
   const [running, setRunning] = useState(false)
   const [result, setResult] = useState<GcResult | null>(null)
   // off by default in prod (heimdall.features.heap-dump)
@@ -42,13 +44,15 @@ export function MemoryInfo({ data }: Props) {
           >
             heap dump
           </a>}
-          <button
-            onClick={runGc}
-            disabled={running}
-            className="font-mono text-xs tracking-widest uppercase px-2.5 py-1 rounded border border-gray-700 text-gray-400 hover:border-green-400 hover:text-green-400 hover:bg-green-400/5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {running ? 'running…' : 'run gc'}
-          </button>
+          {admin && (
+            <button
+              onClick={runGc}
+              disabled={running}
+              className="font-mono text-xs tracking-widest uppercase px-2.5 py-1 rounded border border-gray-700 text-gray-400 hover:border-green-400 hover:text-green-400 hover:bg-green-400/5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {running ? 'running…' : 'run gc'}
+            </button>
+          )}
         </div>
       </div>
 
