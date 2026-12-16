@@ -27,7 +27,9 @@ public enum Feature {
     /** Invalidate application caches (heimdall-cache module). */
     CACHE_CONTROL("cache-control", true),
     /** JFR recordings, CPU sampling (flame graph) and virtual thread pinning. */
-    JFR("jfr", true);
+    JFR("jfr", true),
+    /** Live class histogram: walks the whole heap at a safepoint, pausing the JVM briefly. */
+    HEAP_HISTOGRAM("heap-histogram", true);
 
     private final String key;
     private final boolean sensitive;

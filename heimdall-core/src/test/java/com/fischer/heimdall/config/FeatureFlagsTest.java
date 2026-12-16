@@ -13,6 +13,7 @@ import java.util.Map;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Sensitive features turned off one by one. */
@@ -31,7 +32,8 @@ class FeatureFlagsTest {
                     "heimdall.features.log-levels", "false",
                     "heimdall.features.config", "false",
                     "heimdall.features.scheduler-control", "false",
-                    "heimdall.features.jfr", "false");
+                    "heimdall.features.jfr", "false",
+                    "heimdall.features.heap-histogram", "false");
         }
     }
 
@@ -55,6 +57,8 @@ class FeatureFlagsTest {
                 .put("/heimdall/api/logs/loggers/x").then().statusCode(403);
         given().get("/heimdall/api/config").then().statusCode(403);
         given().post("/heimdall/api/profiling/sampling/start").then().statusCode(403);
+        given().post("/heimdall/api/diagnostics/histogram").then().statusCode(403);
+        given().get("/heimdall/api/diagnostics/vm").then().statusCode(200).body("inputArguments", nullValue());
         given().get("/heimdall/api/profiling/recording/download").then().statusCode(403);
         given().post("/heimdall/api/scheduler/jobs/sample-job/pause").then().statusCode(403);
         // the job list itself stays readable, without controls

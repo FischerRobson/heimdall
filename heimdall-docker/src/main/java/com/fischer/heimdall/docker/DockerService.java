@@ -243,7 +243,7 @@ public class DockerService {
         double memPercent = 0.0;
         try {
             MemoryStatsConfig memStats = stats.getMemoryStats();
-            memUsed    = memStats.getUsage();
+            memUsed    = memoryUsed(memStats);
             memLimit   = memStats.getLimit();
             memPercent = memLimit > 0
                     ? Math.round((double) memUsed / memLimit * 10000.0) / 100.0
@@ -329,5 +329,20 @@ public class DockerService {
                 .cluster(cluster)
                 .stats(container.getStats())
                 .build();
+    }
+
+    /**
+     * Memory in use the way {@code docker stats} counts it: the cgroup's usage minus the
+     * inactive page cache (file pages the kernel can drop at any time), which otherwise
+     * makes a container that only reads files look close to its limit.
+     */
+    static long memoryUsed(MemoryStatsConfig memStats) {
+        Long usage = memStats.getUsage();
+        if (usage == null) return 0;
+        var detail = memStats.getStats();
+        if (detail == null) return usage;
+        // cgroup v1 reports total_inactive_file, v2 inactive_file
+        Long inactive = detail.getTotalInactiveFile() != null ? detail.getTotalInactiveFile() : detail.getInactiveFile();
+        return inactive != null && inactive < usage ? usage - inactive : usage;
     }
 }

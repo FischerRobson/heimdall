@@ -103,3 +103,11 @@ test('app metrics page charts a demo meter', async ({ authed: page }) => {
   await expect(page.getByText('Watching')).toBeVisible()
   await expect(page.getByText('per second')).toBeVisible()
 })
+
+test('diagnostics page takes a class histogram and shows JVM flags', async ({ authed: page }) => {
+  await page.getByRole('button', { name: 'diagnostics' }).click()
+  await page.getByRole('button', { name: 'capture', exact: true }).click()
+  await expect(page.getByText('java.lang.String', { exact: true })).toBeVisible({ timeout: 20_000 })
+  await page.getByRole('tab', { name: 'vm flags' }).click()
+  await expect(page.getByText('MaxHeapSize')).toBeVisible()
+})

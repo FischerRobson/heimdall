@@ -135,6 +135,17 @@ Primeira fase do plano de execução dos itens P8–P13 e "Qualidade e projeto".
 - Página de traces: filtro "> X ms" e chips 2xx/3xx/4xx/5xx, combináveis com a busca, os filtros antigos e o filtro por endpoint; o export respeita todos.
 - Testes: `PathPatternsTest` e `ExcludePathsTest` (perfil com exclusões: sem trace, mas contado).
 
+### Fase 10 — Diagnóstico da JVM (PLANO.md)
+
+- `diagnostics/`: comandos de diagnóstico da JVM (os do `jcmd`) pelo MBean `DiagnosticCommand`.
+  - **Histograma de classes** (`GC.class_histogram`, com ou sem full GC, top 500 por bytes, uma captura por vez, flag `heap-histogram`).
+  - **Flags** (`VM.flags`) + coletores + linha de comando mascarada (só com a flag `config`).
+  - **NMT** (`VM.native_memory summary`).
+- **Dump completo de threads** (`HotSpotDiagnosticMXBean.dumpThreads`, JSON), que enxerga virtual threads: resumo por executor, agrupamento por stack igual e download do JSON. No JDK 21 o JSON não marca a thread virtual; ela é reconhecida pelo frame `VirtualThread.run` no fundo da stack (a primeira heurística, por container, contava threads de pool como virtuais — pego na validação com o demo).
+- UI: página **Diagnostics** (histograma com Δ entre capturas, "só o que cresceu" e CSV; flags com as de dimensionamento primeiro; barras de NMT) e seção de virtual threads na página Threads.
+- Débitos: memória do Docker desconta `inactive_file`/`total_inactive_file` (`DockerMemoryTest`); o link de heap dump abre em aba nova sem `download`, então um erro aparece como JSON em vez de virar um `.hprof` falso. A versão "fixa" do `HealthResource` já tinha sido resolvida (`HeimdallVersion`).
+- Testes: `DiagnosticsParsingTest`, `DiagnosticsApiTest` (histograma, flags, NMT, 20 virtual threads agrupadas, download), `FeatureFlagsTest`; Vitest de `histogram.ts` e `format.ts`.
+
 ### Publicação no Maven Central (16/12/2026)
 
 - Coordenadas novas `io.github.fischerrobson:heimdall-*` (o Central exige um namespace verificado; `com.fischer` pediria o domínio `fischer.com`). Os pacotes Java continuam `com.fischer.heimdall.*`. Saiu o GitHub Packages, que exigia token até para baixar.
@@ -208,7 +219,6 @@ Já feitos antes desta revisão: `tags` automáticas por parâmetro + `Heimdall.
 
 - **Nomes das métricas Agroal** (`agroal.active.count`, `agroal.available.count`…) foram escritos de memória — conferir em `/q/metrics` numa app com datasource e `quarkus.datasource.metrics.enabled=true`.
 - **`ubuntu-latest` vai migrar para Ubuntu 26:** acompanhar o primeiro build do CI e da release depois da troca.
-- **Heap dump com erro** (409/501) é baixado pelo navegador como `.hprof` contendo o JSON de erro — melhorar com uma checagem antes do download.
 
 ### Pendências de 16/12/2026 (depois das Fases 0–9, da revisão e do Maven Central)
 
@@ -318,5 +328,4 @@ Ordem sugerida, encaixando nas prioridades acima: a chave `heimdall.enabled` (j�
 
 ## 4. Débitos menores encontrados na revisão
 
-- Memória dos containers Docker inclui page cache (o `docker stats` desconta `inactive_file`).
 - Mais testes: os mappers de exceção por resource e os caminhos de detecção via CDI (Redis/RabbitMQ) seguem sem teste.

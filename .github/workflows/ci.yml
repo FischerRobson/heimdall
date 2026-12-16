@@ -84,7 +84,7 @@ jobs:
           # prod mode: the sensitive features the e2e tests open must be switched on
           java -Dheimdall.enabled=true -Dheimdall.auth.token=$HEIMDALL_TOKEN -Ddemo.load.enabled=true \
                -Dheimdall.features.logs=true -Dheimdall.features.log-levels=true -Dheimdall.features.config=true \
-               -Dheimdall.features.cache-control=true -Dheimdall.features.jfr=true \
+               -Dheimdall.features.cache-control=true -Dheimdall.features.jfr=true -Dheimdall.features.heap-histogram=true \
                -jar heimdall-demo/target/quarkus-app/quarkus-run.jar > demo.log 2>&1 &
           for i in $(seq 1 60); do
             curl -sf http://localhost:8080/heimdall/ > /dev/null && exit 0

@@ -10,6 +10,8 @@ use Heimdall, not for its developers.
 - **New Maven coordinates:** the libraries are now `io.github.fischerrobson:heimdall-core` (and `heimdall-docker`, `heimdall-cache`), published to **Maven Central** — no token or extra repository needed. Releases no longer go to GitHub Packages. Java packages are unchanged (`com.fischer.heimdall.*`).
 
 ### Added
+- **Diagnostics page**: live class histogram (objects and bytes per class, with what grew since the previous capture — `heimdall.features.heap-histogram`, off in prod unless set), the JVM's effective flags, collectors and command line (secrets masked; the command line only with `heimdall.features.config`), and native memory by category when the JVM runs with `-XX:NativeMemoryTracking=summary`.
+- **Virtual threads** on the threads page: a full thread dump (which, unlike the regular one, sees virtual threads) with counts per executor and threads grouped by identical stack, downloadable as JSON.
 - Apache License 2.0.
 - Release pipeline to Maven Central: javadoc and sources jars, GPG signatures, checks before publishing (version format, tag on master, CHANGELOG section), and a manual dry run (see RELEASING.md).
 - Per-method call stats for `@HeimdallMonitor` beans: calls, errors, avg/min/max time, last call and last error, with health colors on the beans page (`GET/DELETE /heimdall/api/beans/stats`, `heimdall.monitor.slow-threshold`).
@@ -39,6 +41,8 @@ use Heimdall, not for its developers.
 - Heap dumps are written to an owner-only temporary directory and deleted once downloaded.
 
 ### Fixed
+- Docker container memory no longer counts the inactive page cache, matching `docker stats`.
+- A heap dump that fails (one already running, unsupported JVM) shows its error instead of being saved as a `.hprof` file.
 - **Security:** dashboard sessions are random ids kept on the server, with an expiry (`heimdall.auth.session-ttl`, 12h) and ended by logout. Before, the cookie was derived from the token and stayed valid until the token changed.
 - **Security:** the wrong-token limit is per client address, so someone guessing can no longer lock everyone else out of the login. A startup warning flags tokens shorter than 16 characters.
 - **Security:** requests could skip Heimdall's guard — and with it the token, the cross-site check and `heimdall.enabled=false` — by adding matrix parameters to the path (`/heimdall;x/api/metrics`, `/heimdall/api;x/metrics`, which JAX-RS ignores), or, in applications with `quarkus.http.root-path`, by simply using the prefixed path. The guard now sees every request and decides on the path as the REST layer matches it.

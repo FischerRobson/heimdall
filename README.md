@@ -183,6 +183,7 @@ The Heimdall dashboard provides:
 - **Endpoints** — every route of your application with requests/s, error rate, 4xx count and p50/p95/p99 latency; click a row for its traces
 - **Bean dependency graph** — visualize your CDI bean tree with focus, search, and scope filters
 - **Connection panel** — auto-detected connection pools with live stats
+- **Diagnostics page** — live class histogram with growth between captures (`heimdall.features.heap-histogram`), JVM flags and collectors, native memory by category (with `-XX:NativeMemoryTracking=summary`); the threads page also captures a full dump that includes virtual threads
 - **Metrics page** — any Micrometer meter of the application, picked from a filterable list and charted live (counters per second, timer mean/rate/max, gauges); needs a Micrometer registry in the application
 - **Profiling page** — CPU flame graph sampled with JFR (no agent), virtual thread pinning events, and JFR recordings to download (`heimdall.features.jfr`)
 - **Runtime page** — the live application log (filter by level and text, pause), logger levels changed at runtime, the effective configuration with secrets masked and the installed extensions, `@Scheduled` jobs with last/next run and pause/resume, and caches with invalidation (`heimdall-cache`)
@@ -290,6 +291,7 @@ heimdall.features.config=true
 heimdall.features.scheduler-control=true
 heimdall.features.cache-control=true
 heimdall.features.jfr=true
+heimdall.features.heap-histogram=true
 # how often metrics are collected
 heimdall.scheduler.interval=3s
 # metric snapshots / request traces kept in memory
@@ -334,6 +336,10 @@ heimdall.tracing.exclude-paths=/health,/static/**
 | POST | `/heimdall/api/scheduler/jobs/{id}/pause` · `/resume` | Pause or resume a job |
 | GET | `/heimdall/api/cache` | Caches and their size (`heimdall-cache`) |
 | DELETE | `/heimdall/api/cache/{name}` · `/heimdall/api/cache` | Invalidate one cache / all of them |
+| POST | `/heimdall/api/diagnostics/histogram?live=false&top=200` | Objects and bytes per class (`live=true` runs a full GC first) |
+| GET | `/heimdall/api/diagnostics/vm` | JVM flags in effect, collectors, processors, max heap, command line (masked; with `config`) |
+| GET | `/heimdall/api/diagnostics/native-memory` | Native memory by category (needs `-XX:NativeMemoryTracking=summary`) |
+| POST | `/heimdall/api/diagnostics/virtual-threads` · `/download` | Full thread dump with virtual threads: summary grouped by stack / the JSON file |
 | GET | `/heimdall/api/app-metrics` | The application's Micrometer meters (name, type, unit, tags) |
 | GET | `/heimdall/api/app-metrics/value?name=…&tag=key:value` | A meter's current values (times in ms; counts and totals cumulative) |
 | GET | `/heimdall/api/profiling/status` | Sampling and recording state |

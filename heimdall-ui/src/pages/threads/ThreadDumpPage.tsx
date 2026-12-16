@@ -5,6 +5,7 @@ import { downloadJson, downloadText, timestampedName } from '../../utils/downloa
 import { apiUrl } from '../../utils/api'
 import { diffDumps, toJstackText } from './dumpUtils'
 import { TopThreads } from '../../components/TopThreads'
+import { VirtualThreads } from './VirtualThreads'
 import { ThreadCpu } from '../../types/metrics'
 
 const STATE_COLORS: Record<string, string> = {
@@ -419,6 +420,7 @@ export function ThreadDumpPage({ topThreads }: { topThreads?: ThreadCpu[] | null
           </div>
         </>
       )}
+      <VirtualThreads />
     </div>
   )
 }

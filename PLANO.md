@@ -19,7 +19,7 @@ Status: ☐ a fazer · ◐ em andamento · ☑ feito
 
 ## Bloco A — Diagnóstico e operação (valor imediato, sem dependências novas)
 
-### Fase 10 — Diagnóstico da JVM ☐
+### Fase 10 — Diagnóstico da JVM ☑
 - **Histograma de classes ao vivo** (`GC.class_histogram` via MBean `DiagnosticCommand`):
   - top N classes por bytes e por instâncias, com totais;
   - opção "só vivos", que faz um full GC antes, ou "todos", sem GC;

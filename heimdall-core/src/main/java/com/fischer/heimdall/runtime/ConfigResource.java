@@ -69,11 +69,11 @@ public class ConfigResource {
         return Response.ok(Map.of("properties", properties, "extensions", extensions())).build();
     }
 
-    static boolean isSecretName(String name) {
+    public static boolean isSecretName(String name) {
         return Redactor.isSensitiveName(name) || SECRET_CONFIG_NAME.matcher(name).matches();
     }
 
-    static String maskInline(String value) {
+    public static String maskInline(String value) {
         String masked = URL_USERINFO.matcher(value).replaceAll("$1" + Redactor.MASK + "$2");
         masked = PASSWORD_PARAM.matcher(masked).replaceAll("$1" + Redactor.MASK);
         return masked.length() > MAX_VALUE ? masked.substring(0, MAX_VALUE) + "... (truncated)" : masked;

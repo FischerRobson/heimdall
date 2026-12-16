@@ -30,10 +30,13 @@ export function MemoryInfo({ data }: Props) {
           Heap Memory
         </h2>
         <div className="flex items-center gap-2">
-          {/* a plain link so the browser streams the .hprof straight to disk */}
+          {/* a plain link so the browser streams the .hprof straight to disk; in a new tab
+              (and without the download attribute) so an error shows as its JSON message
+              instead of being saved as a fake .hprof */}
           {heapDumpOn && <a
             href={apiUrl('api/metrics/heapdump?live=true')}
-            download
+            target="_blank"
+            rel="noopener noreferrer"
             title="Downloads a .hprof heap dump (live objects). Pauses the JVM while it is written and can be as large as the heap."
             className="font-mono text-xs tracking-widest uppercase px-2.5 py-1 rounded border border-gray-700 text-gray-400 hover:border-amber-400 hover:text-amber-400 hover:bg-amber-400/5 transition-colors"
           >
