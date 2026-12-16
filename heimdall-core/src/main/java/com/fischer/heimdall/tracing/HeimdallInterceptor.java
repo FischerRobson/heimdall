@@ -16,7 +16,6 @@ import java.util.UUID;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.regex.Pattern;
 
 @Interceptor
 @Priority(Interceptor.Priority.APPLICATION)
@@ -26,22 +25,21 @@ public class HeimdallInterceptor {
 
     private static final int MAX_TAG_VALUE_LENGTH = 200;
 
-    // same list of sensitive field names TraceFilter redacts in headers/cookies/body —
-    // argument names get checked against it before the raw value is ever put in a tag.
-    private static final Pattern SENSITIVE_ARG_NAME = Pattern.compile(
-            "(?i)^(password|secret|token|apikey|api_key|authorization|accesstoken|refreshtoken|credential)$");
-
     private final TraceContext traceContext;
     private final MethodStatsRegistry statsRegistry;
 
     @ConfigProperty(name = "heimdall.tracing.packages")
     Optional<String> tracingPackages;
 
+    // heimdall.enabled=false: see HeimdallGuard
+    @ConfigProperty(name = "heimdall.enabled", defaultValue = "true")
+    boolean enabled;
+
     @AroundInvoke
     public Object intercept(InvocationContext ctx) throws Exception {
         // the target is the generated subclass; its superclass is the bean class itself
         Class<?> beanClass = ctx.getTarget().getClass().getSuperclass();
-        if (IS_INTERNAL.get(beanClass)) {
+        if (!enabled || IS_INTERNAL.get(beanClass)) {
             return ctx.proceed();
         }
 
@@ -164,8 +162,8 @@ public class HeimdallInterceptor {
         Parameter[] params = ctx.getMethod().getParameters();
         for (int i = 0; i < values.length; i++) {
             String name = i < params.length ? params[i].getName() : "arg" + i;
-            boolean sensitive = SENSITIVE_ARG_NAME.matcher(name).matches();
-            span.getTags().put(name, sensitive ? "***" : describeArgument(values[i]));
+            // same rules as headers and bodies: checked before the raw value is ever kept
+            span.getTags().put(name, Redactor.isSensitiveName(name) ? Redactor.MASK : describeArgument(values[i]));
         }
     }
 

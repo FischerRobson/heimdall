@@ -2,6 +2,9 @@ package sample;
 
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.FormParam;
+import jakarta.ws.rs.core.NewCookie;
+import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
@@ -45,5 +48,24 @@ public class SampleResource {
     public Map<String, Object> login(Map<String, Object> body) {
         sampleService.tagged(String.valueOf(body.get("user")));
         return Map.of("user", String.valueOf(body.get("user")), "token", "abc.def.ghi");
+    }
+
+    /** Classic HTML login form — its body is form-encoded, not JSON. */
+    @POST
+    @Path("/form-login")
+    @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
+    @Produces(MediaType.TEXT_PLAIN)
+    public String formLogin(@FormParam("user") String user, @FormParam("password") String password) {
+        return "welcome " + user;
+    }
+
+    /** Sets a session cookie — the Set-Cookie response header must not leak it. */
+    @GET
+    @Path("/cookie")
+    @Produces(MediaType.TEXT_PLAIN)
+    public Response cookie() {
+        return Response.ok("ok")
+                .cookie(new NewCookie.Builder("session").value("s3cr3t-session").path("/").build())
+                .build();
     }
 }

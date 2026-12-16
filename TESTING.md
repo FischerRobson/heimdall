@@ -92,7 +92,7 @@ Checagens rápidas pela API:
 curl -s localhost:8080/heimdall/api/traces | head -c 300        # só paths do demo
 curl -s localhost:8080/heimdall/api/traces/method/POST
 curl -s localhost:8080/heimdall/api/docker/host                 # 503 se o Docker não estiver de pé
-curl -s localhost:8080/q/health                                 # inclui o check "heimdall"
+curl -s localhost:8080/heimdall/api/health                      # status e versão do Heimdall
 ```
 
 ---
@@ -163,9 +163,9 @@ quarkus.datasource.metrics.enabled=true
 
 Suba o projeto (`./mvnw quarkus:dev`) e abra http://localhost:8080/heimdall/.
 
-**O que entra junto com a dependência:** Quarkus REST + Jackson, WebSockets Next, Scheduler, SmallRye Health (`/q/health`) e Micrometer com registry Prometheus (`/q/metrics`). O Heimdall não traz `application.properties` próprio e não muda as rotas do seu projeto.
+**O que entra junto com a dependência:** Quarkus REST + Jackson, WebSockets Next, Scheduler e a API do Micrometer. Nenhum endpoint é criado fora de `/heimdall` (nada de `/q/metrics` ou `/q/health`). Os stats do Agroal precisam de um registry Micrometer no seu projeto (ex.: `quarkus-micrometer-registry-prometheus`). O Heimdall não traz `application.properties` próprio e não muda as rotas do seu projeto.
 
-> ⚠️ Sem autenticação: o dashboard expõe headers, bodies e heap dumps. Use só em dev/staging.
+> ⚠️ Sem autenticação: o dashboard expõe detalhes de requests e heap dumps. Use só em dev/staging e ponha `heimdall.enabled=false` onde a dependência não deve rodar. Segredos (Authorization, cookies, campos tipo `password`/`token`) são mascarados, e requests de outros sites (`Sec-Fetch-Site`) são recusados.
 
 ---
 

@@ -2,6 +2,7 @@ package com.fischer.heimdall.threads;
 
 import com.fischer.heimdall.exceptions.ExceptionMappers;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -22,8 +23,8 @@ public class ThreadDumpResource {
     private final ThreadDumpService threadDumpService;
     private final ThreadDumpHistory threadDumpHistory;
 
-    /** Captures a new dump (and stores it in the history). */
-    @GET
+    /** Captures a new dump (and stores it in the history) — POST: it changes state. */
+    @POST
     @Path("/dump")
     @Produces(MediaType.APPLICATION_JSON)
     public Response dump() {

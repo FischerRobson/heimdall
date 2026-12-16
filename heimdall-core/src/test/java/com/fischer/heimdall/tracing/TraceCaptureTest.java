@@ -46,29 +46,54 @@ class TraceCaptureTest {
     }
 
     @Test
-    void authorizationHeaderAndSessionCookiesAreMasked() {
+    void credentialsCookiesAndSensitiveHeadersAreMasked() {
         given().header("Authorization", "Bearer eyJhbGciOiJIUzI1NiJ9.payload.signature")
+                .header("X-Api-Key", "k-123")
                 .header("X-Short", "x")
                 .cookie("session", "0123456789abcdef")
                 .cookie("theme", "dark")
                 .queryParam("name", "ana")
+                .queryParam("access_token", "t-456")
                 .get("/sample/hello")
                 .then().statusCode(200);
 
         given().get("/heimdall/api/traces")
                 .then()
-                .body("[0].requestHeaders.authorization", equalTo("Bearer eyJhbGciO..."))
+                // only the scheme survives — not even a prefix of the token
+                .body("[0].requestHeaders.authorization", equalTo("Bearer ***"))
+                .body("[0].requestHeaders.'x-api-key'", equalTo("***"))
                 .body("[0].requestHeaders.'x-short'", equalTo("x"))
-                .body("[0].cookies.session", equalTo("01234567..."))
-                .body("[0].cookies.theme", equalTo("dark"));
+                // the raw Cookie header used to carry every value in clear
+                .body("[0].requestHeaders.cookie", allOf(containsString("session=***"), not(containsString("0123456789"))))
+                .body("[0].cookies.session", equalTo("***"))
+                .body("[0].cookies.theme", equalTo("***"))
+                .body("[0].queryParams.name", equalTo("ana"))
+                .body("[0].queryParams.access_token", equalTo("***"));
     }
 
     @Test
-    void shortAuthorizationIsFullyMasked() {
-        given().header("Authorization", "Basic abc").get("/sample/hello").then().statusCode(200);
+    void formLoginPasswordIsRedacted() {
+        given().contentType(ContentType.URLENC)
+                .formParam("user", "ana")
+                .formParam("password", "hunter2")
+                .post("/sample/form-login")
+                .then().statusCode(200);
 
         given().get("/heimdall/api/traces")
-                .then().body("[0].requestHeaders.authorization", equalTo("***"));
+                .then()
+                .body("[0].requestBody", containsString("user=ana"))
+                .body("[0].requestBody", containsString("password=***"))
+                .body("[0].requestBody", not(containsString("hunter2")));
+    }
+
+    @Test
+    void setCookieResponseHeaderIsMasked() {
+        given().get("/sample/cookie").then().statusCode(200);
+
+        given().get("/heimdall/api/traces")
+                .then()
+                .body("[0].responseHeaders.'set-cookie'", startsWith("session=***"))
+                .body("[0].responseHeaders.'set-cookie'", not(containsString("s3cr3t")));
     }
 
     @Test

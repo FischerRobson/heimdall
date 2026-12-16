@@ -96,8 +96,8 @@ class HeimdallApiTest {
 
     @Test
     void threadDumpsAreKeptInHistory() {
-        String first  = given().get("/heimdall/api/threads/dump").then().statusCode(200).extract().path("id");
-        String second = given().get("/heimdall/api/threads/dump").then().statusCode(200).extract().path("id");
+        String first  = given().post("/heimdall/api/threads/dump").then().statusCode(200).extract().path("id");
+        String second = given().post("/heimdall/api/threads/dump").then().statusCode(200).extract().path("id");
 
         given().when().get("/heimdall/api/threads/dumps")
                 .then()
@@ -128,7 +128,7 @@ class HeimdallApiTest {
 
     @Test
     void threadDumpAndHealthRespond() {
-        given().get("/heimdall/api/threads/dump")
+        given().post("/heimdall/api/threads/dump")
                 .then().statusCode(200).body("threadCount", greaterThan(0));
 
         given().get("/heimdall/api/health")

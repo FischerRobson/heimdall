@@ -10,6 +10,7 @@ import jakarta.ws.rs.container.ContainerResponseContext;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.ext.Provider;
 import lombok.RequiredArgsConstructor;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.resteasy.reactive.server.ServerRequestFilter;
 import org.jboss.resteasy.reactive.server.ServerResponseFilter;
 import org.jboss.resteasy.reactive.server.SimpleResourceInfo;
@@ -25,7 +26,6 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import java.util.regex.Pattern;
 
 @Provider
 @ApplicationScoped
@@ -41,11 +41,6 @@ public class TraceFilter {
     private static final int MAX_CAPTURE_BYTES = 16_384;
     private static final int MAX_CAPTURE_ELEMENTS = 500;
 
-    // same idea as maskToken()/maskCookie() below, applied to JSON body text — redact by
-    // key name rather than fully parsing the body, so it works regardless of shape.
-    private static final Pattern SENSITIVE_FIELD = Pattern.compile(
-            "(?i)(\"(?:password|secret|token|apikey|api_key|authorization|accessToken|refreshToken)\"\\s*:\\s*)\"[^\"]*\"");
-
     private final TraceContext traceContext;
 
     private final TraceRegistry traceRegistry;
@@ -60,8 +55,13 @@ public class TraceFilter {
     // the REST root path, and a host app could have its own routes starting with "/heimdall".
     private static final String HEIMDALL_PACKAGE = "com.fischer.heimdall.";
 
+    // heimdall.enabled=false: see HeimdallGuard
+    @ConfigProperty(name = "heimdall.enabled", defaultValue = "true")
+    boolean enabled;
+
     @ServerRequestFilter
     public void requestFilter(ContainerRequestContext ctx, SimpleResourceInfo resourceInfo) {
+        if (!enabled) return;
         // don't trace the dashboard's own polling — it would flood the registry
         if (isHeimdallResource(resourceInfo)) return;
 
@@ -119,7 +119,8 @@ public class TraceFilter {
         trace.setStatus(response.getStatusCode());
         if (trace.getResponseHeaders() == null) {
             Map<String, String> headers = new HashMap<>();
-            response.headers().forEach(h -> headers.merge(h.getKey().toLowerCase(), h.getValue(), (a, b) -> a + ", " + b));
+            response.headers().forEach(h -> headers.merge(h.getKey().toLowerCase(),
+                    Redactor.header(h.getKey(), h.getValue()), (a, b) -> a + ", " + b));
             trace.setResponseHeaders(headers);
         }
 
@@ -143,7 +144,9 @@ public class TraceFilter {
             ctx.setEntityStream(new SequenceInputStream(new ByteArrayInputStream(head), in));
 
             if (head.length == 0) return null;
-            return redactBody(truncate(new String(head, StandardCharsets.UTF_8)));
+            // redact first, then truncate: a secret cut in half by the truncation would
+            // no longer match. The 16 KB head is always longer than what is shown.
+            return truncate(Redactor.body(new String(head, StandardCharsets.UTF_8), ctx.getMediaType().toString()));
         } catch (IOException e) {
             return null;
         }
@@ -160,7 +163,7 @@ public class TraceFilter {
             String body = mediaType.isCompatible(MediaType.APPLICATION_JSON_TYPE)
                     ? objectMapper.writeValueAsString(entity)
                     : String.valueOf(entity);
-            return redactBody(truncate(body));
+            return truncate(Redactor.body(body, mediaType.toString()));
         } catch (Exception e) {
             return null;
         }
@@ -187,56 +190,37 @@ public class TraceFilter {
         return body.substring(0, MAX_BODY_LENGTH) + "... (truncated)";
     }
 
-    private String redactBody(String body) {
-        if (body == null) return null;
-        return SENSITIVE_FIELD.matcher(body).replaceAll("$1\"***\"");
-    }
-
     private Map<String, String> extractHeaders(ContainerRequestContext ctx) {
         Map<String, String> headers = new HashMap<>();
-        ctx.getHeaders().forEach((k, v) -> {
-            if (!k.equalsIgnoreCase("authorization")) {
-                headers.put(k.toLowerCase(), String.join(", ", v));
-            } else {
-                headers.put(k.toLowerCase(), maskToken(String.join(", ", v)));
-            }
-        });
+        ctx.getHeaders().forEach((k, v) -> headers.put(k.toLowerCase(), Redactor.header(k, String.join(", ", v))));
         return headers;
     }
 
     private Map<String, String> extractParams(ContainerRequestContext ctx) {
         Map<String, String> params = new HashMap<>();
         ctx.getUriInfo().getQueryParameters()
-                .forEach((k, v) -> params.put(k, String.join(", ", v)));
+                .forEach((k, v) -> params.put(k, Redactor.value(k, String.join(", ", v))));
         return params;
     }
 
     private Map<String, String> extractCookies(ContainerRequestContext ctx) {
         Map<String, String> cookies = new HashMap<>();
-        ctx.getCookies().forEach((k, v) -> cookies.put(k, maskCookie(k, v.getValue())));
+        // values are masked whatever the name: session ids hide behind names like "sid"
+        // or "connect.sid" that no list of sensitive words would catch
+        ctx.getCookies().forEach((k, v) -> cookies.put(k, Redactor.MASK));
         return cookies;
     }
 
     private Map<String, String> extractResponseHeaders(ContainerResponseContext ctx) {
         Map<String, String> headers = new HashMap<>();
         ctx.getHeaders().forEach((k, v) -> {
+            // one Set-Cookie per cookie: mask each before joining
             String value = v.stream()
-                    .map(Object::toString)
+                    .map(o -> Redactor.header(k, String.valueOf(o)))
                     .collect(java.util.stream.Collectors.joining(", "));
             headers.put(k.toLowerCase(), value);
         });
         return headers;
     }
 
-    private String maskToken(String value) {
-        if (value == null || value.length() < 20) return "***";
-        return value.substring(0, 16) + "...";
-    }
-
-    private String maskCookie(String name, String value) {
-        if (name.equalsIgnoreCase("session") || name.equalsIgnoreCase("token")) {
-            return value.substring(0, Math.min(8, value.length())) + "...";
-        }
-        return value;
-    }
 }

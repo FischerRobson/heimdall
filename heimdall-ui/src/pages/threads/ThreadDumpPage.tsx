@@ -243,8 +243,8 @@ export function ThreadDumpPage() {
   const [stateFilter, setStateFilter] = useState('all')
   const [openThread, setOpenThread] = useState<number | null>(null)
 
-  const fetchJson = <T,>(url: string): Promise<T> =>
-    fetch(url).then(res => {
+  const fetchJson = <T,>(url: string, init?: RequestInit): Promise<T> =>
+    fetch(url, init).then(res => {
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       return res.json() as Promise<T>
     })
@@ -273,7 +273,8 @@ export function ThreadDumpPage() {
   const takeDump = () => {
     setLoading(true)
     setError(null)
-    fetchJson<ThreadDump>(apiUrl('api/threads/dump'))
+    // POST: capturing a dump stores it in the history
+    fetchJson<ThreadDump>(apiUrl('api/threads/dump'), { method: 'POST' })
       .then(data => {
         setDump(data)
         setOpenThread(null)

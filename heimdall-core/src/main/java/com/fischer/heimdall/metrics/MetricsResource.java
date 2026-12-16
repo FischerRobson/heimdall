@@ -3,6 +3,8 @@ package com.fischer.heimdall.metrics;
 import com.fischer.heimdall.exceptions.ErrorResponse;
 import com.fischer.heimdall.exceptions.ExceptionMappers;
 import com.fischer.heimdall.history.MetricsHistory;
+import io.quarkus.vertx.http.runtime.CurrentVertxRequest;
+import io.vertx.ext.web.RoutingContext;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.NotFoundException;
@@ -30,6 +32,7 @@ public class MetricsResource {
     private final MetricsService metricsService;
     private final MetricsHistory metricsHistory;
     private final HeapDumpService heapDumpService;
+    private final CurrentVertxRequest currentVertxRequest;
 
     @GET
     @Produces(MediaType.APPLICATION_JSON)
@@ -69,14 +72,21 @@ public class MetricsResource {
             return error(Response.Status.NOT_IMPLEMENTED, e);
         }
 
-        // safety net in case the response is never written (client disconnects early)
+        // the stream deletes the file when it is done; when the client goes away before
+        // the stream even starts, the end of the request does it. Exit is a last resort.
+        file.getParent().toFile().deleteOnExit();
         file.toFile().deleteOnExit();
+        RoutingContext request = currentVertxRequest.getCurrent();
+        if (request != null) {
+            request.addEndHandler(ignored -> HeapDumpService.delete(file));
+        }
+
         long size = Files.size(file);
         StreamingOutput body = out -> {
             try {
                 Files.copy(file, out);
             } finally {
-                Files.deleteIfExists(file);
+                HeapDumpService.delete(file);
             }
         };
 

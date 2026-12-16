@@ -11,7 +11,11 @@ import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * Writes a heap dump (.hprof) to a temporary file. The caller streams it and must
- * delete it afterwards.
+ * delete it afterwards with {@link #delete(Path)}.
+ *
+ * A heap dump holds every secret in memory, so it is written inside a fresh directory
+ * only the JVM's user can open (rwx------): the HotSpot bean creates the file itself
+ * with default permissions, which are usually readable by every user of the machine.
  *
  * A heap dump pauses the JVM while it is written and can be as large as the heap
  * itself — only one may run at a time.
@@ -43,14 +47,31 @@ public class HeapDumpService {
                 throw new UnsupportedOperationException("Heap dumps are not supported on this JVM");
             }
 
-            // dumpHeap refuses to overwrite an existing file — reserve a unique name, then free it
-            Path file = Files.createTempFile("heimdall-heap-", ".hprof");
-            Files.delete(file);
-
-            bean.dumpHeap(file.toString(), live);
+            // createTempDirectory makes it owner-only on POSIX systems
+            Path dir = Files.createTempDirectory("heimdall-heap-");
+            Path file = dir.resolve("heap.hprof");
+            try {
+                bean.dumpHeap(file.toString(), live);
+            } catch (IOException | RuntimeException e) {
+                delete(file);
+                throw e;
+            }
             return file;
         } finally {
             lock.unlock();
+        }
+    }
+
+    /** Deletes a dump and the private directory it was written in. Safe to call twice. */
+    public static void delete(Path file) {
+        try {
+            Files.deleteIfExists(file);
+            Path dir = file.getParent();
+            if (dir != null && dir.getFileName().toString().startsWith("heimdall-heap-")) {
+                Files.deleteIfExists(dir);
+            }
+        } catch (IOException ignored) {
+            // best effort — the end-of-request and JVM-exit cleanups try again
         }
     }
 }

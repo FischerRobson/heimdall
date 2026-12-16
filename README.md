@@ -220,9 +220,11 @@ public class OrderService { ... }
 
 Every HTTP request to your application is traced either way; the annotation adds the method-level spans (classes named `*Resource`, `*Controller`, `*Service`, `*Repository` or `*Dao`, or in the packages listed in `heimdall.tracing.packages`). `Heimdall.tag("orderId", id)` attaches business context to the current span.
 
-**What comes with the dependency:** Quarkus REST + Jackson, WebSockets Next, Scheduler, SmallRye Health (`/q/health`) and Micrometer with the Prometheus registry (`/q/metrics`). Agroal pool stats need `quarkus.datasource.metrics.enabled=true` in your application.
+**What comes with the dependency:** Quarkus REST + Jackson, WebSockets Next, Scheduler and the Micrometer API. No endpoint is added outside `/heimdall` (no `/q/metrics`, no `/q/health`). Agroal pool stats need `quarkus.datasource.metrics.enabled=true` and a Micrometer registry in your application (e.g. `quarkus-micrometer-registry-prometheus`).
 
-> Heimdall exposes JVM internals, request headers/bodies and heap dumps with no authentication. Use it in development and staging only.
+> Heimdall exposes JVM internals, request details and heap dumps with no authentication. Use it in development and staging only, and set `heimdall.enabled=false` wherever the dependency must not run.
+>
+> What it does protect: secrets are masked before anything is stored (the `Authorization` scheme only, cookie values, and any header, query parameter, argument or JSON/form/XML field whose name looks like a secret, e.g. `password`, `access_token`, `X-Api-Key`), and browsers can't reach `/heimdall` on behalf of another site (`Sec-Fetch-Site` must be `same-origin` or absent), so a web page can't trigger a heap dump or read the metrics stream.
 
 ### Developing Heimdall
 
@@ -240,6 +242,8 @@ For hot reload on the dashboard, `./start.sh` runs the demo app and the Vite dev
 ### Optional configuration
 
 ```properties
+# false turns Heimdall off: /heimdall answers 404, nothing is traced or collected
+heimdall.enabled=true
 # how often metrics are collected
 heimdall.scheduler.interval=3s
 # metric snapshots / request traces kept in memory
@@ -275,7 +279,7 @@ heimdall.tracing.packages=com.example
 | GET | `/heimdall/api/docker/host` | Docker host info (503 if the daemon is unreachable) |
 | GET | `/heimdall/api/health` | Heimdall agent health |
 | GET | `/heimdall/api/alerts` | Active alerts *(coming soon)* |
-| GET | `/heimdall/api/threads/dump` | Capture a thread dump (also stored in history) |
+| POST | `/heimdall/api/threads/dump` | Capture a thread dump (also stored in history) |
 | GET | `/heimdall/api/threads/dumps` | Stored thread dumps, newest first (summaries) |
 | GET | `/heimdall/api/threads/dumps/{id}` | One stored thread dump |
 | WS | `/heimdall/ws/metrics` | Live metric snapshots (history on connect, then one per interval) |

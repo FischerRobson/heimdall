@@ -22,6 +22,7 @@ public final class Heimdall {
         HeimdallSpan span = traceContext.currentSpan();
         if (span == null) return;
 
-        span.getTags().put(key, value == null ? "null" : String.valueOf(value));
+        // a tag named like a secret is masked too — traces are shown unauthenticated
+        span.getTags().put(key, Redactor.value(key, value == null ? "null" : String.valueOf(value)));
     }
 }

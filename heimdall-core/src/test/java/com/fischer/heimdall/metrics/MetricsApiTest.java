@@ -1,13 +1,10 @@
 package com.fischer.heimdall.metrics;
 
-import com.fischer.heimdall.health.HeimdallHealthCheck;
 import com.fischer.heimdall.history.MetricsHistory;
 import com.fischer.heimdall.history.MetricsSnapshot;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.response.Response;
 import jakarta.inject.Inject;
-import org.eclipse.microprofile.health.HealthCheckResponse;
-import org.eclipse.microprofile.health.Readiness;
 import org.junit.jupiter.api.Test;
 
 import static io.restassured.RestAssured.given;
@@ -22,10 +19,6 @@ class MetricsApiTest {
 
     @Inject
     MetricsService metricsService;
-
-    @Inject
-    @Readiness
-    HeimdallHealthCheck healthCheck;
 
     @Test
     void historyReturnsCollectedSnapshots() {
@@ -49,7 +42,8 @@ class MetricsApiTest {
     }
 
     @Test
-    void heapDumpIsStreamedAsAttachment() {
+    void heapDumpIsStreamedAsAttachment() throws Exception {
+        java.util.Set<java.nio.file.Path> before = heapDumpDirs();
         Response response = given().queryParam("live", true).get("/heimdall/api/metrics/heapdump");
 
         assertEquals(200, response.statusCode());
@@ -59,21 +53,19 @@ class MetricsApiTest {
         assertEquals(Long.parseLong(response.header("Content-Length")), body.length);
         // .hprof files start with "JAVA PROFILE 1.0.x"
         assertTrue(new String(body, 0, 12).startsWith("JAVA PROFILE"));
+
+        // nothing is left on disk once the download is done (a dump holds every secret)
+        java.util.Set<java.nio.file.Path> left = heapDumpDirs();
+        left.removeAll(before);
+        assertTrue(left.isEmpty(), "leftover dumps: " + left);
     }
 
-    @Test
-    void readinessReportsCollectingOnceSnapshotsExist() {
-        metricsHistory.add(new MetricsSnapshot(metricsService.getMetrics()));
-
-        HealthCheckResponse response = healthCheck.call();
-        assertEquals("heimdall", response.getName());
-        assertEquals(HealthCheckResponse.Status.UP, response.getStatus());
-        assertEquals("collecting", response.getData().orElseThrow().get("status"));
-
-        given().get("/q/health/ready")
-                .then()
-                .statusCode(200)
-                .body("checks.find { it.name == 'heimdall' }.status", equalTo("UP"));
+    private static java.util.Set<java.nio.file.Path> heapDumpDirs() throws java.io.IOException {
+        java.nio.file.Path tmp = java.nio.file.Path.of(System.getProperty("java.io.tmpdir"));
+        try (var files = java.nio.file.Files.list(tmp)) {
+            return files.filter(p -> p.getFileName().toString().startsWith("heimdall-heap-"))
+                    .collect(java.util.stream.Collectors.toCollection(java.util.HashSet::new));
+        }
     }
 
     @Test
