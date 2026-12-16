@@ -23,6 +23,9 @@
         <quarkus.platform.artifact-id>quarkus-bom</quarkus.platform.artifact-id>
         <quarkus.platform.group-id>io.quarkus.platform</quarkus.platform.group-id>
         <quarkus.platform.version>3.34.5</quarkus.platform.version>
+        <!-- the test framework's artifact was quarkus-junit5 before Quarkus 3.31; the CI
+             compatibility matrix overrides this when it builds against an older platform -->
+        <quarkus-junit.artifact>quarkus-junit</quarkus-junit.artifact>
         <skipITs>true</skipITs>
         <surefire-plugin.version>3.5.4</surefire-plugin.version>
     </properties>

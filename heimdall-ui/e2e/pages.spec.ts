@@ -1,0 +1,42 @@
+import { expect, test } from './fixtures'
+
+// one smoke test per page: it opens, shows its content and no error state
+
+test('dashboard shows live metrics', async ({ authed: page }) => {
+  await expect(page.getByText('Heap Memory')).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('pages are reachable by URL hash and survive a reload', async ({ authed: page }) => {
+  await page.goto('./#/trace')
+  await expect(page.getByText('Trace Viewer')).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('Trace Viewer')).toBeVisible()
+})
+
+test('traces from the load generator are listed', async ({ authed: page }) => {
+  await page.getByRole('button', { name: 'trace' }).click()
+  await expect(page.getByText('Trace Viewer')).toBeVisible()
+  await expect(page.getByText('/orders').first()).toBeVisible({ timeout: 15_000 })
+})
+
+test('bean graph renders nodes', async ({ authed: page }) => {
+  await page.getByRole('button', { name: 'beans' }).click()
+  await expect(page.locator('.react-flow__node').first()).toBeVisible({ timeout: 15_000 })
+})
+
+test('a thread dump can be captured', async ({ authed: page }) => {
+  await page.getByRole('button', { name: 'threads' }).click()
+  await page.getByRole('button', { name: 'capture dump' }).click()
+  await expect(page.getByText(/RUNNABLE/).first()).toBeVisible({ timeout: 15_000 })
+})
+
+test('connections page opens', async ({ authed: page }) => {
+  await page.getByRole('button', { name: 'conns' }).click()
+  await expect(page.getByText('Connections', { exact: true })).toBeVisible()
+})
+
+test('docker page opens', async ({ authed: page }) => {
+  await page.getByRole('button', { name: 'docker' }).click()
+  await expect(page.getByRole('heading').first()).toBeVisible()
+})

@@ -21,6 +21,90 @@ jobs:
       - name: Build and test
         run: ./mvnw -B verify
 
+  compatibility:
+    # the libraries against each supported Quarkus line and Java version (the dashboard
+    # build is skipped: it doesn't depend on either)
+    name: Quarkus ${{ matrix.quarkus }} / Java ${{ matrix.java }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        java: ['21', '25']
+        quarkus: ['3.20.6', '3.27.6', '3.33.5', '3.34.5']
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+          cache: maven
+
+      # the test framework was quarkus-junit5 before Quarkus 3.31
+      - name: Build and test
+        run: |
+          JUNIT=quarkus-junit
+          case "${{ matrix.quarkus }}" in 3.20.*|3.27.*) JUNIT=quarkus-junit5 ;; esac
+          ./mvnw -B verify -pl heimdall-core,heimdall-docker -am \
+            -Dskip.npm -Dskip.installnodenpm \
+            -Dquarkus.platform.version=${{ matrix.quarkus }} \
+            -Dquarkus-junit.artifact=$JUNIT
+
+  e2e:
+    # every dashboard page against the demo app, run as in prod with a token
+    name: End-to-end (Playwright)
+    runs-on: ubuntu-latest
+    env:
+      HEIMDALL_TOKEN: e2e-token
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: heimdall-ui/package-lock.json
+
+      - name: Build
+        run: ./mvnw -B install -DskipTests
+
+      - name: Start the demo app
+        run: |
+          java -Dheimdall.enabled=true -Dheimdall.auth.token=$HEIMDALL_TOKEN -Ddemo.load.enabled=true \
+               -jar heimdall-demo/target/quarkus-app/quarkus-run.jar > demo.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:8080/heimdall/ > /dev/null && exit 0
+            sleep 1
+          done
+          cat demo.log
+          exit 1
+
+      - name: Install Playwright
+        working-directory: heimdall-ui
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run end-to-end tests
+        working-directory: heimdall-ui
+        run: npm run e2e
+
+      - name: Keep the report and the demo log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            heimdall-ui/playwright-report
+            heimdall-ui/test-results
+            demo.log
+
   frontend:
     name: Frontend (Vite)
     runs-on: ubuntu-latest
@@ -44,6 +128,9 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      - name: Unit tests
+        run: npm test
 
       - name: Build
         run: npm run build

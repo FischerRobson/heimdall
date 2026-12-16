@@ -99,6 +99,12 @@ Primeira fase do plano de execução dos itens P8–P13 e "Qualidade e projeto".
 - Testes: `HeimdallSettingsTest` (perfis e padrões), `HeimdallAuthTest` (token, cookie, WebSocket, logout) e `FeatureFlagsTest`. 146 testes no core.
 - Desvio do plano: em vez de migrar tudo para um `@ConfigMapping`, as configurações novas ficaram num bean `HeimdallSettings`; as `@ConfigProperty` de tamanhos e limites continuam onde estão (os testes unitários as ajustam diretamente).
 
+### Levantamento de 16/12/2026 — Fase 2 (rede de segurança no CI)
+
+- **Matriz de compatibilidade** no CI: Quarkus 3.20.6, 3.27.6, 3.33.5 e 3.34.5 × Java 21 e 25 (só `verify` das bibliotecas). Para builds com Quarkus antes do 3.31, o artefato de teste agora é configurável (`quarkus-junit.artifact`, que antes era `quarkus-junit5`). Os builds com 3.20.6 e 3.27.6 foram validados localmente.
+- **E2E com Playwright** (`heimdall-ui/e2e/`): um job sobe o jar do demo como em prod (com token e gerador de carga) e roda testes de login, API sem sessão, navegação por hash e um smoke test por página. Ainda não rodou localmente: no WSL faltam bibliotecas do Chromium (`sudo npx playwright install-deps chromium`). O primeiro run no CI é a validação.
+- **Vitest** para `toCsv`, `timestampedName`, `diffDumps` e `toJstackText` (extraídos para `pages/threads/dumpUtils.ts`); `npm test` roda no CI.
+
 ### Tracing (revisão anterior)
 
 Já feitos antes desta revisão: `tags` automáticas por parâmetro + `Heimdall.tag()`, captura de request/response body com redação de campos sensíveis, contexto de trace em Vert.x context locals.
@@ -204,8 +210,6 @@ Ordem sugerida, encaixando nas prioridades acima: a chave `heimdall.enabled` (j�
 - Se a app tiver Micrometer, listar e plotar qualquer métrica do registry (inclusive as customizadas), reaproveitando o `MetricsChart`.
 
 #### Qualidade e projeto
-- Teste E2E com Playwright contra o `heimdall-demo` no CI (smoke test por página).
-- Matriz de compatibilidade no CI: Quarkus LTS (3.15, 3.20, último) × Java 21 e 25.
 - Card no Quarkus Dev UI (junto com a extensão do P5).
 
 ---
@@ -216,4 +220,4 @@ Ordem sugerida, encaixando nas prioridades acima: a chave `heimdall.enabled` (j�
 - `MetricsService.getThreadInfo` chama `getThreadInfo(id)` uma vez por thread — usar a versão em lote.
 - `HealthResource` tem a versão `"1.0.0"` fixa no código.
 - Stats por método: um único erro deixa o método vermelho até `clear stats`, e exceções de cliente (ex.: `NotFoundException` → 404) contam como erro. Avaliar janela de tempo / taxa de erro e ignorar 4xx.
-- Mais testes: frontend (Vitest) para utilitários como `diffDumps` e `toCsv`; os mappers de exceção por resource e os caminhos de detecção via CDI (Redis/RabbitMQ) seguem sem teste.
+- Mais testes: os mappers de exceção por resource e os caminhos de detecção via CDI (Redis/RabbitMQ) seguem sem teste.

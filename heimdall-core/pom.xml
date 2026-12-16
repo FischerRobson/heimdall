@@ -47,7 +47,7 @@
         </dependency>
         <dependency>
             <groupId>io.quarkus</groupId>
-            <artifactId>quarkus-junit</artifactId>
+            <artifactId>${quarkus-junit.artifact}</artifactId>
             <scope>test</scope>
         </dependency>
         <!-- stands in for the host app's own registry: without one, Micrometer keeps no
