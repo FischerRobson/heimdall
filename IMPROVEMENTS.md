@@ -129,6 +129,29 @@ Pré-requisitos já resolvidos: prefixo das rotas, módulo Docker opcional, paco
 ### P6 — Longo prazo
 Kubernetes (`heimdall-kubernetes`), Spring Boot starter, monitoramento multi-instância, `heimdall-standalone` (JMX/Actuator remoto), suporte a GraalVM native, tema claro.
 
+### P7 — Ideia: Heimdall Desktop (registrada em 26/11/2026)
+App desktop que **se conecta a qualquer JVM rodando na máquina**, sem adicionar dependência ao projeto monitorado. Seria um VisualVM/JConsole moderno com o dashboard do `heimdall-ui`. O desktop se justifica porque listar e se conectar a processos locais não é possível no navegador.
+
+**Como funcionaria**
+- Descoberta: `VirtualMachine.list()` (módulo `jdk.attach`) traz PID, main class e argumentos de cada JVM local.
+- Conexão: `startLocalManagementAgent()` devolve a URL JMX, e os MXBeans (Memory, Threading, GC, OperatingSystem, Runtime) passam a ser lidos por `MBeanServerConnection`.
+- Reaproveitamento: hoje `MetricsService`, `ThreadDumpService`, `HeapDumpService` e os detectores (Hikari, Kafka, Redis, RabbitMQ) usam `ManagementFactory` ou `getPlatformMBeanServer()` direto. A ideia é extrair uma abstração sobre `MBeanServerConnection` (local ou remota). Isso também é a base do `heimdall-standalone` do P6, então os dois andam juntos.
+- Heap dump pelo `HotSpotDiagnosticMXBean` remoto; thread dump pelo `ThreadMXBean`.
+- **Sem o agente embutido não há** traces HTTP, stats por método (`@HeimdallMonitor`) nem o grafo de beans CDI. Modo completo: se a JVM já tem o `heimdall-core`, o desktop detecta e usa o `/heimdall/api` dela.
+
+**Stack**
+- Electron como casca, com o `heimdall-ui`, mais um backend Java (Quarkus) empacotado com `jlink`, incluindo `jdk.attach` e `java.management`. O Tauri é uma alternativa mais leve, mas o backend continua sendo um processo Java.
+- Instalador estimado em 150–200 MB. O `.exe` deve ser gerado num runner Windows do GitHub Actions.
+
+**Pontos de atenção**
+- A Attach API exige o mesmo usuário do SO e uma JVM compatível (HotSpot).
+- JVMs do Windows não aparecem para um processo no WSL, e o contrário também vale: o desktop precisa rodar no mesmo ambiente das JVMs.
+
+**MVP**
+1. Lista de JVMs locais, com escolha da JVM e conexão.
+2. Memória, CPU, GC e threads ao vivo; thread dump e heap dump.
+3. Depois: detectores de pool e mensageria via JMX remoto, modo completo com o `heimdall-core`, várias JVMs em abas, alertas do P1.
+
 ---
 
 ## 4. Débitos menores encontrados na revisão
