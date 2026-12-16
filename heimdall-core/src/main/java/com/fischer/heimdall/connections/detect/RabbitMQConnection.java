@@ -57,29 +57,27 @@ public class RabbitMQConnection {
             return;
         }
 
-        // strategy 2 — CDI bean detection
+        // strategy 2 — a RabbitMQ client bean, or at least the config
         boolean hasBeans = detectViaCdi();
-        if (hasBeans) {
-            List<ConnectionInfo> fromApi = detectViaManagementApi();
-            if (!fromApi.isEmpty()) {
-                connectionInfoList.addAll(fromApi);
-            } else {
-                connectionInfoList.add(buildFromConfig(ConnectionStatus.UP));
-            }
+        if (!hasBeans && rabbitHost.isEmpty()) return; // RabbitMQ not used — skip silently
+
+        if (rabbitHost.isEmpty()) {
+            // a client without a configured host — nothing to check against
+            connectionInfoList.add(buildFromConfig(ConnectionStatus.UNKNOWN));
             return;
         }
 
-        // strategy 3 — config only
-        if (rabbitHost.isPresent()) {
-            List<ConnectionInfo> fromApi = detectViaManagementApi();
-            if (!fromApi.isEmpty()) {
-                connectionInfoList.addAll(fromApi);
-            } else {
-                connectionInfoList.add(buildFromConfig(ConnectionStatus.UNKNOWN));
-            }
+        // the management API gives the richest picture...
+        List<ConnectionInfo> fromApi = detectViaManagementApi();
+        if (!fromApi.isEmpty()) {
+            connectionInfoList.addAll(fromApi);
+            return;
         }
 
-        // nothing — RabbitMQ not configured, skip silently
+        // ...without it (plugin off, wrong credentials), at least check that the broker
+        // answers on its AMQP port. A client bean alone used to be reported as UP.
+        connectionInfoList.add(buildFromConfig(
+                Reachability.tcp(rabbitHost.get(), rabbitPort) ? ConnectionStatus.UP : ConnectionStatus.DOWN));
     }
 
     private List<ConnectionInfo> detectViaJmx() {
@@ -93,6 +91,7 @@ public class RabbitMQConnection {
 
             if (rabbitBeans.isEmpty()) return result;
 
+            UniqueNames names = new UniqueNames();
             for (ObjectName bean : rabbitBeans) {
                 Map<String, Object> stats = new LinkedHashMap<>();
 
@@ -112,6 +111,9 @@ public class RabbitMQConnection {
                 if (connections >= 0)          stats.put("connections",          (int) connections);
                 if (channels >= 0)             stats.put("channels",             (int) channels);
 
+                // the client registers several MBeans; only those with numbers are a card
+                if (stats.isEmpty()) continue;
+
                 if (rabbitHost.isPresent()) {
                     stats.put("host", rabbitHost.get());
                     stats.put("port", rabbitPort);
@@ -122,7 +124,7 @@ public class RabbitMQConnection {
                 ConnectionStatus status = failedToPublish > 0 ? ConnectionStatus.DEGRADED : ConnectionStatus.UP;
 
                 result.add(ConnectionInfo.builder()
-                        .name("RabbitMQ")
+                        .name(names.of(bean.getKeyProperty("name") != null ? bean.getKeyProperty("name") : "RabbitMQ"))
                         .type("messaging")
                         .technology("RabbitMQ")
                         .status(status)

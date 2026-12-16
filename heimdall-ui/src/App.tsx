@@ -4,6 +4,7 @@ import type { BeanGraphData } from './pages/beans/BeansPage'
 import { JvmInfo } from './components/JvmInfo'
 import { BifrostLoader } from './components/BifrostLoader'
 import { DashboardPage } from './pages/dashboard/DashboardPage'
+import { apiUrl } from './utils/api'
 
 // the dashboard is the landing page and stays in the main bundle; the other pages are
 // split into their own chunks (BeansPage pulls in @xyflow/react) and load on first visit
@@ -44,7 +45,7 @@ export function App() {
     let stopped = false
 
     const load = () => {
-      fetch('/heimdall/api/beans/graph')
+      fetch(apiUrl('api/beans/graph'))
         .then(res => {
           if (!res.ok) throw new Error(`HTTP ${res.status}`)
           return res.json()

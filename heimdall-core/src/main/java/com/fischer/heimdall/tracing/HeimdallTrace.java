@@ -5,9 +5,9 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 @Getter
 @Setter
@@ -26,11 +26,13 @@ public class HeimdallTrace {
     private String requestBody;
     private Map<String, String> responseHeaders;
     private String responseBody;
+    // copy-on-write: spans of reactive calls can be added from other threads, even while
+    // the trace is being serialized for /traces — and a trace only has a few dozen spans
     @Builder.Default
-    private List<HeimdallSpan> spans = new ArrayList<>();
+    private List<HeimdallSpan> spans = new CopyOnWriteArrayList<>();
 
     public void addSpan(HeimdallSpan span) {
-        if (spans == null) spans = new ArrayList<>();
+        if (spans == null) spans = new CopyOnWriteArrayList<>();
         spans.add(span);
     }
 }

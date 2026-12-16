@@ -17,7 +17,9 @@ public class TraceRegistry {
 
     public synchronized void add(HeimdallTrace trace) {
         if (trace == null) return;
-        if (traces.size() >= limit) {
+        // at least one, like ThreadDumpHistory: with 0 the removeLast() below threw on an
+        // empty list at the end of every request
+        while (traces.size() >= Math.max(limit, 1)) {
             traces.removeLast();
         }
         traces.addFirst(trace);

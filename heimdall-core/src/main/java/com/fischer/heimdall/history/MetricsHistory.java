@@ -12,7 +12,7 @@ import java.util.List;
 public class MetricsHistory {
 
     @ConfigProperty(name = "heimdall.history.limit", defaultValue = "60")
-    private int limit;
+    int limit;
 
     private final List<MetricsSnapshot> metricsSnapshotLinkedList;
 
@@ -21,10 +21,14 @@ public class MetricsHistory {
     }
 
     public void add(MetricsSnapshot metricsSnapshot) {
-        if (metricsSnapshotLinkedList.size() >= limit) {
-            metricsSnapshotLinkedList.removeFirst();
+        // the size check and the removal must be one step; at least one snapshot is kept,
+        // since with a limit of 0 removeFirst() threw on an empty list on every collection
+        synchronized (metricsSnapshotLinkedList) {
+            while (metricsSnapshotLinkedList.size() >= Math.max(limit, 1)) {
+                metricsSnapshotLinkedList.removeFirst();
+            }
+            metricsSnapshotLinkedList.add(metricsSnapshot);
         }
-        metricsSnapshotLinkedList.add(metricsSnapshot);
     }
 
     public List<MetricsSnapshot> getAll() {

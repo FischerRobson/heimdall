@@ -2,6 +2,7 @@ import { useState, useEffect, type ReactNode } from 'react'
 import { HeimdallSpan, HeimdallTrace } from '../../types/traces'
 import { CopyButton } from '../../components/CopyButton'
 import { downloadJson, timestampedName } from '../../utils/download'
+import { apiUrl } from '../../utils/api'
 
 const METHOD_COLORS: Record<string, string> = {
   GET:    '#00e5a0',
@@ -367,7 +368,7 @@ export function TracePage() {
 
   useEffect(() => {
     const fetchTraces = () => {
-      fetch('/heimdall/api/traces')
+      fetch(apiUrl('api/traces'))
         .then(res => res.json())
         .then(data => setTraces(Array.isArray(data) ? data : []))
         .catch(() => {})

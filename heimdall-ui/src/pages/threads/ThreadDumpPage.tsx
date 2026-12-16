@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ThreadDump, ThreadDumpEntry, ThreadDumpSummary } from '../../types/threads'
 import { CopyButton } from '../../components/CopyButton'
 import { downloadJson, downloadText, timestampedName } from '../../utils/download'
+import { apiUrl } from '../../utils/api'
 
 const STATE_COLORS: Record<string, string> = {
   RUNNABLE:      '#00e5a0',
@@ -249,20 +250,20 @@ export function ThreadDumpPage() {
     })
 
   const loadHistory = () =>
-    fetchJson<ThreadDumpSummary[]>('/heimdall/api/threads/dumps')
+    fetchJson<ThreadDumpSummary[]>(apiUrl('api/threads/dumps'))
       .then(data => setHistory(Array.isArray(data) ? data : []))
       .catch(() => {})
 
   // show the latest stored dump when coming back to the page
   useEffect(() => {
     let stopped = false
-    fetchJson<ThreadDumpSummary[]>('/heimdall/api/threads/dumps')
+    fetchJson<ThreadDumpSummary[]>(apiUrl('api/threads/dumps'))
       .then(data => {
         const list = Array.isArray(data) ? data : []
         if (stopped) return
         setHistory(list)
         if (list.length === 0) return
-        return fetchJson<ThreadDump>(`/heimdall/api/threads/dumps/${list[0].id}`)
+        return fetchJson<ThreadDump>(apiUrl(`api/threads/dumps/${list[0].id}`))
           .then(latest => { if (!stopped) setDump(latest) })
       })
       .catch(() => {})
@@ -272,7 +273,7 @@ export function ThreadDumpPage() {
   const takeDump = () => {
     setLoading(true)
     setError(null)
-    fetchJson<ThreadDump>('/heimdall/api/threads/dump')
+    fetchJson<ThreadDump>(apiUrl('api/threads/dump'))
       .then(data => {
         setDump(data)
         setOpenThread(null)
@@ -284,7 +285,7 @@ export function ThreadDumpPage() {
 
   const openDump = (id: string) => {
     setError(null)
-    fetchJson<ThreadDump>(`/heimdall/api/threads/dumps/${id}`)
+    fetchJson<ThreadDump>(apiUrl(`api/threads/dumps/${id}`))
       .then(data => {
         setDump(data)
         setOpenThread(null)
@@ -298,7 +299,7 @@ export function ThreadDumpPage() {
       setCompareBase(null)
       return
     }
-    fetchJson<ThreadDump>(`/heimdall/api/threads/dumps/${id}`)
+    fetchJson<ThreadDump>(apiUrl(`api/threads/dumps/${id}`))
       .then(setCompareBase)
       .catch(err => setError(`could not load dump: ${err.message}`))
   }

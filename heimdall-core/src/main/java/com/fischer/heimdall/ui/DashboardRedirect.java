@@ -12,7 +12,10 @@ import jakarta.enterprise.event.Observes;
 public class DashboardRedirect {
 
     void register(@Observes Router router) {
-        // regex, because a plain "/heimdall" route would also match "/heimdall/" and loop
-        router.routeWithRegex("^/heimdall$").handler(rc -> rc.redirect("/heimdall/"));
+        // regex, because a plain "/heimdall" route would also match "/heimdall/" and loop.
+        // The Location is relative ("heimdall/" from ".../heimdall" is ".../heimdall/"),
+        // so it stays under quarkus.http.root-path or a reverse-proxy prefix; an absolute
+        // "/heimdall/" jumped out of both.
+        router.routeWithRegex("^/heimdall$").handler(rc -> rc.redirect("heimdall/"));
     }
 }

@@ -5,11 +5,12 @@ import io.vertx.core.Vertx;
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 
-import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.concurrent.ConcurrentLinkedDeque;
 
 /**
- * Holds the trace/span-stack for the request currently being processed.
+ * Holds the trace/span-stack for the request currently being processed. The stack is a
+ * concurrent deque: reactive code can run parts of one request on several threads.
  *
  * Backed by Vert.x's duplicated-context locals (getLocal/putLocal) rather than a plain
  * ThreadLocal, so the active trace survives thread hops in reactive code — e.g. a traced
@@ -38,10 +39,10 @@ public class TraceContext {
         Context ctx = Vertx.currentContext();
         if (ctx != null) {
             ctx.putLocal(TRACE_KEY, trace);
-            ctx.putLocal(STACK_KEY, new ArrayDeque<HeimdallSpan>());
+            ctx.putLocal(STACK_KEY, new ConcurrentLinkedDeque<HeimdallSpan>());
         } else {
             fallbackTrace.set(trace);
-            fallbackStack.set(new ArrayDeque<>());
+            fallbackStack.set(new ConcurrentLinkedDeque<>());
         }
     }
 
@@ -60,21 +61,22 @@ public class TraceContext {
         if (trace != null) trace.addSpan(span);
     }
 
-    public void endSpan(String spanId, long duration, String error) {
-        HeimdallTrace trace = trace();
-        if (trace == null) return;
+    /** Records the outcome of a finished call and takes its span off the stack. */
+    public void endSpan(HeimdallSpan span, long duration, String error) {
+        span.setDuration(duration);
+        span.setError(error);
+        popSpan(span);
+    }
 
-        trace.getSpans().stream()
-                .filter(s -> s.getId().equals(spanId))
-                .findFirst()
-                .ifPresent(s -> {
-                    s.setDuration(duration);
-                    s.setError(error);
-                });
-
+    /**
+     * Takes this span off the stack, wherever it is. Popping the top instead would remove
+     * the wrong span whenever calls finish out of order, and every later span of the
+     * request would get the wrong parent.
+     */
+    public void popSpan(HeimdallSpan span) {
         Deque<HeimdallSpan> stack = stack();
-        if (stack != null && !stack.isEmpty()) {
-            stack.pop();
+        if (stack != null) {
+            stack.removeFirstOccurrence(span);
         }
     }
 

@@ -8,6 +8,7 @@ import com.fischer.heimdall.tracing.TraceRegistry;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @QuarkusTest
 class HeimdallApiTest {
@@ -115,11 +116,14 @@ class HeimdallApiTest {
 
     @Test
     void bareDashboardPathRedirectsToTrailingSlash() {
-        given().redirects().follow(false)
+        String location = given().redirects().follow(false)
                 .when().get("/heimdall")
                 .then()
                 .statusCode(302)
-                .header("Location", endsWith("/heimdall/"));
+                .extract().header("Location");
+
+        // relative on purpose (see RootPathTest) — check where a browser ends up
+        assertEquals("/heimdall/", java.net.URI.create("http://host/heimdall").resolve(location).getPath());
     }
 
     @Test
@@ -137,5 +141,19 @@ class HeimdallApiTest {
         given().get("/heimdall/api/health")
                 .then().statusCode(200)
                 .body("version", equalTo(System.getProperty("heimdall.expected-version")));
+    }
+
+    @Test
+    void beanGraphFollowsCdiResolution() {
+        var edges = given().get("/heimdall/api/beans/graph")
+                .then().statusCode(200)
+                .extract().jsonPath();
+
+        // a qualified injection point points at the qualified bean only
+        assertEquals(java.util.List.of("sample.notify.SmsNotifier"),
+                edges.getList("edges.findAll { it.from == 'sample.notify.AlertService' }.to"));
+        // Instance<T> points at every implementation
+        assertEquals(java.util.Set.of("sample.notify.EmailNotifier", "sample.notify.SmsNotifier"),
+                new java.util.HashSet<>(edges.getList("edges.findAll { it.from == 'sample.notify.BroadcastService' }.to")));
     }
 }

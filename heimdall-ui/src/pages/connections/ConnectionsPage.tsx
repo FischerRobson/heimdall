@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { apiUrl } from '../../utils/api'
 
 interface ConnectionInfo {
   name: string
@@ -280,8 +281,9 @@ function TypeSection({ type, connections }: { type: string; connections: Connect
         </span>
       </div>
       <div className="grid grid-cols-2 gap-3">
-        {connections.map(conn => (
-          <ConnectionCard key={`${conn.name}-${conn.technology}`} conn={conn} />
+        {connections.map((conn, i) => (
+          // the backend makes names unique per technology; the index is a safety net
+          <ConnectionCard key={`${conn.technology}-${conn.name}-${i}`} conn={conn} />
         ))}
       </div>
     </div>
@@ -294,7 +296,7 @@ export function ConnectionsPage() {
 
   useEffect(() => {
     const fetchConnections = () => {
-      fetch('/heimdall/api/connections')
+      fetch(apiUrl('api/connections'))
         .then(res => res.json())
         .then(data => {
           setConnections(Array.isArray(data) ? data : [])

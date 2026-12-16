@@ -16,6 +16,7 @@ import java.io.OutputStream;
 import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
+import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -28,7 +29,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Detectors that fall back to configuration: RabbitMQ through its management API
- * (served here by a local HTTP server) and Redis from quarkus.redis.hosts alone.
+ * (served here by a local HTTP server) or its AMQP port, and Redis from
+ * quarkus.redis.hosts, checked with a PING (answered here by a fake server).
  */
 @QuarkusTest
 @TestProfile(ConfiguredDetectorsTest.Profile.class)
@@ -37,19 +39,21 @@ class ConfiguredDetectorsTest {
     // The profile is read by JUnit's class loader and the test runs in Quarkus' — this
     // class is initialized twice, so the port is shared through a system property instead
     // of a plain static (two random ports otherwise).
-    static final int MANAGEMENT_PORT = Integer.parseInt((String) System.getProperties()
-            .computeIfAbsent("heimdall.test.rabbitmq-management-port", k -> String.valueOf(freePort())));
+    static final int MANAGEMENT_PORT = sharedFreePort("heimdall.test.rabbitmq-management-port");
+    static final int AMQP_PORT = sharedFreePort("heimdall.test.rabbitmq-port");
+    static final int REDIS_PORT = sharedFreePort("heimdall.test.redis-port");
 
     public static class Profile implements QuarkusTestProfile {
         @Override
         public Map<String, String> getConfigOverrides() {
             return Map.of(
                     "rabbitmq-host", "localhost",
-                    "rabbitmq-port", "5673",
+                    "rabbitmq-port", String.valueOf(AMQP_PORT),
                     "rabbitmq-username", "heimdall",
                     "rabbitmq-password", "s3cret",
                     "rabbitmq-management-port", String.valueOf(MANAGEMENT_PORT),
-                    "quarkus.redis.hosts", "redis://cache:6380");
+                    // a password in the setting must never reach the dashboard
+                    "quarkus.redis.hosts", "redis://app:hunter2@localhost:" + REDIS_PORT + "/0");
         }
     }
 
@@ -103,7 +107,7 @@ class ConfiguredDetectorsTest {
         assertEquals("26.2", info.getStats().get("erlangVersion"));
         assertEquals("{\"messages\":2,\"messages_ready\":1}", info.getStats().get("queueTotals"));
         assertEquals("{\"connections\":1,\"channels\":2,\"queues\":3}", info.getStats().get("objectTotals"));
-        assertEquals(5673, info.getStats().get("port"));
+        assertEquals(AMQP_PORT, info.getStats().get("port"));
         assertEquals(MANAGEMENT_PORT, info.getStats().get("managementPort"));
         // the whole overview document used to be shown in the UI as "rawJson"
         assertFalse(info.getStats().containsKey("rawJson"));
@@ -114,26 +118,95 @@ class ConfiguredDetectorsTest {
     }
 
     @Test
-    void rabbitFallsBackToConfigWhenApiRefuses() {
+    void rabbitIsUpWhenTheApiRefusesButTheBrokerAnswers() throws IOException {
+        status.set(401);
+
+        try (ServerSocket broker = new ServerSocket(AMQP_PORT)) {
+            List<ConnectionInfo> found = new ArrayList<>();
+            rabbit.detect(found);
+
+            assertEquals(1, found.size());
+            assertEquals(ConnectionStatus.UP, found.get(0).getStatus());
+            assertEquals(Map.of("host", "localhost", "port", AMQP_PORT), found.get(0).getStats());
+        }
+    }
+
+    @Test
+    void rabbitIsDownWhenNothingAnswers() {
         status.set(401);
 
         List<ConnectionInfo> found = new ArrayList<>();
         rabbit.detect(found);
 
         assertEquals(1, found.size());
-        assertEquals(ConnectionStatus.UNKNOWN, found.get(0).getStatus());
-        assertEquals(Map.of("host", "localhost", "port", 5673), found.get(0).getStats());
+        assertEquals(ConnectionStatus.DOWN, found.get(0).getStatus());
     }
 
     @Test
-    void redisFromConfigOnly() {
-        List<ConnectionInfo> found = new ArrayList<>();
-        redis.detect(found);
+    void redisIsUpWhenItAnswersPing() throws Exception {
+        try (FakeRedis server = new FakeRedis("-NOAUTH Authentication required\r\n")) {
+            ConnectionInfo info = single(redis::detect);
 
+            assertEquals("Redis", info.getTechnology());
+            assertEquals(ConnectionStatus.UP, info.getStatus(), "any RESP reply means the server is up");
+            assertEquals("localhost:" + REDIS_PORT, info.getHost());
+            assertEquals(REDIS_PORT, info.getStats().get("port"));
+            assertTrue(server.received().startsWith("PING"));
+            assertFalse(info.toString().contains("hunter2"));
+            assertFalse(String.valueOf(info.getStats()).contains("hunter2"));
+        }
+    }
+
+    @Test
+    void redisIsDownWhenNothingAnswers() {
+        ConnectionInfo info = single(redis::detect);
+
+        assertEquals(ConnectionStatus.DOWN, info.getStatus());
+        assertEquals("localhost:" + REDIS_PORT, info.getHost());
+    }
+
+    private static ConnectionInfo single(java.util.function.Consumer<List<ConnectionInfo>> detector) {
+        List<ConnectionInfo> found = new ArrayList<>();
+        detector.accept(found);
         assertEquals(1, found.size());
-        assertEquals("Redis", found.get(0).getTechnology());
-        assertEquals(ConnectionStatus.UNKNOWN, found.get(0).getStatus());
-        assertEquals("redis://cache:6380", found.get(0).getHost());
+        return found.get(0);
+    }
+
+    /** Answers the first command on REDIS_PORT with a fixed reply, then closes. */
+    static final class FakeRedis implements AutoCloseable {
+        private final ServerSocket server;
+        private final Thread thread;
+        private final AtomicReference<String> received = new AtomicReference<>("");
+
+        FakeRedis(String reply) throws IOException {
+            server = new ServerSocket(REDIS_PORT);
+            thread = new Thread(() -> {
+                try (Socket client = server.accept()) {
+                    byte[] buf = new byte[64];
+                    int n = client.getInputStream().read(buf);
+                    received.set(n > 0 ? new String(buf, 0, n, StandardCharsets.US_ASCII) : "");
+                    client.getOutputStream().write(reply.getBytes(StandardCharsets.US_ASCII));
+                } catch (IOException ignored) {
+                    // closed by the test
+                }
+            });
+            thread.start();
+        }
+
+        String received() throws InterruptedException {
+            thread.join(2000);
+            return received.get();
+        }
+
+        @Override
+        public void close() throws IOException {
+            server.close();
+        }
+    }
+
+    private static int sharedFreePort(String property) {
+        return Integer.parseInt((String) System.getProperties()
+                .computeIfAbsent(property, k -> String.valueOf(freePort())));
     }
 
     private static int freePort() {

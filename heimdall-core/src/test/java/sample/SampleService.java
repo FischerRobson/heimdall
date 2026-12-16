@@ -1,6 +1,12 @@
 package sample;
 
+import io.smallrye.mutiny.Multi;
+import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
+
+import java.time.Duration;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
 import com.fischer.heimdall.tracing.Heimdall;
 import com.fischer.heimdall.tracing.HeimdallMonitor;
 
@@ -22,6 +28,25 @@ public class SampleService {
 
     public void failWithError() {
         throw new AssertionError();
+    }
+
+    /** Reactive: the work only happens after subscription, on another thread. */
+    public Uni<String> slowUni(long millis) {
+        return Uni.createFrom().item("done").onItem().delayIt().by(Duration.ofMillis(millis));
+    }
+
+    public Uni<String> failingUni() {
+        return Uni.createFrom().failure(new IllegalStateException("async boom"));
+    }
+
+    public CompletionStage<String> failingStage() {
+        return CompletableFuture.supplyAsync(() -> {
+            throw new IllegalStateException("stage boom");
+        });
+    }
+
+    public Multi<Integer> numbers() {
+        return Multi.createFrom().items(1, 2, 3);
     }
 
     /** Adds custom tags to the current span through the public Heimdall API. */

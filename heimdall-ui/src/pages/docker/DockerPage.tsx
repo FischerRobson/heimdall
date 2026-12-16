@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { apiUrl } from '../../utils/api'
 
 interface DockerStats {
   cpuPercent: number
@@ -198,7 +199,7 @@ export function DockerPage() {
     let interval: ReturnType<typeof setInterval> | null = null
 
     const fetchHost = () =>
-      fetch('/heimdall/api/docker/host').then(res => {
+      fetch(apiUrl('api/docker/host')).then(res => {
         if (res.status === 404) return 'module' as const
         if (!res.ok) return 'daemon' as const
         return res.json().then((host: { totalMemory?: number }) => {
@@ -212,7 +213,7 @@ export function DockerPage() {
       inFlight = true
       Promise.all([
         fetchHost(),
-        fetch('/heimdall/api/docker/containers').then(res => (res.ok ? res.json() : [])),
+        fetch(apiUrl('api/docker/containers')).then(res => (res.ok ? res.json() : [])),
       ])
         .then(([reason, data]) => {
           if (stopped) return

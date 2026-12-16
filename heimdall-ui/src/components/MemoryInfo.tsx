@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { MemoryInfo as MemoryInfoType, GcResult } from '../types/metrics'
+import { apiUrl } from '../utils/api'
 
 interface Props {
   data: MemoryInfoType
@@ -12,7 +13,7 @@ export function MemoryInfo({ data }: Props) {
   const runGc = () => {
     setRunning(true)
     setResult(null)
-    fetch('/heimdall/api/metrics/gc', { method: 'POST' })
+    fetch(apiUrl('api/metrics/gc'), { method: 'POST' })
       .then(res => res.json())
       .then((data: GcResult) => setResult(data))
       .catch(() => {})
@@ -28,7 +29,7 @@ export function MemoryInfo({ data }: Props) {
         <div className="flex items-center gap-2">
           {/* a plain link so the browser streams the .hprof straight to disk */}
           <a
-            href="/heimdall/api/metrics/heapdump?live=true"
+            href={apiUrl('api/metrics/heapdump?live=true')}
             download
             title="Downloads a .hprof heap dump (live objects). Pauses the JVM while it is written and can be as large as the heap."
             className="font-mono text-xs tracking-widest uppercase px-2.5 py-1 rounded border border-gray-700 text-gray-400 hover:border-amber-400 hover:text-amber-400 hover:bg-amber-400/5 transition-colors"

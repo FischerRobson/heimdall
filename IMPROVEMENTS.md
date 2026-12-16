@@ -114,8 +114,12 @@ Já feitos antes desta revisão: `tags` automáticas por parâmetro + `Heimdall.
 - Propagar `traceparent` em chamadas HTTP de saída (REST Client).
 - Amostragem configurável (`heimdall.tracing.sample-rate`) e limite de tamanho do registro em bytes, não só em quantidade.
 - Rastrear classes fora da convenção de nome (hoje só `*Resource/*Service/*Repository/*Dao` ou pacotes configurados).
+- Filtros na página de traces por duração ("mais lento que X ms") e por status, além da busca por path/método.
+- `heimdall.tracing.exclude-paths` para ignorar health checks, estáticos e outros paths ruidosos.
+- Detecção de N+1 (mesma query repetida dentro de um trace), depois que os spans de SQL existirem.
 
 ### P4 — Segurança mínima (bloqueador para sair do ambiente local)
+- Chave geral `heimdall.enabled` e comportamento por perfil (ex.: desligado por padrão em `prod`, a menos que habilitado explicitamente). Hoje nada no core consulta o perfil nem permite desligar o Heimdall como um todo.
 - Autenticação opcional em `/heimdall/*` (ex.: `heimdall.auth.token` ou integração com `quarkus-security`).
 - CORS configurável (hoje fixo em `localhost:5173`).
 - Flags para desligar recursos sensíveis: heap dump, captura de bodies, cookies/headers.
@@ -152,12 +156,52 @@ App desktop que **se conecta a qualquer JVM rodando na máquina**, sem adicionar
 2. Memória, CPU, GC e threads ao vivo; thread dump e heap dump.
 3. Depois: detectores de pool e mensageria via JMX remoto, modo completo com o `heimdall-core`, várias JVMs em abas, alertas do P1.
 
+### Levantamento de 16/12/2026 — lacunas e novas funcionalidades
+
+Ordem sugerida, encaixando nas prioridades acima: a chave `heimdall.enabled` (já no P4) primeiro; depois P8 (percentis), P9 (métricas da JVM), P11 (logs) e P10 (histórico estendido). Os itens de JFR (P12) são o maior diferencial e entram logo depois dos alertas do P1.
+
+#### P8 — Agregados e percentis por endpoint e por método
+- Tabela por rota HTTP (método + template do path): RPS, taxa de erro e **p50/p95/p99**. Hoje há só os últimos 100 traces brutos.
+- Stats por método (`MethodStatsRegistry`) com percentis, não só média/mín/máx: histograma (HdrHistogram ou buckets fixos).
+
+#### P9 — Cobertura de métricas da JVM
+- Non-heap, metaspace e pools de memória (eden, survivor, old) via `MemoryPoolMXBean`.
+- Memória direta e mapeada (`BufferPoolMXBean`), onde Netty/Vert.x costumam vazar.
+- Pausas de GC reais com `GarbageCollectionNotificationInfo`: duração de cada pausa, memória liberada por ciclo e taxa de alocação. Hoje só há tempo e contagem acumulados.
+- Top threads por CPU (`ThreadMXBean.getThreadCpuTime`), com delta entre coletas.
+- Limites do container (cgroup: CPU e memória), file descriptors abertos e classes carregadas/descarregadas.
+
+#### P10 — Histórico estendido
+- Hoje são 60 snapshots de 3 s (~3 min). Manter uma segunda série reduzida em memória (ex.: 1 h em resolução de 1 min, com média/máx por janela) para ver o que aconteceu antes de abrir o dashboard.
+
+#### P11 — Operação em runtime (estilo Actuator)
+- **Logs**: tail ao vivo pelo WebSocket e troca de nível de logger em runtime.
+- **Config/Env**: propriedades efetivas, com valores sensíveis mascarados, e extensões Quarkus carregadas.
+- **Scheduler**: jobs `@Scheduled` com última/próxima execução, pausar/retomar e disparar manualmente (API do Quarkus Scheduler).
+- **Cache** (`quarkus-cache`): caches existentes, com opção de invalidar.
+- Todos esses recursos atrás das flags e da autenticação do P4.
+
+#### P12 — Diferenciais com JFR
+- Iniciar/parar uma gravação JFR pela UI e baixar o `.jfr`.
+- Flame graph de CPU a partir de eventos `jdk.ExecutionSample` via JFR streaming (profiling sem agente).
+- Virtual threads (Java 21): exibir eventos `jdk.VirtualThreadPinned`, com stack e duração.
+
+#### P13 — Métricas da aplicação (Micrometer)
+- Se a app tiver Micrometer, listar e plotar qualquer métrica do registry (inclusive as customizadas), reaproveitando o `MetricsChart`.
+
+#### Qualidade e projeto
+- Teste E2E com Playwright contra o `heimdall-demo` no CI (smoke test por página).
+- Matriz de compatibilidade no CI: Quarkus LTS (3.15, 3.20, último) × Java 21 e 25.
+- Gerador de carga no `heimdall-demo` (endpoint ou script) para ter dados vivos sem requests manuais.
+- Dependabot ou Renovate para Maven, npm e GitHub Actions.
+- `CHANGELOG.md`, usado pelo `release.yml` como corpo do GitHub Release.
+- Card no Quarkus Dev UI (junto com a extensão do P5).
+
 ---
 
 ## 4. Débitos menores encontrados na revisão
 
 - Memória dos containers Docker inclui page cache (o `docker stats` desconta `inactive_file`).
-- `quarkus.redis.port` não é uma propriedade real do Quarkus (`RedisConnection`).
 - `MetricsService.getThreadInfo` chama `getThreadInfo(id)` uma vez por thread — usar a versão em lote.
 - `HealthResource` tem a versão `"1.0.0"` fixa no código.
 - Stats por método: um único erro deixa o método vermelho até `clear stats`, e exceções de cliente (ex.: `NotFoundException` → 404) contam como erro. Avaliar janela de tempo / taxa de erro e ignorar 4xx.

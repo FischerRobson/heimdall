@@ -1,6 +1,8 @@
 package com.fischer.heimdall.tracing;
 
 import com.fischer.heimdall.beans.MethodStatsRegistry;
+import io.smallrye.mutiny.Multi;
+import io.smallrye.mutiny.Uni;
 import jakarta.annotation.Priority;
 import jakarta.interceptor.AroundInvoke;
 import jakarta.interceptor.Interceptor;
@@ -11,6 +13,9 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import java.lang.reflect.Parameter;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.CompletionStage;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 
 @Interceptor
@@ -45,29 +50,90 @@ public class HeimdallInterceptor {
         HeimdallSpan span = traceContext.hasActiveTrace() && shouldTrace(beanClass)
                 ? startSpan(beanClass, ctx)
                 : null;
+        Call call = new Call(beanClass.getName(), ctx.getMethod().getName(), span);
 
         long start = System.nanoTime();
-        Throwable failure = null;
+        Object result;
         try {
-            Object result = ctx.proceed();
-            if (span != null && result != null) {
-                span.getTags().put("returnType", result.getClass().getSimpleName());
-            }
-            return result;
+            result = ctx.proceed();
         } catch (Throwable t) {
             // Throwable, not Exception — an Error (StackOverflowError, AssertionError...)
             // must also be recorded
-            failure = t;
+            call.finish(System.nanoTime() - start, t);
             throw t;
         } finally {
-            long elapsed = System.nanoTime() - start;
-            statsRegistry.record(beanClass.getName(), ctx.getMethod().getName(), elapsed, failure);
+            // the span leaves the stack when the method returns, even for a reactive one:
+            // calls the caller makes afterwards are its siblings, not its children
+            if (span != null) traceContext.popSpan(span);
+        }
+
+        if (span != null && result != null) {
+            span.getTags().put("returnType", result.getClass().getSimpleName());
+        }
+
+        // a reactive method returns before its work runs — record the call when the
+        // pipeline really ends, otherwise it would take ~0 ms and never fail
+        Object tracked = trackAsync(result, call, start);
+        if (tracked != null && ctx.getMethod().getReturnType().isInstance(tracked)) {
+            return tracked;
+        }
+
+        call.finish(System.nanoTime() - start, null);
+        return result;
+    }
+
+    /**
+     * Wraps a Uni, Multi or CompletionStage so the call is recorded when it terminates;
+     * null for any other result. Only the first termination counts. Uni and Multi are
+     * lazy, so their timing starts at subscription, when their work starts.
+     */
+    private Object trackAsync(Object result, Call call, long start) {
+        if (result instanceof Uni<?> uni) {
+            return Uni.createFrom().deferred(() -> {
+                long subscribedAt = System.nanoTime();
+                return uni.onTermination().invoke((item, failure, cancelled) ->
+                        call.finish(System.nanoTime() - subscribedAt, failure));
+            });
+        }
+        if (result instanceof Multi<?> multi) {
+            return Multi.createFrom().deferred(() -> {
+                long subscribedAt = System.nanoTime();
+                return multi.onTermination().invoke((failure, cancelled) ->
+                        call.finish(System.nanoTime() - subscribedAt, failure));
+            });
+        }
+        if (result instanceof CompletionStage<?> stage) {
+            return stage.whenComplete((value, failure) ->
+                    call.finish(System.nanoTime() - start, unwrap(failure)));
+        }
+        return null;
+    }
+
+    // CompletableFuture reports failures wrapped in a CompletionException
+    private static Throwable unwrap(Throwable t) {
+        return t instanceof CompletionException && t.getCause() != null ? t.getCause() : t;
+    }
+
+    /** One intercepted call: records its stats and closes its span exactly once. */
+    final class Call {
+        private final String className;
+        private final String methodName;
+        private final HeimdallSpan span;
+        private final AtomicBoolean finished = new AtomicBoolean();
+
+        Call(String className, String methodName, HeimdallSpan span) {
+            this.className = className;
+            this.methodName = methodName;
+            this.span = span;
+        }
+
+        void finish(long elapsedNanos, Throwable failure) {
+            if (!finished.compareAndSet(false, true)) return;
+            statsRegistry.record(className, methodName, elapsedNanos, failure);
             if (span != null) {
-                String error = failure == null ? null
-                        : failure.getMessage() != null ? failure.getMessage() : failure.getClass().getSimpleName();
-                // always pop the span, otherwise every later span in this request
-                // would be attached to this one as its parent
-                traceContext.endSpan(span.getId(), elapsed / 1_000_000, error);
+                span.setDuration(elapsedNanos / 1_000_000);
+                span.setError(failure == null ? null
+                        : failure.getMessage() != null ? failure.getMessage() : failure.getClass().getSimpleName());
             }
         }
     }

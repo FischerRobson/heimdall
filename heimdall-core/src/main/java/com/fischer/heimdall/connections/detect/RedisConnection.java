@@ -11,6 +11,8 @@ import com.fischer.heimdall.tracing.HeimdallMonitor;
 import javax.management.MBeanServer;
 import javax.management.ObjectName;
 import java.lang.management.ManagementFactory;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.time.Instant;
 import java.util.*;
 
@@ -21,11 +23,12 @@ public class RedisConnection {
     @Inject
     BeanManager beanManager;
 
+    private static final int DEFAULT_PORT = 6379;
+
+    // e.g. redis://[user:password@]host:6379/0 — several hosts are comma-separated.
+    // The port lives in this URI: there is no quarkus.redis.port property.
     @ConfigProperty(name = "quarkus.redis.hosts")
     Optional<String> redisHosts;
-
-    @ConfigProperty(name = "quarkus.redis.port", defaultValue = "6379")
-    int redisPort;
 
     public void detect(List<ConnectionInfo> connectionInfoList) {
 
@@ -36,19 +39,35 @@ public class RedisConnection {
             return;
         }
 
-        // strategy 2 — CDI bean detection
-        boolean hasRedisBeans = detectViaCdi();
-        if (hasRedisBeans) {
-            connectionInfoList.add(buildFromConfig(ConnectionStatus.UP));
-            return;
-        }
-
-        // strategy 3 — config only
-        if (redisHosts.isPresent()) {
-            connectionInfoList.add(buildFromConfig(ConnectionStatus.UNKNOWN));
+        // strategy 2 — a Redis client bean, or at least the config: ping the server.
+        // A bean alone used to be reported as UP without ever talking to Redis.
+        if (detectViaCdi() || redisHosts.isPresent()) {
+            connectionInfoList.add(buildFromConfig());
         }
 
         // if none of the above — Redis is not configured, return nothing
+    }
+
+    /**
+     * host:port of the first configured host — never the raw setting, which can hold
+     * a password (redis://user:password@host).
+     */
+    private String displayHost() {
+        URI uri = firstHost(redisHosts.orElse(null));
+        return uri == null ? null : uri.getHost() + ":" + (uri.getPort() > 0 ? uri.getPort() : DEFAULT_PORT);
+    }
+
+    /** First configured host, or null when there is none or it can't be parsed. */
+    static URI firstHost(String hosts) {
+        if (hosts == null || hosts.isBlank()) return null;
+        String first = hosts.split(",")[0].trim();
+        if (!first.contains("://")) first = "redis://" + first;
+        try {
+            URI uri = new URI(first);
+            return uri.getHost() == null ? null : uri;
+        } catch (URISyntaxException e) {
+            return null;
+        }
     }
 
     private List<ConnectionInfo> detectViaJmx() {
@@ -72,6 +91,7 @@ public class RedisConnection {
 
             if (allBeans.isEmpty()) return result;
 
+            UniqueNames names = new UniqueNames();
             for (ObjectName bean : allBeans) {
                 Map<String, Object> stats = new LinkedHashMap<>();
 
@@ -87,18 +107,20 @@ public class RedisConnection {
                 if (activeCount >= 0)      stats.put("activeCount",      (int) activeCount);
                 if (idleCount >= 0)        stats.put("idleCount",        (int) idleCount);
 
-                if (redisHosts.isPresent()) {
-                    stats.put("host", redisHosts.get());
-                }
+                // a client registers several MBeans; only those with pool numbers are a card
+                if (stats.isEmpty()) continue;
+
+                String host = displayHost();
+                if (host != null) stats.put("host", host);
 
                 result.add(ConnectionInfo.builder()
-                        .name(bean.getKeyProperty("name") != null
+                        .name(names.of(bean.getKeyProperty("name") != null
                                 ? bean.getKeyProperty("name")
-                                : "Redis")
+                                : "Redis"))
                         .type("cache")
                         .technology(bean.getDomain().contains("redisson") ? "Redisson" : "Lettuce")
                         .status(ConnectionStatus.UP)
-                        .host(redisHosts.orElse("unknown"))
+                        .host(host != null ? host : "unknown")
                         .stats(stats)
                         .checkedAt(Instant.now())
                         .build());
@@ -132,17 +154,31 @@ public class RedisConnection {
         return false;
     }
 
-    private ConnectionInfo buildFromConfig(ConnectionStatus status) {
+    private ConnectionInfo buildFromConfig() {
+        URI uri = firstHost(redisHosts.orElse(null));
         Map<String, Object> stats = new LinkedHashMap<>();
-        stats.put("host", redisHosts.orElse("unknown"));
-        stats.put("port", redisPort);
+        ConnectionStatus status;
+
+        if (uri == null) {
+            // a client bean without a usable host (e.g. a unix socket) — can't check it
+            status = ConnectionStatus.UNKNOWN;
+        } else {
+            int port = uri.getPort() > 0 ? uri.getPort() : DEFAULT_PORT;
+            stats.put("host", uri.getHost());
+            stats.put("port", port);
+            // over TLS a plain-text PING can't work; reaching the port has to do
+            boolean up = "rediss".equalsIgnoreCase(uri.getScheme())
+                    ? Reachability.tcp(uri.getHost(), port)
+                    : Reachability.redisPing(uri.getHost(), port);
+            status = up ? ConnectionStatus.UP : ConnectionStatus.DOWN;
+        }
 
         return ConnectionInfo.builder()
                 .name("Redis")
                 .type("cache")
                 .technology("Redis")
                 .status(status)
-                .host(redisHosts.orElse("unknown"))
+                .host(uri != null ? uri.getHost() + ":" + stats.get("port") : "unknown")
                 .stats(stats)
                 .checkedAt(Instant.now())
                 .build();

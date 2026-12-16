@@ -206,6 +206,25 @@ class JmxDetectorsTest {
     }
 
     @Test
+    void severalClientMBeansGiveUniqueCardsAndEmptyOnesAreSkipped() {
+        mbeans.register("com.rabbitmq:type=Metrics,id=1", Map.of("PublishedMessages", 1L))
+                .register("com.rabbitmq:type=Metrics,id=2", Map.of("PublishedMessages", 2L))
+                // a client MBean without any of the numbers Heimdall reads
+                .register("com.rabbitmq:type=Other", Map.of("Something", "x"));
+
+        List<String> names = detect(rabbit::detect).stream().map(ConnectionInfo::getName).sorted().toList();
+        assertEquals(List.of("RabbitMQ", "RabbitMQ (2)"), names);
+    }
+
+    @Test
+    void redisMBeansWithoutPoolNumbersAreSkipped() {
+        mbeans.register("io.lettuce:type=Pool,name=cache", Map.of("ActiveCount", 1))
+                .register("io.lettuce:type=Info,name=cache", Map.of("Version", "6.3"));
+
+        assertEquals("cache", single(detect(redis::detect)).getName());
+    }
+
+    @Test
     void rabbitWithFailedPublishesIsDegraded() {
         mbeans.register("com.rabbitmq:type=Metrics", Map.of("FailedToPublishMessages", 2L));
 

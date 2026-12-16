@@ -31,15 +31,35 @@ class TraceContextTest {
         assertEquals("outer", inner.getParentId());
         assertNull(outer.getParentId());
 
-        context.endSpan("inner", 5, null);
+        context.endSpan(inner, 5, null);
         assertSame(outer, context.currentSpan());
-        context.endSpan("outer", 10, "err");
+        context.endSpan(outer, 10, "err");
 
         HeimdallTrace trace = context.endTrace();
         assertEquals(2, trace.getSpans().size());
         assertEquals(5, inner.getDuration());
         assertEquals("err", outer.getError());
         assertFalse(context.hasActiveTrace());
+    }
+
+    @Test
+    void spansEndingOutOfOrderLeaveTheRightParentOnTheStack() {
+        context.startTrace(HeimdallTrace.builder().id("t3").build());
+        HeimdallSpan outer = span("outer");
+        HeimdallSpan inner = span("inner");
+        context.startSpan(outer);
+        context.startSpan(inner);
+
+        // the outer call finishes first (e.g. its async work completed earlier)
+        context.endSpan(outer, 3, null);
+        assertSame(inner, context.currentSpan(), "only the finished span leaves the stack");
+
+        context.endSpan(inner, 1, null);
+        assertNull(context.currentSpan());
+
+        HeimdallSpan next = span("next");
+        context.startSpan(next);
+        assertNull(next.getParentId(), "a later call must not become a child of a finished span");
     }
 
     @Test

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Metrics } from '../types/metrics'
 import { SnapshotEntry } from '../components/MetricsChart'
+import { wsUrl } from '../utils/api'
 
 const HISTORY_LIMIT = 60
 const RECONNECT_DELAY_MS = 2000
@@ -31,8 +32,7 @@ export function useLiveMetrics(): LiveMetrics {
     let stopped = false
 
     const connect = () => {
-      const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws'
-      socket = new WebSocket(`${protocol}://${window.location.host}/heimdall/ws/metrics`)
+      socket = new WebSocket(wsUrl('ws/metrics'))
 
       socket.onopen = () => setConnected(true)
 

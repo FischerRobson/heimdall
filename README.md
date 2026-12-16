@@ -129,8 +129,8 @@ Auto-detects and monitors connection pools via JMX and CDI:
 | HikariCP | JMX MBeans | active, idle, total, pending, usage % |
 | Kafka Consumer | JMX MBeans | records lag, fetch rate, commit rate, partitions |
 | Kafka Producer | JMX MBeans | send rate, error rate, latency avg/max |
-| Redis | JMX + CDI + config | pool size, active, idle connections |
-| RabbitMQ | JMX + CDI + management API | published, consumed, failed messages, connections |
+| Redis | JMX, or a `PING` to `quarkus.redis.hosts` | pool size, active, idle connections; UP/DOWN from the ping |
+| RabbitMQ | JMX, management API, or the AMQP port | published, consumed, failed messages, connections; UP/DOWN from the broker |
 
 ### Docker Container Monitoring
 Connects to the Docker socket and monitors all running containers:

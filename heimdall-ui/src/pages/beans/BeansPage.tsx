@@ -11,6 +11,7 @@ import {
   type Edge,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
+import { apiUrl } from '../../utils/api'
 
 interface BeanNode {
   id: string        // fully qualified class name (unique)
@@ -126,7 +127,7 @@ export function BeansPage({ data }: Props) {
   const [stats, setStats] = useState<StatsResponse | null>(null)
 
   const fetchStats = useCallback(() => {
-    fetch('/heimdall/api/beans/stats')
+    fetch(apiUrl('api/beans/stats'))
       .then(res => (res.ok ? res.json() : null))
       .then((data: StatsResponse | null) => { if (data) setStats(data) })
       // keep showing the last good stats if a poll fails
@@ -140,7 +141,7 @@ export function BeansPage({ data }: Props) {
   }, [fetchStats])
 
   const clearStats = useCallback(() => {
-    fetch('/heimdall/api/beans/stats', { method: 'DELETE' })
+    fetch(apiUrl('api/beans/stats'), { method: 'DELETE' })
       .then(fetchStats)
       .catch(() => {})
   }, [fetchStats])
