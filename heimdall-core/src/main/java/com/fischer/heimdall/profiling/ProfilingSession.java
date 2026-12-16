@@ -70,14 +70,19 @@ public class ProfilingSession {
         touch();
     }
 
-    public synchronized void stop() {
-        if (stream == null) return;
+    public void stop() {
+        RecordingStream closing;
+        synchronized (this) {
+            closing = stream;
+            stream = null;
+        }
+        if (closing == null) return;
+        // outside the lock: the stream's thread may be waiting on it in onSample
         try {
-            stream.close();
+            closing.close();
         } catch (RuntimeException e) {
             LOG.debug("closing the profiling stream failed", e);
         }
-        stream = null;
     }
 
     public synchronized void reset() {

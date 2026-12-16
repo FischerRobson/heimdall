@@ -35,9 +35,9 @@ class HeimdallDisabledTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"/heimdall/api/metrics", "/heimdall/api/health", "/heimdall/api/metrics/heapdump",
-            "/heimdall/", "/heimdall", "/heimdall/ws/metrics"})
+            "/heimdall/", "/heimdall", "/heimdall/ws/metrics", "/heimdall;x/api/metrics", "/heimdall/api;x/metrics"})
     void everyHeimdallRouteIsGone(String path) {
-        given().redirects().follow(false).get(path).then().statusCode(404);
+        given().urlEncodingEnabled(false).redirects().follow(false).get(path).then().statusCode(404);
     }
 
     @Test

@@ -48,6 +48,26 @@ class HeimdallGuardTest {
     }
 
     @Test
+    void matrixParametersDontSkipTheCheck() {
+        given().urlEncodingEnabled(false).header("Sec-Fetch-Site", "cross-site")
+                .get("/heimdall;x/api/metrics").then().statusCode(403);
+    }
+
+    @Test
+    void anotherOriginIsRefusedWhenFetchMetadataIsMissing() {
+        // browsers too old for Sec-Fetch-Site still send Origin on WebSocket and POST
+        given().header("Origin", "http://evil.example").post("/heimdall/api/threads/dump")
+                .then().statusCode(403);
+        given().header("Origin", "null").get("/heimdall/api/metrics").then().statusCode(403);
+    }
+
+    @Test
+    void ownOriginIsAllowed() {
+        given().header("Origin", "http://localhost:" + io.restassured.RestAssured.port)
+                .get("/heimdall/api/metrics").then().statusCode(200);
+    }
+
+    @Test
     void hostAppRoutesAreNotAffected() {
         given().header("Sec-Fetch-Site", "cross-site").get("/sample/hello?name=x")
                 .then().statusCode(200).body(equalTo("hello x"));

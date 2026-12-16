@@ -23,6 +23,12 @@ import java.time.Instant;
 public class JfrRecorder {
 
     static final Duration MAX_DURATION = Duration.ofMinutes(10);
+
+    // events whose fields carry the environment, system properties and JVM arguments —
+    // where secrets usually live (-Dheimdall.auth.token=..., DB_PASSWORD=...). A .jfr
+    // file leaves the server, so they are left out of it.
+    static final String[] SECRET_EVENTS = {
+            "jdk.InitialEnvironmentVariable", "jdk.InitialSystemProperty", "jdk.JVMInformation"};
     private static final long MAX_SIZE = 200L * 1024 * 1024;
 
     private Recording recording;
@@ -46,6 +52,7 @@ public class JfrRecorder {
                 ? MAX_DURATION : requested;
         Recording r = new Recording(Configuration.getConfiguration("profile"));
         r.setName("heimdall");
+        for (String event : SECRET_EVENTS) r.disable(event);
         r.setToDisk(true);
         r.setMaxSize(MAX_SIZE);
         r.setDuration(d);

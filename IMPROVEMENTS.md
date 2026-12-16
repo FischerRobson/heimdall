@@ -135,6 +135,23 @@ Primeira fase do plano de execução dos itens P8–P13 e "Qualidade e projeto".
 - Página de traces: filtro "> X ms" e chips 2xx/3xx/4xx/5xx, combináveis com a busca, os filtros antigos e o filtro por endpoint; o export respeita todos.
 - Testes: `PathPatternsTest` e `ExcludePathsTest` (perfil com exclusões: sem trace, mas contado).
 
+### Revisão de segurança de 16/12/2026 (depois das Fases 0–9)
+
+- **Crítico — guard contornável** (`HeimdallGuard`): a rota do guard era `^/heimdall(/.*)?$` e a checagem de auth olhava `normalizedPath()` cru. Comprovado com testes:
+  - `/heimdall;x/api/metrics` nem passava pelo guard (o JAX-RS ignora parâmetros de matriz e atendia): sem token, sem checagem cross-site e **mesmo com `heimdall.enabled=false`**;
+  - `/heimdall/api;x=1/metrics` passava pelo guard mas não "parecia" API: 200 sem token;
+  - com `quarkus.http.root-path=/app`, `/app/heimdall/api/metrics` respondia 200 sem token (o caminho vinha com o prefixo).
+  Correção: o guard roda em toda requisição e decide pelo caminho canônico (sem o mount point, sem `;...`, barras repetidas colapsadas). Testes: `RootPathAuthTest`, `GuardPathsTest` e variantes em `HeimdallAuthTest`, `HeimdallDisabledTest`, `HeimdallGuardTest`. Conferido também no jar do demo em modo prod.
+- **Força bruta pelo header**: só o `/auth/login` tinha limite; `Authorization: Bearer` aceitava tentativas sem fim. Agora o `LoginThrottle` é compartilhado (20 erros/min, depois 429; quem já tem o cookie continua entrando).
+- **`.jfr` com segredos**: a configuração `profile` grava variáveis de ambiente, system properties e os argumentos da JVM (onde costuma estar `-Dheimdall.auth.token=...`). Esses três eventos ficam de fora (`JfrSecretsTest`).
+- **Config**: mascarava só pelos fragmentos do trace; agora também `*key`, `*pass`, `*dsn`, `*salt`, `*pwd*`, `*passphrase*`, `*private*`, senha de URL com `/` e `password="com espaço"`.
+- `Origin` checado quando o navegador não manda `Sec-Fetch-Site` (navegadores antigos, WebSocket).
+- `ProfilingSession.stop()` fechava o stream segurando o lock que o callback do JFR usa (risco de deadlock); agora fecha fora.
+- `DELETE /logs/loggers/{nome}` de um logger inexistente criava o logger; agora 404.
+- CI com `permissions: contents: read`.
+- **Limitações conhecidas, não alteradas:** o cookie de sessão é derivado do token (HMAC), então vale até o token mudar (logout só apaga no navegador); o limite de logins é global, então alguém errando de propósito bloqueia novos logins por um minuto; logs capturados e traces não passam pelo `Redactor` na mensagem/caminho (a flag `logs` fica desligada em prod por isso).
+- 234 testes no core.
+
 ### Levantamento de 16/12/2026 — Fase 9 (métricas da aplicação, P13)
 
 - `appmetrics/AppMetricsResource`: `GET /heimdall/api/app-metrics` lista todos os meters do `MeterRegistry` (nome, tipo, unidade, descrição, tags); `GET /app-metrics/value?name=&tag=chave:valor` lê um (ou todos com aquele nome, se as tags não fixarem um). Tempos sempre em ms, independente da unidade base do registry; valores acumulados (o cliente deriva taxas). Sem registry na app: `available: false`, sem erro.

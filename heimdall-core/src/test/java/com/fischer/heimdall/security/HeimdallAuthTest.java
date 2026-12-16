@@ -30,9 +30,12 @@ class HeimdallAuthTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"/heimdall/api/metrics", "/heimdall/api/traces", "/heimdall/api/features",
-            "/heimdall/api/metrics/heapdump", "/heimdall/ws/metrics"})
+            "/heimdall/api/metrics/heapdump", "/heimdall/ws/metrics",
+            // matrix parameters and doubled slashes: JAX-RS ignores them, the guard must too
+            "/heimdall/api;x=1/metrics", "/heimdall;x/api/metrics", "/heimdall//api/metrics",
+            "/heimdall/api/metrics;x", "/heimdall/ws;x/metrics", "/heimdall/api/auth;x/../metrics"})
     void dataNeedsTheToken(String path) {
-        given().get(path).then().statusCode(401);
+        given().urlEncodingEnabled(false).get(path).then().statusCode(401);
     }
 
     @Test

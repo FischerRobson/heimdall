@@ -14,8 +14,6 @@ import jakarta.ws.rs.core.UriInfo;
 import lombok.RequiredArgsConstructor;
 
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Login for the dashboard: trades the access token for the session cookie. Public by
@@ -26,14 +24,8 @@ import java.util.concurrent.atomic.AtomicLong;
 @RequiredArgsConstructor
 public class AuthResource {
 
-    // failed logins allowed per minute, across all clients: enough for typos, far too
-    // few to guess a token
-    static final int MAX_FAILURES_PER_MINUTE = 20;
-
     private final SessionTokens sessionTokens;
-
-    private final AtomicLong windowStart = new AtomicLong();
-    private final AtomicInteger failures = new AtomicInteger();
+    private final LoginThrottle throttle;
 
     public record LoginRequest(String token) {}
 
@@ -54,11 +46,11 @@ public class AuthResource {
         if (!sessionTokens.required()) {
             return Response.noContent().build();
         }
-        if (tooManyFailures()) {
+        if (throttle.blocked()) {
             return Response.status(429).entity(Map.of("message", "too many failed logins, wait a minute")).build();
         }
         if (request == null || !sessionTokens.matchesToken(request.token())) {
-            failures.incrementAndGet();
+            throttle.failed();
             return Response.status(401).entity(Map.of("message", "wrong token")).build();
         }
         return Response.noContent().cookie(cookie(sessionTokens.sessionValue(), uri, -1)).build();
@@ -68,15 +60,6 @@ public class AuthResource {
     @Path("/logout")
     public Response logout(@Context UriInfo uri) {
         return Response.noContent().cookie(cookie("", uri, 0)).build();
-    }
-
-    private boolean tooManyFailures() {
-        long now = System.currentTimeMillis();
-        long start = windowStart.get();
-        if (now - start > 60_000 && windowStart.compareAndSet(start, now)) {
-            failures.set(0);
-        }
-        return failures.get() >= MAX_FAILURES_PER_MINUTE;
     }
 
     private static NewCookie cookie(String value, UriInfo uri, int maxAge) {

@@ -91,7 +91,12 @@ public class LoggersResource {
     public Response reset(@PathParam("name") String name) {
         if (!settings.isOn(Feature.LOG_LEVELS)) return off(Feature.LOG_LEVELS);
         Optional<String> original = originals.remove(name);
-        if (original == null) return Response.ok(view(name)).build();
+        if (original == null) {
+            // not changed here: don't create a logger just to answer
+            boolean exists = ROOT.equals(name) || LogContext.getLogContext().getLoggerIfExists(name) != null;
+            return exists ? Response.ok(view(name)).build()
+                    : Response.status(404).entity(Map.of("message", "no logger " + name)).build();
+        }
         Logger logger = logger(name);
         logger.setLevel(original.map(l -> LogContext.getLogContext().getLevelForName(l)).orElse(null));
         return Response.ok(view(name)).build();

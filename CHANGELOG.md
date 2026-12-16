@@ -34,6 +34,12 @@ use Heimdall, not for its developers.
 - Heap dumps are written to an owner-only temporary directory and deleted once downloaded.
 
 ### Fixed
+- **Security:** requests could skip Heimdall's guard — and with it the token, the cross-site check and `heimdall.enabled=false` — by adding matrix parameters to the path (`/heimdall;x/api/metrics`, `/heimdall/api;x/metrics`, which JAX-RS ignores), or, in applications with `quarkus.http.root-path`, by simply using the prefixed path. The guard now sees every request and decides on the path as the REST layer matches it.
+- **Security:** wrong tokens sent as `Authorization: Bearer` are now limited like wrong logins (20 per minute, then 429); before, the header allowed unlimited guessing.
+- **Security:** JFR recordings leave out environment variables, system properties and JVM arguments, where secrets usually are.
+- **Security:** the configuration viewer also masks names such as `*-key`, `*pass`, `*dsn`, `*pwd*`, `*private*`, and passwords inside URLs and `password="..."` settings.
+- Requests from another origin are refused by the `Origin` header too when the browser sends no `Sec-Fetch-Site` (older browsers, WebSocket).
+- Stopping CPU sampling no longer closes the JFR stream while holding the lock its event thread needs.
 - Thread states are read in one call for all threads instead of one call per thread.
 - Secrets are masked before they reach a trace: JSON, form-encoded and XML bodies, cookies, sensitive headers and query parameters, method arguments and `Heimdall.tag()` values.
 - Reactive methods (`Uni`, `Multi`, `CompletionStage`) are timed until they finish, and their asynchronous failures count as errors.

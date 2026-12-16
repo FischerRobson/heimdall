@@ -38,8 +38,13 @@ import java.util.regex.Pattern;
 @RequiredArgsConstructor
 public class ConfigResource {
 
-    private static final Pattern URL_USERINFO = Pattern.compile("(//[^/:@\\s]+:)[^@/\\s]+(@)");
-    private static final Pattern PASSWORD_PARAM = Pattern.compile("(?i)((?:password|pwd|secret|token)=)[^&;\\s]+");
+    private static final Pattern URL_USERINFO = Pattern.compile("(//[^/:@\\s]+:)[^@\\s]+(@)");
+    private static final Pattern PASSWORD_PARAM = Pattern.compile(
+            "(?i)((?:password|passwd|pwd|secret|token|apikey|api_key|key)\\s*=\\s*)(\"[^\"]*\"|'[^']*'|[^&;,\\s]+)");
+    // names the trace redaction lets through but that are secrets in configuration:
+    // "app.encryption-key", "SIGNING_KEY", "...keystore-pass", "SENTRY_DSN"
+    private static final Pattern SECRET_CONFIG_NAME = Pattern.compile(
+            "(?i).*(?:key|pass|dsn|salt)|.*(?:pwd|passphrase|private).*");
     private static final int MAX_VALUE = 2000;
 
     private final HeimdallSettings settings;
@@ -56,12 +61,16 @@ public class ConfigResource {
         for (String name : new TreeSet<>(names(config))) {
             ConfigValue value = config.getConfigValue(name);
             if (value == null || value.getRawValue() == null) continue;
-            boolean secret = Redactor.isSensitiveName(name);
+            boolean secret = isSecretName(name);
             String shown = secret ? Redactor.MASK : maskInline(value.getRawValue());
             properties.add(new Property(name, shown, value.getSourceName(), value.getSourceOrdinal(),
                     secret || !shown.equals(value.getRawValue())));
         }
         return Response.ok(Map.of("properties", properties, "extensions", extensions())).build();
+    }
+
+    static boolean isSecretName(String name) {
+        return Redactor.isSensitiveName(name) || SECRET_CONFIG_NAME.matcher(name).matches();
     }
 
     static String maskInline(String value) {

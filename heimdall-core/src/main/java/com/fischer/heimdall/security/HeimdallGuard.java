@@ -8,6 +8,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import lombok.RequiredArgsConstructor;
 
+import java.net.URI;
 import java.util.Set;
 
 /**
@@ -28,8 +29,14 @@ import java.util.Set;
  * </ul>
  *
  * The browser check uses Fetch Metadata ({@code Sec-Fetch-Site}), which every current
- * browser sends. Tools such as curl don't send it and are let through: they act for the
- * person running them, not for a web page.
+ * browser sends, and the {@code Origin} header as a second line for browsers that don't.
+ * Tools such as curl send neither and are let through: they act for the person running
+ * them, not for a web page.
+ *
+ * The guard sees every request and decides on the path as the REST layer will match
+ * it: without the application's root path ({@code quarkus.http.root-path}), without
+ * matrix parameters ({@code /heimdall;x/api}, which JAX-RS ignores) and with repeated
+ * slashes collapsed. Matching the raw path instead let such requests skip it.
  */
 @ApplicationScoped
 @RequiredArgsConstructor
@@ -42,13 +49,41 @@ public class HeimdallGuard {
 
     private final HeimdallSettings settings;
     private final SessionTokens sessionTokens;
+    private final LoginThrottle throttle;
 
     void register(@Observes Router router) {
-        // runs before the dashboard's static files, the REST resources and the WebSocket
-        router.routeWithRegex("^/heimdall(/.*)?$").order(Integer.MIN_VALUE).handler(this::guard);
+        // every request: runs before the dashboard's static files, the REST resources and
+        // the WebSocket, and decides itself whether the path is Heimdall's
+        router.route().order(Integer.MIN_VALUE).handler(this::guard);
+    }
+
+    /**
+     * The path as routes match it: relative to the router's mount point (the root path),
+     * matrix parameters dropped, repeated slashes collapsed.
+     */
+    static String canonicalPath(String path, String mountPoint) {
+        String p = path == null || path.isEmpty() ? "/" : path;
+        if (mountPoint != null) {
+            String mount = mountPoint.endsWith("/") ? mountPoint.substring(0, mountPoint.length() - 1) : mountPoint;
+            if (!mount.isEmpty() && (p.equals(mount) || p.startsWith(mount + "/"))) {
+                p = p.substring(mount.length());
+            }
+        }
+        p = p.replaceAll(";[^/]*", "").replaceAll("/{2,}", "/");
+        return p.startsWith("/") ? p : "/" + p;
+    }
+
+    static boolean isHeimdall(String canonicalPath) {
+        return canonicalPath.equals("/heimdall") || canonicalPath.startsWith("/heimdall/");
     }
 
     void guard(RoutingContext rc) {
+        String path = canonicalPath(rc.normalizedPath(), rc.mountPoint());
+        if (!isHeimdall(path)) {
+            rc.next();
+            return;
+        }
+
         if (!settings.isEnabled()) {
             rc.response().setStatusCode(404).end();
             return;
@@ -59,10 +94,21 @@ public class HeimdallGuard {
             refuse(rc, 403, "Heimdall only answers its own dashboard, not other sites");
             return;
         }
-
-        if (sessionTokens.required() && needsAuth(rc.normalizedPath()) && !authenticated(rc)) {
-            refuse(rc, 401, "Heimdall needs its access token (heimdall.auth.token)");
+        if (site == null && crossOrigin(rc.request().getHeader("Origin"), rc.request().getHeader("Host"))) {
+            refuse(rc, 403, "Heimdall only answers its own dashboard, not other sites");
             return;
+        }
+
+        if (sessionTokens.required() && needsAuth(path)) {
+            Auth auth = authenticate(rc);
+            if (auth == Auth.THROTTLED) {
+                refuse(rc, 429, "Too many wrong tokens, wait a minute");
+                return;
+            }
+            if (auth != Auth.OK) {
+                refuse(rc, 401, "Heimdall needs its access token (heimdall.auth.token)");
+                return;
+            }
         }
 
         rc.next();
@@ -73,14 +119,37 @@ public class HeimdallGuard {
         return data && !path.startsWith(AUTH_PATHS);
     }
 
-    private boolean authenticated(RoutingContext rc) {
+    private enum Auth { OK, MISSING, THROTTLED }
+
+    private Auth authenticate(RoutingContext rc) {
+        Cookie cookie = rc.request().getCookie(SessionTokens.COOKIE);
+        if (cookie != null && sessionTokens.matchesSession(cookie.getValue())) {
+            return Auth.OK;
+        }
         String authorization = rc.request().getHeader("Authorization");
-        if (authorization != null && authorization.regionMatches(true, 0, "Bearer ", 0, 7)
-                && sessionTokens.matchesToken(authorization.substring(7).trim())) {
+        if (authorization != null && authorization.regionMatches(true, 0, "Bearer ", 0, 7)) {
+            // a wrong bearer token counts like a wrong login: no guessing through the header
+            if (throttle.blocked()) return Auth.THROTTLED;
+            if (sessionTokens.matchesToken(authorization.substring(7).trim())) return Auth.OK;
+            throttle.failed();
+        }
+        return Auth.MISSING;
+    }
+
+    /** An Origin header naming another host than the one asked (null Origin: not a browser call). */
+    static boolean crossOrigin(String origin, String host) {
+        if (origin == null || host == null) return false;
+        if ("null".equals(origin)) return true;   // sandboxed iframes, file:// pages
+        try {
+            URI uri = URI.create(origin);
+            String originHost = uri.getHost() + (uri.getPort() >= 0 ? ":" + uri.getPort() : "");
+            String defaultPort = "https".equalsIgnoreCase(uri.getScheme()) ? ":443" : ":80";
+            String h = host.toLowerCase();
+            String o = originHost.toLowerCase();
+            return !(o.equals(h) || (o + defaultPort).equals(h) || o.equals(h + defaultPort));
+        } catch (IllegalArgumentException e) {
             return true;
         }
-        Cookie cookie = rc.request().getCookie(SessionTokens.COOKIE);
-        return cookie != null && sessionTokens.matchesSession(cookie.getValue());
     }
 
     private static void refuse(RoutingContext rc, int status, String message) {
