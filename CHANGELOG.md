@@ -6,7 +6,12 @@ use Heimdall, not for its developers.
 
 ## [Unreleased]
 
+### Breaking
+- **New Maven coordinates:** the libraries are now `io.github.fischerrobson:heimdall-core` (and `heimdall-docker`, `heimdall-cache`), published to **Maven Central** — no token or extra repository needed. Releases no longer go to GitHub Packages. Java packages are unchanged (`com.fischer.heimdall.*`).
+
 ### Added
+- Apache License 2.0.
+- Release pipeline to Maven Central: javadoc and sources jars, GPG signatures, checks before publishing (version format, tag on master, CHANGELOG section), and a manual dry run (see RELEASING.md).
 - Per-method call stats for `@HeimdallMonitor` beans: calls, errors, avg/min/max time, last call and last error, with health colors on the beans page (`GET/DELETE /heimdall/api/beans/stats`, `heimdall.monitor.slow-threshold`).
 - `heimdall.enabled=false` turns Heimdall off entirely: 404 under `/heimdall`, nothing traced, counted or collected.
 - Optional access token (`heimdall.auth.token`): the API and the live stream need it, the dashboard shows a login and keeps an HttpOnly, SameSite=Strict session cookie, scripts send `Authorization: Bearer`. Failed logins are rate-limited.

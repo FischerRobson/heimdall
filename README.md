@@ -1,5 +1,7 @@
 # Heimdall
 
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.fischerrobson/heimdall-core)](https://central.sonatype.com/artifact/io.github.fischerrobson/heimdall-core)
+
 > *In Norse mythology, Heimdall is the all-seeing guardian of the Bifrost — watching over the nine realms with perfect sight, never sleeping, missing nothing.*
 
 Heimdall is a real-time JVM monitoring dashboard for Quarkus applications. Add it to your project and instantly get a live view of your application's memory, CPU, garbage collection, threads, bean dependency graph, connection pools, and Docker containers — all in a single, beautiful dashboard.
@@ -203,36 +205,36 @@ Node is **not** required — the Maven build downloads its own copy to build the
 
 > Step-by-step guide with a test checklist (in Portuguese): [TESTING.md](TESTING.md)
 
-Releases are published to GitHub Packages (see [TESTING.md](TESTING.md) for the one-time `settings.xml` token setup) and attached to [GitHub Releases](https://github.com/FischerRobson/heimdall/releases). To use the latest code instead, install it into your local Maven repository:
+Heimdall is on Maven Central — add it to your application's `pom.xml` (the latest version is on the badge above; releases and their notes are on [GitHub Releases](https://github.com/FischerRobson/heimdall/releases)):
+
+```xml
+<dependency>
+    <groupId>io.github.fischerrobson</groupId>
+    <artifactId>heimdall-core</artifactId>
+    <version>X.Y.Z</version>
+</dependency>
+
+<!-- optional: Docker container monitoring -->
+<dependency>
+    <groupId>io.github.fischerrobson</groupId>
+    <artifactId>heimdall-docker</artifactId>
+    <version>X.Y.Z</version>
+</dependency>
+
+<!-- optional: the application's caches (quarkus-cache) on the runtime page -->
+<dependency>
+    <groupId>io.github.fischerrobson</groupId>
+    <artifactId>heimdall-cache</artifactId>
+    <version>X.Y.Z</version>
+</dependency>
+```
+
+To use the latest unreleased code instead, install it into your local Maven repository and use version `1.0.0-SNAPSHOT`:
 
 ```bash
 git clone git@github.com:FischerRobson/heimdall.git
 cd heimdall
 ./mvnw clean install -DskipTests
-```
-
-Then add it to your application's `pom.xml`:
-
-```xml
-<dependency>
-    <groupId>com.fischer</groupId>
-    <artifactId>heimdall-core</artifactId>
-    <version>1.0.0-SNAPSHOT</version>
-</dependency>
-
-<!-- optional: Docker container monitoring -->
-<dependency>
-    <groupId>com.fischer</groupId>
-    <artifactId>heimdall-docker</artifactId>
-    <version>1.0.0-SNAPSHOT</version>
-</dependency>
-
-<!-- optional: the application's caches (quarkus-cache) on the runtime page -->
-<dependency>
-    <groupId>com.fischer</groupId>
-    <artifactId>heimdall-cache</artifactId>
-    <version>1.0.0-SNAPSHOT</version>
-</dependency>
 ```
 
 Start your application (`./mvnw quarkus:dev`) and open **`http://localhost:8080/heimdall/`** (with the trailing slash).

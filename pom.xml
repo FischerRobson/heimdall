@@ -1,12 +1,46 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- the modules keep these links as they are, instead of appending their artifactId -->
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd"
+         child.project.url.inherit.append.path="false">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>com.fischer</groupId>
+    <groupId>io.github.fischerrobson</groupId>
     <artifactId>heimdall</artifactId>
     <version>1.0.0-SNAPSHOT</version>
     <packaging>pom</packaging>
+
+    <name>Heimdall</name>
+    <description>JVM and application monitoring for Quarkus: an embedded dashboard with live metrics, request traces, endpoint and bean stats, threads, profiling and runtime controls.</description>
+    <url>https://github.com/FischerRobson/heimdall</url>
+
+    <licenses>
+        <license>
+            <name>Apache-2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
+    <developers>
+        <developer>
+            <id>FischerRobson</id>
+            <name>Robson Fischer</name>
+            <url>https://github.com/FischerRobson</url>
+        </developer>
+    </developers>
+
+    <scm child.scm.connection.inherit.append.path="false" child.scm.developerConnection.inherit.append.path="false" child.scm.url.inherit.append.path="false">
+        <connection>scm:git:https://github.com/FischerRobson/heimdall.git</connection>
+        <developerConnection>scm:git:git@github.com:FischerRobson/heimdall.git</developerConnection>
+        <url>https://github.com/FischerRobson/heimdall</url>
+        <tag>HEAD</tag>
+    </scm>
+
+    <issueManagement>
+        <system>GitHub</system>
+        <url>https://github.com/FischerRobson/heimdall/issues</url>
+    </issueManagement>
 
     <modules>
         <module>heimdall-core</module>
@@ -28,6 +62,7 @@
              compatibility matrix overrides this when it builds against an older platform -->
         <quarkus-junit.artifact>quarkus-junit</quarkus-junit.artifact>
         <skipITs>true</skipITs>
+        <heimdall.release.dry-run>false</heimdall.release.dry-run>
         <surefire-plugin.version>3.5.4</surefire-plugin.version>
     </properties>
 
@@ -42,31 +77,25 @@
             </dependency>
             <!-- heimdall modules available to each other -->
             <dependency>
-                <groupId>com.fischer</groupId>
+                <groupId>io.github.fischerrobson</groupId>
                 <artifactId>heimdall-core</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
-                <groupId>com.fischer</groupId>
+                <groupId>io.github.fischerrobson</groupId>
                 <artifactId>heimdall-docker</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
-                <groupId>com.fischer</groupId>
+                <groupId>io.github.fischerrobson</groupId>
                 <artifactId>heimdall-cache</artifactId>
                 <version>${project.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
 
-    <!-- releases are published by .github/workflows/release.yml when a vX.Y.Z tag is pushed -->
-    <distributionManagement>
-        <repository>
-            <id>github</id>
-            <name>GitHub Packages</name>
-            <url>https://maven.pkg.github.com/FischerRobson/heimdall</url>
-        </repository>
-    </distributionManagement>
+    <!-- releases go to Maven Central through the "release" profile below, run by
+         .github/workflows/release.yml when a vX.Y.Z tag is pushed (see RELEASING.md) -->
 
     <build>
         <plugins>
@@ -128,6 +157,71 @@
     </build>
 
     <profiles>
+        <!--
+            Everything Maven Central needs on top of the normal build: javadoc jars, GPG
+            signatures and the upload to the Central Portal. Only heimdall (this parent),
+            heimdall-core, heimdall-docker and heimdall-cache are published: the release
+            workflow builds just those (-pl ... -am), and the demo skips deploy anyway.
+        -->
+        <profile>
+            <id>release</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <artifactId>maven-javadoc-plugin</artifactId>
+                        <version>3.11.2</version>
+                        <configuration>
+                            <!-- Lombok-generated members and terse comments: no doclint failures -->
+                            <doclint>none</doclint>
+                            <quiet>true</quiet>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>attach-javadocs</id>
+                                <goals>
+                                    <goal>jar</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <artifactId>maven-gpg-plugin</artifactId>
+                        <version>3.2.8</version>
+                        <executions>
+                            <execution>
+                                <id>sign-artifacts</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>sign</goal>
+                                </goals>
+                                <configuration>
+                                    <!-- the passphrase comes from MAVEN_GPG_PASSPHRASE, no prompt -->
+                                    <gpgArguments>
+                                        <arg>--pinentry-mode</arg>
+                                        <arg>loopback</arg>
+                                    </gpgArguments>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.sonatype.central</groupId>
+                        <artifactId>central-publishing-maven-plugin</artifactId>
+                        <version>0.9.0</version>
+                        <extensions>true</extensions>
+                        <configuration>
+                            <!-- server id of the Central Portal token in settings.xml -->
+                            <publishingServerId>central</publishingServerId>
+                            <autoPublish>true</autoPublish>
+                            <waitUntil>published</waitUntil>
+                            <deploymentName>Heimdall ${project.version}</deploymentName>
+                            <!-- -Dheimdall.release.dry-run=true: builds, signs and bundles, uploads nothing -->
+                            <skipPublishing>${heimdall.release.dry-run}</skipPublishing>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
         <profile>
             <id>native</id>
             <activation>

@@ -4,13 +4,14 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>com.fischer</groupId>
+        <groupId>io.github.fischerrobson</groupId>
         <artifactId>heimdall</artifactId>
         <version>1.0.0-SNAPSHOT</version>
     </parent>
 
     <artifactId>heimdall-docker</artifactId>
     <name>Heimdall Docker</name>
+    <description>Optional Heimdall module: Docker container monitoring.</description>
 
     <dependencies>
         <dependency>

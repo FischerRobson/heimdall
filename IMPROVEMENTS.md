@@ -135,6 +135,15 @@ Primeira fase do plano de execução dos itens P8–P13 e "Qualidade e projeto".
 - Página de traces: filtro "> X ms" e chips 2xx/3xx/4xx/5xx, combináveis com a busca, os filtros antigos e o filtro por endpoint; o export respeita todos.
 - Testes: `PathPatternsTest` e `ExcludePathsTest` (perfil com exclusões: sem trace, mas contado).
 
+### Publicação no Maven Central (16/12/2026)
+
+- Coordenadas novas `io.github.fischerrobson:heimdall-*` (o Central exige um namespace verificado; `com.fischer` pediria o domínio `fischer.com`). Os pacotes Java continuam `com.fischer.heimdall.*`. Saiu o GitHub Packages, que exigia token até para baixar.
+- `LICENSE` (Apache-2.0) e metadados exigidos pelo Central no pom pai (descrição, url, licença, developers, scm, issues), sem o Maven acrescentar o artifactId aos links dos módulos.
+- Profile `release`: jar de javadoc (`doclint` desligado por causa do Lombok), assinatura GPG sem prompt (`MAVEN_GPG_PASSPHRASE`) e `central-publishing-maven-plugin` com `autoPublish` e espera até publicar. `-Dheimdall.release.dry-run=true` faz tudo menos o upload.
+- `release.yml`: tag `vX.Y.Z` → confere formato, se a tag está na `master` e se o CHANGELOG tem a seção (uma versão no Central é permanente) → build, testes, assinatura, publicação → GitHub Release. Rodado à mão vira ensaio (nada é enviado), com os jars como artefato.
+- Ensaiado localmente: bundle com os 3 módulos + pom pai (jar, sources, javadoc, pom), 13 assinaturas válidas com uma chave descartável, demo fora. Passo a passo e configuração inicial no `RELEASING.md`.
+- **Falta (do lado do dono do repositório):** criar a conta no Central Portal, gerar o token e a chave GPG, cadastrar os 4 secrets e rodar o ensaio.
+
 ### Revisão de segurança de 16/12/2026 (depois das Fases 0–9)
 
 - **Crítico — guard contornável** (`HeimdallGuard`): a rota do guard era `^/heimdall(/.*)?$` e a checagem de auth olhava `normalizedPath()` cru. Comprovado com testes:

@@ -4,7 +4,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>com.fischer</groupId>
+        <groupId>io.github.fischerrobson</groupId>
         <artifactId>heimdall</artifactId>
         <version>1.0.0-SNAPSHOT</version>
     </parent>
@@ -16,10 +16,11 @@
     -->
     <artifactId>heimdall-cache</artifactId>
     <name>Heimdall Cache</name>
+    <description>Optional Heimdall module: the application's caches (quarkus-cache) with size and invalidation.</description>
 
     <dependencies>
         <dependency>
-            <groupId>com.fischer</groupId>
+            <groupId>io.github.fischerrobson</groupId>
             <artifactId>heimdall-core</artifactId>
         </dependency>
         <dependency>

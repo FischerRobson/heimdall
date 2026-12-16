@@ -4,7 +4,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>com.fischer</groupId>
+        <groupId>io.github.fischerrobson</groupId>
         <artifactId>heimdall</artifactId>
         <version>1.0.0-SNAPSHOT</version>
     </parent>
@@ -24,17 +24,17 @@
     <dependencies>
         <!-- Heimdall itself — this is all an application needs to add -->
         <dependency>
-            <groupId>com.fischer</groupId>
+            <groupId>io.github.fischerrobson</groupId>
             <artifactId>heimdall-core</artifactId>
         </dependency>
         <!-- optional: the application's caches on the runtime page -->
         <dependency>
-            <groupId>com.fischer</groupId>
+            <groupId>io.github.fischerrobson</groupId>
             <artifactId>heimdall-cache</artifactId>
         </dependency>
         <!-- optional Docker monitoring -->
         <dependency>
-            <groupId>com.fischer</groupId>
+            <groupId>io.github.fischerrobson</groupId>
             <artifactId>heimdall-docker</artifactId>
         </dependency>
 
