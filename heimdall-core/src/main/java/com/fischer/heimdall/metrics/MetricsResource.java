@@ -110,7 +110,7 @@ public class MetricsResource {
 
     @ServerExceptionMapper
     public Response mapNullPointer(NullPointerException e) {
-        return ExceptionMappers.nullPointer();
+        return ExceptionMappers.nullPointer(e);
     }
 
     @ServerExceptionMapper

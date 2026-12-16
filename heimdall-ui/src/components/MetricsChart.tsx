@@ -3,6 +3,11 @@ import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'rec
 import { Metrics } from '../types/metrics'
 import { downloadCsv, downloadJson, timestampedName } from '../utils/download'
 
+export interface SnapshotEntry {
+  timestamp: string
+  metrics: Metrics
+}
+
 const CSV_HEADERS = [
   'timestamp', 'heap_used_mb', 'heap_committed_mb', 'heap_max_mb', 'heap_percent',
   'process_cpu_percent', 'system_cpu_percent',
@@ -30,10 +35,6 @@ interface Props {
   history: SnapshotEntry[]
 }
 
-export interface SnapshotEntry {
-  timestamp: string
-  metrics: Metrics
-}
 
 type MetricKey = 'memory' | 'cpu' | 'threads' | 'gc'
 

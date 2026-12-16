@@ -179,35 +179,58 @@ function ClusterSection({ cluster, containers }: { cluster: string; containers: 
   )
 }
 
+// why there is nothing to show: the optional heimdall-docker module isn't on the
+// host app's classpath (its routes answer 404), or the Docker daemon can't be reached
+type Unavailable = 'module' | 'daemon' | null
+
 export function DockerPage() {
   const [containers, setContainers] = useState<DockerContainer[]>([])
   const [loading, setLoading] = useState(true)
+  const [unavailable, setUnavailable] = useState<Unavailable>(null)
+  // total memory of the Docker host — what the containers' usage is measured against
+  const [hostMemory, setHostMemory] = useState<number | null>(null)
 
   useEffect(() => {
     // the backend can take a few seconds to collect stats — skip a tick instead of
     // stacking requests while the previous one is still running
     let inFlight = false
     let stopped = false
+    let interval: ReturnType<typeof setInterval> | null = null
+
+    const fetchHost = () =>
+      fetch('/heimdall/api/docker/host').then(res => {
+        if (res.status === 404) return 'module' as const
+        if (!res.ok) return 'daemon' as const
+        return res.json().then((host: { totalMemory?: number }) => {
+          if (!stopped && host.totalMemory) setHostMemory(host.totalMemory)
+          return null
+        })
+      })
 
     const fetchContainers = () => {
       if (inFlight) return
       inFlight = true
-      fetch('/heimdall/api/docker/containers')
-        .then(res => res.json())
-        .then(data => {
+      Promise.all([
+        fetchHost(),
+        fetch('/heimdall/api/docker/containers').then(res => (res.ok ? res.json() : [])),
+      ])
+        .then(([reason, data]) => {
           if (stopped) return
+          setUnavailable(reason)
           setContainers(Array.isArray(data) ? data : [])
           setLoading(false)
+          // the module can't appear at runtime — no point in polling for it
+          if (reason === 'module' && interval) clearInterval(interval)
         })
         .catch(() => { if (!stopped) setLoading(false) })
         .finally(() => { inFlight = false })
     }
 
     fetchContainers()
-    const interval = setInterval(fetchContainers, 5000)
+    interval = setInterval(fetchContainers, 5000)
     return () => {
       stopped = true
-      clearInterval(interval)
+      if (interval) clearInterval(interval)
     }
   }, [])
 
@@ -215,7 +238,9 @@ export function DockerPage() {
 
   const totalCpu = containers.reduce((acc, c) => acc + c.stats.cpuPercent, 0)
   const totalMemory = containers.reduce((acc, c) => acc + c.stats.memoryUsed, 0)
-  const totalMemoryLimit = containers[0]?.stats.memoryLimit ?? 0
+  // a container without a memory limit reports the host's memory as its limit, so the
+  // largest limit is the best fallback when the host info isn't available
+  const totalMemoryLimit = hostMemory ?? Math.max(0, ...containers.map(c => c.stats.memoryLimit))
 
   if (loading) return (
     <div className="flex items-center justify-center h-64">
@@ -228,7 +253,11 @@ export function DockerPage() {
   if (containers.length === 0) return (
     <div className="flex items-center justify-center h-64">
       <p className="font-mono text-xs text-gray-600 tracking-widest uppercase">
-        no running containers detected
+        {unavailable === 'module'
+          ? 'docker module not installed — add heimdall-docker to the app'
+          : unavailable === 'daemon'
+            ? 'docker daemon not reachable — retrying'
+            : 'no running containers detected'}
       </p>
     </div>
   )

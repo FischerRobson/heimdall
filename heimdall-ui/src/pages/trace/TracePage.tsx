@@ -324,10 +324,10 @@ function TraceDetail({ trace, onClose }: { trace: HeimdallTrace; onClose: () => 
 
           <div>
             <SectionTitle title="Auth" />
-            {trace.requestHeaders?.['authorization'] ? (
+            {trace.requestHeaders?.authorization ? (
               <>
                 <KVRow label="type"  value="Bearer JWT" highlight />
-                <KVRow label="token" value={trace.requestHeaders['authorization'].substring(0, 20) + '...'} muted />
+                <KVRow label="token" value={trace.requestHeaders.authorization.substring(0, 20) + '...'} muted />
               </>
             ) : trace.requestHeaders?.['x-api-key'] ? (
               <>
@@ -366,14 +366,14 @@ export function TracePage() {
   const [search, setSearch]           = useState('')
 
   useEffect(() => {
-    const fetch_traces = () => {
+    const fetchTraces = () => {
       fetch('/heimdall/api/traces')
         .then(res => res.json())
         .then(data => setTraces(Array.isArray(data) ? data : []))
         .catch(() => {})
     }
-    fetch_traces()
-    const interval = setInterval(fetch_traces, 3000)
+    fetchTraces()
+    const interval = setInterval(fetchTraces, 3000)
     return () => clearInterval(interval)
   }, [])
 

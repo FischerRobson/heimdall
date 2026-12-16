@@ -1,6 +1,7 @@
 package com.fischer.heimdall.connections.detect;
 
 import com.fischer.heimdall.connections.ConnectionInfo;
+import com.fischer.heimdall.connections.ConnectionStatus;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.spi.BeanManager;
 import jakarta.inject.Inject;
@@ -63,7 +64,7 @@ public class RabbitMQConnection {
             if (!fromApi.isEmpty()) {
                 connectionInfoList.addAll(fromApi);
             } else {
-                connectionInfoList.add(buildFromConfig("UP"));
+                connectionInfoList.add(buildFromConfig(ConnectionStatus.UP));
             }
             return;
         }
@@ -74,7 +75,7 @@ public class RabbitMQConnection {
             if (!fromApi.isEmpty()) {
                 connectionInfoList.addAll(fromApi);
             } else {
-                connectionInfoList.add(buildFromConfig("UNKNOWN"));
+                connectionInfoList.add(buildFromConfig(ConnectionStatus.UNKNOWN));
             }
         }
 
@@ -118,7 +119,7 @@ public class RabbitMQConnection {
 
                 // use the raw double — the map stores it as Long, so casting the map
                 // value to double threw ClassCastException and silently dropped detection
-                String status = failedToPublish > 0 ? "DEGRADED" : "UP";
+                ConnectionStatus status = failedToPublish > 0 ? ConnectionStatus.DEGRADED : ConnectionStatus.UP;
 
                 result.add(ConnectionInfo.builder()
                         .name("RabbitMQ")
@@ -169,7 +170,7 @@ public class RabbitMQConnection {
                         .name("RabbitMQ")
                         .type("messaging")
                         .technology("RabbitMQ")
-                        .status("UP")
+                        .status(ConnectionStatus.UP)
                         .host(rabbitHost.get())
                         .stats(stats)
                         .checkedAt(Instant.now())
@@ -245,7 +246,7 @@ public class RabbitMQConnection {
         return false;
     }
 
-    private ConnectionInfo buildFromConfig(String status) {
+    private ConnectionInfo buildFromConfig(ConnectionStatus status) {
         Map<String, Object> stats = new LinkedHashMap<>();
         stats.put("host", rabbitHost.orElse("unknown"));
         stats.put("port", rabbitPort);

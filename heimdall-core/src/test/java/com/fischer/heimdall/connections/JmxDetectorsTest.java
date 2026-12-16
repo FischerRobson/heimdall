@@ -65,7 +65,7 @@ class JmxDetectorsTest {
         ConnectionInfo consumer = single(detect(kafka::detect));
         assertEquals("orders-consumer", consumer.getName());
         assertEquals("Kafka Consumer", consumer.getTechnology());
-        assertEquals("UP", consumer.getStatus());
+        assertEquals(ConnectionStatus.UP, consumer.getStatus());
         assertEquals(12.0, consumer.getStats().get("recordsLagMax"));
         assertEquals(3.14, consumer.getStats().get("fetchRate"));
         assertEquals(3, consumer.getStats().get("assignedPartitions"));
@@ -77,7 +77,7 @@ class JmxDetectorsTest {
         mbeans.register("kafka.consumer:type=consumer-fetch-manager-metrics,client-id=slow",
                 Map.of("records-lag-max", 5000.0));
 
-        assertEquals("DEGRADED", single(detect(kafka::detect)).getStatus());
+        assertEquals(ConnectionStatus.DEGRADED, single(detect(kafka::detect)).getStatus());
     }
 
     @Test
@@ -99,7 +99,7 @@ class JmxDetectorsTest {
                 Map.of("records-lag-max", Double.NEGATIVE_INFINITY, "fetch-rate", Double.NaN));
 
         ConnectionInfo consumer = single(detect(kafka::detect));
-        assertEquals("UP", consumer.getStatus());
+        assertEquals(ConnectionStatus.UP, consumer.getStatus());
         assertFalse(consumer.getStats().containsKey("recordsLagMax"));
         assertFalse(consumer.getStats().containsKey("fetchRate"));
     }
@@ -114,9 +114,9 @@ class JmxDetectorsTest {
 
         List<ConnectionInfo> producers = detect(kafka::detect);
         assertEquals(2, producers.size());
-        assertEquals("UP", byName(producers, "ok-producer").getStatus());
+        assertEquals(ConnectionStatus.UP, byName(producers, "ok-producer").getStatus());
         assertEquals(4.57, byName(producers, "ok-producer").getStats().get("latencyAvgMs"));
-        assertEquals("DEGRADED", byName(producers, "bad-producer").getStatus());
+        assertEquals(ConnectionStatus.DEGRADED, byName(producers, "bad-producer").getStatus());
         assertEquals("Kafka Producer", byName(producers, "bad-producer").getTechnology());
     }
 
@@ -135,7 +135,7 @@ class JmxDetectorsTest {
         ConnectionInfo pool = single(detect(hikari::detect));
         assertEquals("orders-db", pool.getName());
         assertEquals("HikariCP", pool.getTechnology());
-        assertEquals("UP", pool.getStatus());
+        assertEquals(ConnectionStatus.UP, pool.getStatus());
         assertEquals(4, pool.getStats().get("activeConnections"));
         assertEquals(20, pool.getStats().get("maxConnections"));
         assertEquals(20.0, pool.getStats().get("usagePercent"));
@@ -148,7 +148,7 @@ class JmxDetectorsTest {
                 "TotalConnections", 10, "ThreadsAwaitingConnection", 3));
 
         ConnectionInfo pool = single(detect(hikari::detect));
-        assertEquals("DEGRADED", pool.getStatus());
+        assertEquals(ConnectionStatus.DEGRADED, pool.getStatus());
         // no config bean -> max unknown, usage not computed
         assertEquals(0, pool.getStats().get("maxConnections"));
         assertEquals(0.0, pool.getStats().get("usagePercent"));
@@ -199,7 +199,7 @@ class JmxDetectorsTest {
 
         ConnectionInfo info = single(detect(rabbit::detect));
         assertEquals("RabbitMQ", info.getTechnology());
-        assertEquals("UP", info.getStatus());
+        assertEquals(ConnectionStatus.UP, info.getStatus());
         assertEquals(100L, info.getStats().get("publishedMessages"));
         assertEquals(3, info.getStats().get("channels"));
         assertEquals("unknown", info.getHost());
@@ -209,7 +209,7 @@ class JmxDetectorsTest {
     void rabbitWithFailedPublishesIsDegraded() {
         mbeans.register("com.rabbitmq:type=Metrics", Map.of("FailedToPublishMessages", 2L));
 
-        assertEquals("DEGRADED", single(detect(rabbit::detect)).getStatus());
+        assertEquals(ConnectionStatus.DEGRADED, single(detect(rabbit::detect)).getStatus());
     }
 
     // ---------------------------------------------------------------------------

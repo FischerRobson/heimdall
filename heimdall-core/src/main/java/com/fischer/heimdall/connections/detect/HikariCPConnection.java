@@ -1,6 +1,7 @@
 package com.fischer.heimdall.connections.detect;
 
 import com.fischer.heimdall.connections.ConnectionInfo;
+import com.fischer.heimdall.connections.ConnectionStatus;
 import jakarta.enterprise.context.ApplicationScoped;
 import com.fischer.heimdall.tracing.HeimdallMonitor;
 
@@ -59,7 +60,7 @@ public class HikariCPConnection {
                     .name(name)
                     .type("database")
                     .technology("HikariCP")
-                    .status(pending > 0 ? "DEGRADED" : "UP")
+                    .status(pending > 0 ? ConnectionStatus.DEGRADED : ConnectionStatus.UP)
                     .stats(stats)
                     .checkedAt(Instant.now())
                     .build());

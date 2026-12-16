@@ -1,6 +1,7 @@
 package com.fischer.heimdall.connections.detect;
 
 import com.fischer.heimdall.connections.ConnectionInfo;
+import com.fischer.heimdall.connections.ConnectionStatus;
 import jakarta.enterprise.context.ApplicationScoped;
 import com.fischer.heimdall.tracing.HeimdallMonitor;
 
@@ -78,7 +79,7 @@ public class KafkaConnection {
                 Map<String, Object> stats = entry.getValue();
 
                 double lag = (double) stats.getOrDefault("recordsLagMax", 0.0);
-                String status = lag > 1000 ? "DEGRADED" : "UP";
+                ConnectionStatus status = lag > 1000 ? ConnectionStatus.DEGRADED : ConnectionStatus.UP;
 
                 result.add(ConnectionInfo.builder()
                         .name(entry.getKey())
@@ -95,7 +96,7 @@ public class KafkaConnection {
                     .name("Kafka Consumer")
                     .type("messaging")
                     .technology("Kafka Consumer")
-                    .status("DOWN")
+                    .status(ConnectionStatus.DOWN)
                     .stats(Map.of("error", String.valueOf(e.getMessage())))
                     .checkedAt(Instant.now())
                     .build());
@@ -138,7 +139,7 @@ public class KafkaConnection {
                 Map<String, Object> stats = entry.getValue();
 
                 double errorRate = (double) stats.getOrDefault("recordErrorRate", 0.0);
-                String status = errorRate > 0 ? "DEGRADED" : "UP";
+                ConnectionStatus status = errorRate > 0 ? ConnectionStatus.DEGRADED : ConnectionStatus.UP;
 
                 result.add(ConnectionInfo.builder()
                         .name(entry.getKey())
@@ -155,7 +156,7 @@ public class KafkaConnection {
                     .name("Kafka Producer")
                     .type("messaging")
                     .technology("Kafka Producer")
-                    .status("DOWN")
+                    .status(ConnectionStatus.DOWN)
                     .stats(Map.of("error", String.valueOf(e.getMessage())))
                     .checkedAt(Instant.now())
                     .build());

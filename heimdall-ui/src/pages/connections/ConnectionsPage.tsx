@@ -41,7 +41,7 @@ const STATUS_STYLES: Record<string, { pill: string; dot: string }> = {
 }
 
 function getStatusStyle(status: string) {
-  return STATUS_STYLES[status.toUpperCase()] ?? STATUS_STYLES['UNKNOWN']
+  return STATUS_STYLES[status.toUpperCase()] ?? STATUS_STYLES.UNKNOWN
 }
 
 function getTechInfo(technology: string) {
@@ -100,9 +100,10 @@ function getQuickStats(conn: ConnectionInfo): { label: string; value: string; wa
         { label: 'Max',   value: formatStatValue(s.maxConnections) },
         { label: 'Host',  value: String(s.host ?? conn.host ?? '—') },
       ]
-    default:
+    default: {
       const entries = Object.entries(s).slice(0, 4)
       return entries.map(([k, v]) => ({ label: k, value: formatStatValue(v) }))
+    }
   }
 }
 

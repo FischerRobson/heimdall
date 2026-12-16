@@ -130,4 +130,12 @@ class HeimdallApiTest {
         given().get("/heimdall/api/health")
                 .then().statusCode(200).body("status", equalTo("UP"));
     }
+
+    @Test
+    void healthReportsTheBuiltArtifactVersion() {
+        // filtered from the pom at build time — not a hardcoded string
+        given().get("/heimdall/api/health")
+                .then().statusCode(200)
+                .body("version", equalTo(System.getProperty("heimdall.expected-version")));
+    }
 }

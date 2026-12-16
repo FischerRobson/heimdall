@@ -92,6 +92,7 @@
                     <systemPropertyVariables>
                         <java.util.logging.manager>org.jboss.logmanager.LogManager</java.util.logging.manager>
                         <maven.home>${maven.home}</maven.home>
+                        <heimdall.expected-version>${project.version}</heimdall.expected-version>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>

@@ -1,6 +1,7 @@
 package com.fischer.heimdall.connections.detect;
 
 import com.fischer.heimdall.connections.ConnectionInfo;
+import com.fischer.heimdall.connections.ConnectionStatus;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.spi.BeanManager;
 import jakarta.inject.Inject;
@@ -38,13 +39,13 @@ public class RedisConnection {
         // strategy 2 — CDI bean detection
         boolean hasRedisBeans = detectViaCdi();
         if (hasRedisBeans) {
-            connectionInfoList.add(buildFromConfig("UP"));
+            connectionInfoList.add(buildFromConfig(ConnectionStatus.UP));
             return;
         }
 
         // strategy 3 — config only
         if (redisHosts.isPresent()) {
-            connectionInfoList.add(buildFromConfig("UNKNOWN"));
+            connectionInfoList.add(buildFromConfig(ConnectionStatus.UNKNOWN));
         }
 
         // if none of the above — Redis is not configured, return nothing
@@ -96,7 +97,7 @@ public class RedisConnection {
                                 : "Redis")
                         .type("cache")
                         .technology(bean.getDomain().contains("redisson") ? "Redisson" : "Lettuce")
-                        .status("UP")
+                        .status(ConnectionStatus.UP)
                         .host(redisHosts.orElse("unknown"))
                         .stats(stats)
                         .checkedAt(Instant.now())
@@ -131,7 +132,7 @@ public class RedisConnection {
         return false;
     }
 
-    private ConnectionInfo buildFromConfig(String status) {
+    private ConnectionInfo buildFromConfig(ConnectionStatus status) {
         Map<String, Object> stats = new LinkedHashMap<>();
         stats.put("host", redisHosts.orElse("unknown"));
         stats.put("port", redisPort);

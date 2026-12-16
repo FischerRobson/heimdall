@@ -6,6 +6,7 @@ import {
   useNodesState,
   useEdgesState,
   Position,
+  MarkerType,
   type Node,
   type Edge,
 } from '@xyflow/react'
@@ -24,7 +25,7 @@ interface BeanEdge {
   to: string
 }
 
-interface BeanGraphData {
+export interface BeanGraphData {
   nodes: BeanNode[]
   edges: BeanEdge[]
 }
@@ -313,7 +314,7 @@ export function BeansPage({ data }: Props) {
           animated,
           style: { stroke, strokeWidth: 1.5, opacity },
           markerEnd: {
-            type: 'arrowclosed' as any,
+            type: MarkerType.ArrowClosed,
             color: stroke,
           }
         }
@@ -326,9 +327,9 @@ export function BeansPage({ data }: Props) {
   useEffect(() => {
     setNodes(buildNodes())
     setEdges(buildEdges())
-  }, [buildNodes, buildEdges])
+  }, [buildNodes, buildEdges, setNodes, setEdges])
 
-  const handleNodeClick = useCallback((_: any, node: Node) => {
+  const handleNodeClick = useCallback((_: React.MouseEvent, node: Node) => {
     if (focusedBean === node.id) {
       setFocusedBean(null)
       setDetail(null)

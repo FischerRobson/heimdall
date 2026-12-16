@@ -7,6 +7,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
+import org.jboss.logging.Logger;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
 import java.time.Instant;
@@ -16,6 +17,8 @@ import java.util.Map;
 @ApplicationScoped
 @RequiredArgsConstructor
 public class DockerResource {
+
+    private static final Logger LOG = Logger.getLogger(DockerResource.class);
 
     private final DockerService dockerService;
 
@@ -49,12 +52,14 @@ public class DockerResource {
     // has no dependency on heimdall-core, so it can't reuse its ErrorResponse type.
     @ServerExceptionMapper
     public Response mapException(Exception e) {
+        // the message can carry internals (socket paths, hosts) — log it, don't return it
+        LOG.error("Heimdall Docker endpoint failed", e);
         return Response
                 .status(Response.Status.INTERNAL_SERVER_ERROR)
                 .entity(Map.of(
                         "status", Response.Status.INTERNAL_SERVER_ERROR.getStatusCode(),
-                        "message", String.valueOf(e.getMessage()),
-                        "error", e.getClass().getSimpleName(),
+                        "message", "An unexpected error occurred",
+                        "error", "InternalServerError",
                         "timestamp", Instant.now().toString()
                 ))
                 .build();

@@ -1,5 +1,6 @@
 import { useState, useEffect, lazy, Suspense } from 'react'
-import { Metrics } from './types/metrics'
+import { useLiveMetrics } from './hooks/useLiveMetrics'
+import type { BeanGraphData } from './pages/beans/BeansPage'
 import { JvmInfo } from './components/JvmInfo'
 import { BifrostLoader } from './components/BifrostLoader'
 import { DashboardPage } from './pages/dashboard/DashboardPage'
@@ -20,57 +21,53 @@ function PageLoading() {
   )
 }
 
+function PageMessage({ text }: { text: string }) {
+  return (
+    <div className="flex items-center justify-center h-64">
+      <p className="font-mono text-xs text-gray-600 tracking-widest uppercase">{text}</p>
+    </div>
+  )
+}
+
+type Page = 'dashboard' | 'docker' | 'beans' | 'trace' | 'conns' | 'threads'
+
 export function App() {
-  const [metrics, setMetrics] = useState<Metrics | null>(null)
-  const [beanGraph, setBeanGraph] = useState<{ nodes: any[], edges: any[] } | null>(null)
-  const [page, setPage] = useState<'dashboard' | 'docker' | 'beans' | 'trace' | 'conns' | 'threads'>('dashboard')
+  const { metrics, history, connected, settled } = useLiveMetrics()
+  const [beanGraph, setBeanGraph] = useState<BeanGraphData | null>(null)
+  const [beanGraphError, setBeanGraphError] = useState(false)
+  const [page, setPage] = useState<Page>('dashboard')
   const [hoveredPage, setHoveredPage] = useState<string | null>(null)
-  const [connected, setConnected] = useState(true)
 
+  // the bean graph doesn't change at runtime — load it once, retrying until it works
   useEffect(() => {
+    if (beanGraph) return
     let stopped = false
-    let beansLoaded = false
 
-    // polled so the header's uptime stays current and "live" reflects whether the
-    // backend is actually answering (it also retries if the first load failed)
-    const tick = () => {
-      fetch('/heimdall/api/metrics')
+    const load = () => {
+      fetch('/heimdall/api/beans/graph')
         .then(res => {
           if (!res.ok) throw new Error(`HTTP ${res.status}`)
           return res.json()
         })
         .then(data => {
           if (stopped) return
-          setMetrics(data)
-          setConnected(true)
+          setBeanGraph(data)
+          setBeanGraphError(false)
         })
-        .catch(() => { if (!stopped) setConnected(false) })
-
-      // the bean graph doesn't change at runtime — load it once
-      if (!beansLoaded) {
-        fetch('/heimdall/api/beans/graph')
-          .then(res => {
-            if (!res.ok) throw new Error(`HTTP ${res.status}`)
-            return res.json()
-          })
-          .then(data => {
-            if (stopped) return
-            beansLoaded = true
-            setBeanGraph(data)
-          })
-          .catch(err => console.error(err))
-      }
+        .catch(() => { if (!stopped) setBeanGraphError(true) })
     }
 
-    tick()
-    const interval = setInterval(tick, 3000)
+    load()
+    const interval = setInterval(load, 5000)
     return () => {
       stopped = true
       clearInterval(interval)
     }
-  }, [])
+  }, [beanGraph])
 
-  if (!metrics) return <BifrostLoader />
+  // loader only until the first connection attempt settles — if the backend is down
+  // from the start, show the layout with "offline" instead of loading forever
+  if (!metrics && !settled) return <BifrostLoader />
 
   return (
     <div className="min-h-screen bg-gray-950 p-6">
@@ -80,10 +77,10 @@ export function App() {
           {connected
             ? <span className="text-green-400 text-sm">● live</span>
             : <span className="text-red-400 text-sm">● offline</span>}
-          <JvmInfo data={metrics.jvmInfo} />
+          {metrics && <JvmInfo data={metrics.jvmInfo} />}
         </h1>
         <div className="flex gap-2 mb-2">
-          {(['dashboard', 'docker', 'beans', 'trace', 'conns', 'threads'] as const).map(p => (
+          {(['dashboard', 'docker', 'beans', 'trace', 'conns', 'threads'] as const satisfies readonly Page[]).map(p => (
             <button
               key={p}
               onClick={() => setPage(p)}
@@ -100,10 +97,16 @@ export function App() {
             </button>
           ))}
         </div>
-        {page === 'dashboard' && <DashboardPage />}
+        {page === 'dashboard' && (metrics
+          ? <DashboardPage metrics={metrics} history={history} />
+          : <PageMessage text={connected ? 'waiting for the first metrics…' : 'backend not reachable — retrying'} />)}
         <Suspense fallback={<PageLoading />}>
           {page === 'docker' && <DockerPage />}
-          {page === 'beans' && beanGraph && <BeansPage data={beanGraph} />}
+          {page === 'beans' && (beanGraph
+            ? <BeansPage data={beanGraph} />
+            : beanGraphError
+              ? <PageMessage text="could not load the bean graph — retrying" />
+              : <PageLoading />)}
           {page === 'trace' && <TracePage />}
           {page === 'conns' && <ConnectionsPage />}
           {page === 'threads' && <ThreadDumpPage />}

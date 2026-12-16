@@ -255,13 +255,18 @@ export function ThreadDumpPage() {
 
   // show the latest stored dump when coming back to the page
   useEffect(() => {
+    let stopped = false
     fetchJson<ThreadDumpSummary[]>('/heimdall/api/threads/dumps')
       .then(data => {
         const list = Array.isArray(data) ? data : []
+        if (stopped) return
         setHistory(list)
-        if (list.length > 0) openDump(list[0].id)
+        if (list.length === 0) return
+        return fetchJson<ThreadDump>(`/heimdall/api/threads/dumps/${list[0].id}`)
+          .then(latest => { if (!stopped) setDump(latest) })
       })
       .catch(() => {})
+    return () => { stopped = true }
   }, [])
 
   const takeDump = () => {
@@ -349,7 +354,7 @@ export function ThreadDumpPage() {
       {history.length > 0 && (
         <div className="mb-6">
           <div className="font-mono uppercase tracking-widest text-gray-600 mb-2" style={{ fontSize: '9px' }}>
-            History · click to open · "vs" to compare with the open dump
+            History · click to open · &quot;vs&quot; to compare with the open dump
           </div>
           <div className="flex gap-2 flex-wrap">
             {history.map(h => {

@@ -27,7 +27,7 @@ public class HealthResource {
         var map = Map.of(
                 "status", "UP",
                 "snapshots", metricsHistory.getAll().size(),
-                "version", "1.0.0"
+                "version", HeimdallVersion.get()
         );
         return Response.ok(map).build();
     }
@@ -45,7 +45,7 @@ public class HealthResource {
 
     @ServerExceptionMapper
     public Response mapNullPointer(NullPointerException e) {
-        return ExceptionMappers.nullPointer();
+        return ExceptionMappers.nullPointer(e);
     }
 
     @ServerExceptionMapper

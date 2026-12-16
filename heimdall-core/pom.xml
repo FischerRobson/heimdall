@@ -78,6 +78,18 @@
         <resources>
             <resource>
                 <directory>src/main/resources</directory>
+                <excludes>
+                    <exclude>META-INF/heimdall/version.properties</exclude>
+                </excludes>
+            </resource>
+            <!-- the only filtered file: carries the artifact version to /health (the
+                 release workflow sets it from the git tag before building) -->
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>true</filtering>
+                <includes>
+                    <include>META-INF/heimdall/version.properties</include>
+                </includes>
             </resource>
             <!-- the built dashboard, served by the host application at /heimdall/ -->
             <resource>

@@ -38,7 +38,7 @@ class AgroalConnectionTest {
 
         assertEquals("Agroal", orders.getTechnology());
         assertEquals("database", orders.getType());
-        assertEquals("DEGRADED", orders.getStatus(), "threads awaiting a connection should degrade");
+        assertEquals(ConnectionStatus.DEGRADED, orders.getStatus(), "threads awaiting a connection should degrade");
         assertEquals(3, orders.getStats().get("activeConnections"));
         assertEquals(2, orders.getStats().get("idleConnections"));
         assertEquals(5, orders.getStats().get("totalConnections"));

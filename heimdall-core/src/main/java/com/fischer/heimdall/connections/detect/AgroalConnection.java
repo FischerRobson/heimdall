@@ -1,6 +1,7 @@
 package com.fischer.heimdall.connections.detect;
 
 import com.fischer.heimdall.connections.ConnectionInfo;
+import com.fischer.heimdall.connections.ConnectionStatus;
 import io.micrometer.core.instrument.Measurement;
 import io.micrometer.core.instrument.Meter;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -86,7 +87,7 @@ public class AgroalConnection {
                 .name(datasource)
                 .type("database")
                 .technology("Agroal")
-                .status(pending > 0 || leaks > 0 ? "DEGRADED" : "UP")
+                .status(pending > 0 || leaks > 0 ? ConnectionStatus.DEGRADED : ConnectionStatus.UP)
                 .stats(stats)
                 .checkedAt(Instant.now())
                 .build();

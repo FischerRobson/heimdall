@@ -12,7 +12,7 @@ public class ConnectionInfo {
     private String name;
     private String type;
     private String technology;
-    private String status;
+    private ConnectionStatus status;
     private String host;
     private Map<String, Object> stats;
     private Instant checkedAt;

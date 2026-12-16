@@ -229,8 +229,7 @@ public class DockerService {
                     - preCpuStats.getCpuUsage().getTotalUsage();
             long systemDelta = cpuStats.getSystemCpuUsage()
                     - preCpuStats.getSystemCpuUsage();
-            long cpuCount    = cpuStats.getOnlineCpus() != null
-                    ? cpuStats.getOnlineCpus() : 1;
+            long cpuCount    = cpuCount(cpuStats);
 
             if (systemDelta > 0) {
                 cpuPercent = Math.round(
@@ -285,6 +284,17 @@ public class DockerService {
                 .blockRead(blockRead)
                 .blockWrite(blockWrite)
                 .build();
+    }
+
+    // same rule as the docker CLI: online_cpus, or — on daemons that don't report it
+    // (older API versions, cgroup v1) — the number of per-CPU counters. Falling back
+    // to 1 understated CPU usage on multi-core hosts.
+    static long cpuCount(CpuStatsConfig cpuStats) {
+        if (cpuStats.getOnlineCpus() != null && cpuStats.getOnlineCpus() > 0) {
+            return cpuStats.getOnlineCpus();
+        }
+        List<Long> perCpu = cpuStats.getCpuUsage() != null ? cpuStats.getCpuUsage().getPercpuUsage() : null;
+        return perCpu != null && !perCpu.isEmpty() ? perCpu.size() : 1;
     }
 
     private DockerStats emptyStats() {

@@ -11,18 +11,25 @@ class ExceptionMappersTest {
     void mapsToStatusAndErrorBody() {
         assertStatus(404, ExceptionMappers.notFound());
         assertStatus(400, ExceptionMappers.badRequest(new IllegalArgumentException("bad id")));
-        assertStatus(500, ExceptionMappers.nullPointer());
+        assertStatus(500, ExceptionMappers.nullPointer(new NullPointerException("x is null")));
         assertStatus(500, ExceptionMappers.internalError(new IllegalStateException("broken")));
     }
 
     @Test
-    void bodyCarriesMessageAndErrorType() {
-        ErrorResponse body = (ErrorResponse) ExceptionMappers.internalError(new IllegalStateException("broken")).getEntity();
-        assertEquals("broken", body.getMessage());
-        assertEquals("IllegalStateException", body.getError());
+    void badRequestCarriesTheClientFacingMessage() {
+        ErrorResponse body = (ErrorResponse) ExceptionMappers.badRequest(new IllegalArgumentException("bad id")).getEntity();
+        assertEquals("bad id", body.getMessage());
+    }
 
-        ErrorResponse npe = (ErrorResponse) ExceptionMappers.nullPointer().getEntity();
-        // the raw NPE message is never exposed
+    @Test
+    void unexpectedErrorsNeverExposeTheExceptionMessage() {
+        // messages can carry internals (paths, SQL, hosts) — they go to the log only
+        ErrorResponse body = (ErrorResponse) ExceptionMappers.internalError(
+                new IllegalStateException("cannot open /etc/app/secret.key")).getEntity();
+        assertEquals("An unexpected error occurred", body.getMessage());
+        assertEquals("InternalServerError", body.getError());
+
+        ErrorResponse npe = (ErrorResponse) ExceptionMappers.nullPointer(new NullPointerException("x is null")).getEntity();
         assertEquals("An unexpected error occurred", npe.getMessage());
     }
 

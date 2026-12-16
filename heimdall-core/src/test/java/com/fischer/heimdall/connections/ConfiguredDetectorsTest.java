@@ -97,7 +97,7 @@ class ConfiguredDetectorsTest {
 
         assertEquals(1, found.size());
         ConnectionInfo info = found.get(0);
-        assertEquals("UP", info.getStatus());
+        assertEquals(ConnectionStatus.UP, info.getStatus());
         assertEquals("localhost", info.getHost());
         assertEquals("3.13.0", info.getStats().get("rabbitmqVersion"));
         assertEquals("26.2", info.getStats().get("erlangVersion"));
@@ -121,7 +121,7 @@ class ConfiguredDetectorsTest {
         rabbit.detect(found);
 
         assertEquals(1, found.size());
-        assertEquals("UNKNOWN", found.get(0).getStatus());
+        assertEquals(ConnectionStatus.UNKNOWN, found.get(0).getStatus());
         assertEquals(Map.of("host", "localhost", "port", 5673), found.get(0).getStats());
     }
 
@@ -132,7 +132,7 @@ class ConfiguredDetectorsTest {
 
         assertEquals(1, found.size());
         assertEquals("Redis", found.get(0).getTechnology());
-        assertEquals("UNKNOWN", found.get(0).getStatus());
+        assertEquals(ConnectionStatus.UNKNOWN, found.get(0).getStatus());
         assertEquals("redis://cache:6380", found.get(0).getHost());
     }
 
