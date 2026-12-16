@@ -42,6 +42,9 @@ interface MethodStats {
   calls: number
   errors: number
   avgMs: number
+  p95Ms: number
+  // share of the last minute's calls that failed (0–100); health is judged on it
+  recentErrorRatePct: number
   minMs: number
   maxMs: number
   lastCalledAt: number
@@ -517,6 +520,7 @@ function MethodTable({ methods }: { methods: MethodStats[] }) {
             <th className="font-normal pb-1 text-right">calls</th>
             <th className="font-normal pb-1 text-right">err</th>
             <th className="font-normal pb-1 text-right">avg</th>
+            <th className="font-normal pb-1 text-right" title="95% of calls are faster">p95</th>
             <th className="font-normal pb-1 text-right">max</th>
           </tr>
         </thead>
@@ -529,6 +533,7 @@ function MethodTable({ methods }: { methods: MethodStats[] }) {
               <td className="py-0.5 text-right text-gray-300">{m.calls}</td>
               <td className={`py-0.5 text-right ${m.errors > 0 ? 'text-rose-400' : 'text-gray-600'}`}>{m.errors}</td>
               <td className="py-0.5 text-right text-gray-300">{formatMs(m.avgMs)}</td>
+              <td className="py-0.5 text-right text-gray-200">{formatMs(m.p95Ms)}</td>
               <td className="py-0.5 text-right text-gray-400">{formatMs(m.maxMs)}</td>
             </tr>
           ))}

@@ -33,6 +33,14 @@ public class SampleResource {
         return sampleService.greet(name, "secret");
     }
 
+    /** Path parameter with a regex: stats group calls under /sample/items/{id}. */
+    @GET
+    @Path("/items/{id: \\d+}")
+    @Produces(MediaType.TEXT_PLAIN)
+    public String item(@jakarta.ws.rs.PathParam("id") long id) {
+        return sampleService.find(id);
+    }
+
     /** Unhandled exception: Quarkus turns it into a 500 outside JAX-RS. */
     @GET
     @Path("/boom")

@@ -28,6 +28,10 @@ public class MethodStatsRegistry {
                 .record(durationNanos, failure);
     }
 
+    // methods failing more than this percentage of their calls in the last minute show as error
+    @ConfigProperty(name = "heimdall.monitor.error-rate-threshold", defaultValue = "5")
+    double errorRateThresholdPct = MethodStats.DEFAULT_ERROR_RATE_THRESHOLD;
+
     public long getSlowThresholdMs() {
         return slowThresholdMs;
     }
@@ -47,7 +51,7 @@ public class MethodStatsRegistry {
 
     private BeanStatsView toView(String className, Map<String, MethodStats> methods) {
         List<MethodStatsView> rows = methods.entrySet().stream()
-                .map(e -> e.getValue().snapshot(e.getKey(), slowThresholdMs))
+                .map(e -> e.getValue().snapshot(e.getKey(), slowThresholdMs, errorRateThresholdPct))
                 .sorted(Comparator.comparing(MethodStatsView::health).reversed()
                         .thenComparing(Comparator.comparingLong(MethodStatsView::calls).reversed()))
                 .toList();

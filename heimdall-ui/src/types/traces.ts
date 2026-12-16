@@ -14,6 +14,8 @@ export interface HeimdallTrace {
   id: string
   httpMethod: string
   path: string
+  // route template of the matched endpoint, e.g. /orders/{id}
+  route: string | null
   status: number
   startTime: number
   duration: number

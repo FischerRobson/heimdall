@@ -26,6 +26,12 @@ public class SampleService {
         throw new IllegalStateException("boom");
     }
 
+    /** A lookup that misses: the caller's mistake (404), not a failure of the method. */
+    public String find(long id) {
+        if (id == 0) throw new jakarta.ws.rs.NotFoundException("item " + id);
+        return "item " + id;
+    }
+
     public void failWithError() {
         throw new AssertionError();
     }

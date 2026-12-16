@@ -105,6 +105,14 @@ Primeira fase do plano de execução dos itens P8–P13 e "Qualidade e projeto".
 - **E2E com Playwright** (`heimdall-ui/e2e/`): um job sobe o jar do demo como em prod (com token e gerador de carga) e roda testes de login, API sem sessão, navegação por hash e um smoke test por página. Ainda não rodou localmente: no WSL faltam bibliotecas do Chromium (`sudo npx playwright install-deps chromium`). O primeiro run no CI é a validação.
 - **Vitest** para `toCsv`, `timestampedName`, `diffDumps` e `toJstackText` (extraídos para `pages/threads/dumpUtils.ts`); `npm test` roda no CI.
 
+### Levantamento de 16/12/2026 — Fase 3 (percentis, P8)
+
+- `stats/LatencyHistogram`: buckets fixos em escala log (0,1 ms × 1,15^i, 98 buckets, ~800 bytes), sem lock; o percentil é o limite superior do bucket, limitado ao máximo visto (no máximo 15% acima do real). `stats/RateWindow`: 60 slots de 1 s para req/s e taxa de erro do último minuto.
+- **Por endpoint** (`endpoints/`): a chave é método + template da rota (`RouteTemplates` monta a partir dos `@Path` da classe e do método, sem regex: `{id: \d+}` → `{id}`). O registro é feito no fim da resposta (`TraceFilter.complete`), então os 500 não tratados entram. 5xx conta como erro; 4xx é contado à parte. `GET/DELETE /heimdall/api/endpoints/stats`. Os traces ganharam o campo `route`.
+- **Por método**: p50/p95/p99, chamadas/s e taxa de erro do último minuto. A saúde passou a seguir a taxa recente (`heimdall.monitor.error-rate-threshold`, padrão 5%), e `WebApplicationException` 4xx não conta como erro (resolve o débito da seção 4).
+- UI: página **Endpoints** (tabela ordenável, barra de p95; clicar abre os traces filtrados via `#/trace?endpoint=...`); coluna p95 na tabela por método da página Beans.
+- Validado no demo sob carga: `GET /orders/report` com p50 ≈ 667 ms e p95 ≈ 871 ms (atraso simulado de 400–900 ms), 404 contados como 4xx, `/orders/fail` com 100% de erro, `OrderService.get` (que lança `NotFoundException`) sem erros.
+
 ### Tracing (revisão anterior)
 
 Já feitos antes desta revisão: `tags` automáticas por parâmetro + `Heimdall.tag()`, captura de request/response body com redação de campos sensíveis, contexto de trace em Vert.x context locals.
@@ -181,8 +189,7 @@ App desktop que **se conecta a qualquer JVM rodando na máquina**, sem adicionar
 Ordem sugerida, encaixando nas prioridades acima: a chave `heimdall.enabled` (já no P4) primeiro; depois P8 (percentis), P9 (métricas da JVM), P11 (logs) e P10 (histórico estendido). Os itens de JFR (P12) são o maior diferencial e entram logo depois dos alertas do P1.
 
 #### P8 — Agregados e percentis por endpoint e por método
-- Tabela por rota HTTP (método + template do path): RPS, taxa de erro e **p50/p95/p99**. Hoje há só os últimos 100 traces brutos.
-- Stats por método (`MethodStatsRegistry`) com percentis, não só média/mín/máx: histograma (HdrHistogram ou buckets fixos).
+- Concluído na Fase 3 (ver seção 1).
 
 #### P9 — Cobertura de métricas da JVM
 - Non-heap, metaspace e pools de memória (eden, survivor, old) via `MemoryPoolMXBean`.
@@ -219,5 +226,4 @@ Ordem sugerida, encaixando nas prioridades acima: a chave `heimdall.enabled` (j�
 - Memória dos containers Docker inclui page cache (o `docker stats` desconta `inactive_file`).
 - `MetricsService.getThreadInfo` chama `getThreadInfo(id)` uma vez por thread — usar a versão em lote.
 - `HealthResource` tem a versão `"1.0.0"` fixa no código.
-- Stats por método: um único erro deixa o método vermelho até `clear stats`, e exceções de cliente (ex.: `NotFoundException` → 404) contam como erro. Avaliar janela de tempo / taxa de erro e ignorar 4xx.
 - Mais testes: os mappers de exceção por resource e os caminhos de detecção via CDI (Redis/RabbitMQ) seguem sem teste.

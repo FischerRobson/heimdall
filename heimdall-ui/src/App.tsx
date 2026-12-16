@@ -14,15 +14,16 @@ const BeansPage       = lazy(() => import('./pages/beans/BeansPage').then(m => (
 const DockerPage      = lazy(() => import('./pages/docker/DockerPage').then(m => ({ default: m.DockerPage })))
 const TracePage       = lazy(() => import('./pages/trace/TracePage').then(m => ({ default: m.TracePage })))
 const ConnectionsPage = lazy(() => import('./pages/connections/ConnectionsPage').then(m => ({ default: m.ConnectionsPage })))
+const EndpointsPage   = lazy(() => import('./pages/endpoints/EndpointsPage').then(m => ({ default: m.EndpointsPage })))
 const ThreadDumpPage  = lazy(() => import('./pages/threads/ThreadDumpPage').then(m => ({ default: m.ThreadDumpPage })))
 
-type Page = 'dashboard' | 'docker' | 'beans' | 'trace' | 'conns' | 'threads'
+type Page = 'dashboard' | 'docker' | 'beans' | 'trace' | 'endpoints' | 'conns' | 'threads'
 
 // navigation, grouped so it still scans once more pages arrive
 const NAV: readonly { group: string, pages: readonly Page[] }[] = [
   { group: 'overview', pages: ['dashboard'] },
   { group: 'jvm', pages: ['threads'] },
-  { group: 'app', pages: ['trace', 'beans', 'conns'] },
+  { group: 'app', pages: ['endpoints', 'trace', 'beans', 'conns'] },
   { group: 'infra', pages: ['docker'] },
 ]
 const PAGES: readonly Page[] = NAV.flatMap(g => g.pages)
@@ -112,6 +113,7 @@ export function App() {
               ? <ErrorState text="could not load the bean graph — retrying" />
               : <LoadingState />)}
           {page === 'trace' && <TracePage />}
+          {page === 'endpoints' && <EndpointsPage />}
           {page === 'conns' && <ConnectionsPage />}
           {page === 'threads' && <ThreadDumpPage />}
         </Suspense>

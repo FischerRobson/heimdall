@@ -3,6 +3,7 @@ import { HeimdallSpan, HeimdallTrace } from '../../types/traces'
 import { CopyButton } from '../../components/CopyButton'
 import { downloadJson, timestampedName } from '../../utils/download'
 import { apiUrl } from '../../utils/api'
+import { hashParam, openPage } from '../../hooks/useHashPage'
 
 const METHOD_COLORS: Record<string, string> = {
   GET:    '#00e5a0',
@@ -365,6 +366,16 @@ export function TracePage() {
   const [openTrace, setOpenTrace]     = useState<string | null>(null)
   const [activeFilter, setActiveFilter] = useState('all')
   const [search, setSearch]           = useState('')
+  // "GET /orders/{id}" when opened from the endpoints page
+  const [endpoint, setEndpoint]       = useState<string | null>(() => hashParam('endpoint'))
+
+  useEffect(() => {
+    const onHash = () => setEndpoint(hashParam('endpoint'))
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+
+  const clearEndpoint = () => openPage('trace')
 
   useEffect(() => {
     const fetchTraces = () => {
@@ -379,6 +390,7 @@ export function TracePage() {
   }, [])
 
   const filtered = traces.filter(t => {
+    if (endpoint && `${t.httpMethod} ${t.route}` !== endpoint) return false
     if (activeFilter === 'GET'    && t.httpMethod !== 'GET')    return false
     if (activeFilter === 'POST'   && t.httpMethod !== 'POST')   return false
     if (activeFilter === 'errors' && t.status < 400)            return false
@@ -417,6 +429,15 @@ export function TracePage() {
           onChange={e => setSearch(e.target.value)}
           className="bg-gray-900 border border-gray-700 rounded-md px-3 py-1.5 font-mono text-xs text-gray-200 outline-none focus:border-gray-500 placeholder-gray-700 w-52"
         />
+        {endpoint && (
+          <button
+            onClick={clearEndpoint}
+            title="show all endpoints"
+            className="font-mono text-xs px-3 py-1.5 rounded border border-sky-500 text-sky-400 bg-sky-400/5 hover:bg-sky-400/10 transition-colors"
+          >
+            {endpoint} ✕
+          </button>
+        )}
         {filters.map(f => (
           <button
             key={f}

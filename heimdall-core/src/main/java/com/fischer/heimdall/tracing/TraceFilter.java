@@ -11,6 +11,8 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.ext.Provider;
 import lombok.RequiredArgsConstructor;
 import com.fischer.heimdall.config.Feature;
+import com.fischer.heimdall.endpoints.EndpointStatsRegistry;
+import com.fischer.heimdall.endpoints.RouteTemplates;
 import com.fischer.heimdall.config.HeimdallSettings;
 import org.jboss.resteasy.reactive.server.ServerRequestFilter;
 import org.jboss.resteasy.reactive.server.ServerResponseFilter;
@@ -58,6 +60,10 @@ public class TraceFilter {
 
     private final HeimdallSettings settings;
 
+    private final RouteTemplates routeTemplates;
+
+    private final EndpointStatsRegistry endpointStats;
+
     @ServerRequestFilter
     public void requestFilter(ContainerRequestContext ctx, SimpleResourceInfo resourceInfo) {
         if (!settings.isEnabled()) return;
@@ -77,6 +83,8 @@ public class TraceFilter {
                 .id(UUID.randomUUID().toString())
                 .httpMethod(ctx.getMethod())
                 .path(ctx.getUriInfo().getPath())
+                .route(routeTemplates.of(resourceInfo))
+                .startNanos(System.nanoTime())
                 .startTime(System.currentTimeMillis())
                 .timestamp(Instant.now())
                 .requestHeaders(headers)
@@ -132,6 +140,8 @@ public class TraceFilter {
         }
 
         traceRegistry.add(trace);
+        endpointStats.record(trace.getHttpMethod(), trace.getRoute(),
+                System.nanoTime() - trace.getStartNanos(), trace.getStatus());
     }
 
     private boolean isHeimdallResource(SimpleResourceInfo resourceInfo) {

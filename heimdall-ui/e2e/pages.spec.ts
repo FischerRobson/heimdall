@@ -40,3 +40,12 @@ test('docker page opens', async ({ authed: page }) => {
   await page.getByRole('button', { name: 'docker' }).click()
   await expect(page.getByRole('heading').first()).toBeVisible()
 })
+
+test('endpoints lists the demo routes and opens their traces', async ({ authed: page }) => {
+  await page.getByRole('button', { name: 'endpoints' }).click()
+  const row = page.getByRole('row', { name: /GET \/orders\/\{id\}/ })
+  await expect(row).toBeVisible({ timeout: 15_000 })
+  await row.click()
+  await expect(page.getByText('Trace Viewer')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'GET /orders/{id} ✕' })).toBeVisible()
+})

@@ -142,6 +142,6 @@ class HeimdallInterceptorTest {
                 .flatMap(b -> b.methods().stream())
                 .filter(m -> m.method().equals(method))
                 .findFirst()
-                .orElse(new MethodStatsView(method, 0, 0, 0, 0, 0, 0, null, null));
+                .orElse(new MethodStatsView(method, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, null, null));
     }
 }

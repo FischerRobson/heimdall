@@ -74,6 +74,44 @@ class MethodStatsTest {
     }
 
     @Test
+    void clientErrorsAreNotFailures() {
+        sampleService.find(1);
+        assertThrows(jakarta.ws.rs.NotFoundException.class, () -> sampleService.find(0));
+
+        MethodStatsView find = method("sample.SampleService", "find");
+        assertEquals(2, find.calls());
+        assertEquals(0, find.errors());
+        assertNull(find.lastError());
+        assertEquals(MethodStats.Health.ok, find.health());
+    }
+
+    @Test
+    void percentilesAndRecentRate() {
+        MethodStats stats = new MethodStats();
+        for (int i = 1; i <= 100; i++) stats.record(i * 1_000_000L, null); // 1..100 ms
+
+        MethodStatsView view = stats.snapshot("m", 500);
+        // within the histogram's 15% bucket resolution
+        assertEquals(50, view.p50Ms(), 50 * 0.15);
+        assertEquals(95, view.p95Ms(), 95 * 0.15);
+        assertEquals(99, view.p99Ms(), 99 * 0.15);
+        assertTrue(view.p99Ms() <= view.maxMs());
+        assertTrue(view.callsPerSecond() > 0);
+        assertEquals(0, view.recentErrorRatePct());
+    }
+
+    @Test
+    void healthFollowsTheRecentErrorRate() {
+        MethodStats stats = new MethodStats();
+        for (int i = 0; i < 99; i++) stats.record(1_000_000, null);
+        stats.record(1_000_000, new IllegalStateException("x"));   // 1% of calls
+
+        assertEquals(MethodStats.Health.ok, stats.snapshot("m", 500, 5).health());
+        assertEquals(MethodStats.Health.error, stats.snapshot("m", 500, 0.5).health());
+        assertEquals(1, stats.snapshot("m", 500).errors());
+    }
+
+    @Test
     void heimdallOwnBeansAreNotCounted() {
         given().get("/heimdall/api/beans/graph").then().statusCode(200);
 

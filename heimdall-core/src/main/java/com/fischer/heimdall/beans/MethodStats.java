@@ -1,5 +1,9 @@
 package com.fischer.heimdall.beans;
 
+import com.fischer.heimdall.stats.LatencyHistogram;
+import com.fischer.heimdall.stats.RateWindow;
+import jakarta.ws.rs.WebApplicationException;
+
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -15,19 +19,34 @@ public class MethodStats {
     private final AtomicLong totalNanos = new AtomicLong();
     private final AtomicLong minNanos = new AtomicLong(Long.MAX_VALUE);
     private final AtomicLong maxNanos = new AtomicLong();
+    private final LatencyHistogram histogram = new LatencyHistogram();
+    private final RateWindow window = new RateWindow();
     private volatile long lastCalledAt;   // epoch millis, 0 = never
     private volatile String lastError;
 
     public void record(long durationNanos, Throwable failure) {
+        boolean error = failure != null && !isClientError(failure);
         calls.incrementAndGet();
         totalNanos.addAndGet(durationNanos);
         minNanos.accumulateAndGet(durationNanos, Math::min);
         maxNanos.accumulateAndGet(durationNanos, Math::max);
+        histogram.record(durationNanos);
+        window.record(error);
         lastCalledAt = System.currentTimeMillis();
-        if (failure != null) {
+        if (error) {
             errors.incrementAndGet();
             lastError = describe(failure);
         }
+    }
+
+    /**
+     * A JAX-RS exception with a 4xx status (NotFoundException, BadRequestException...) is
+     * the caller's mistake answered on purpose, not a failure of the method.
+     */
+    static boolean isClientError(Throwable failure) {
+        if (!(failure instanceof WebApplicationException web) || web.getResponse() == null) return false;
+        int status = web.getResponse().getStatus();
+        return status >= 400 && status < 500;
     }
 
     /**
@@ -35,10 +54,16 @@ public class MethodStats {
      * can be off by a call or two relative to each other — fine for a dashboard.
      */
     public MethodStatsView snapshot(String method, long slowThresholdMs) {
+        return snapshot(method, slowThresholdMs, DEFAULT_ERROR_RATE_THRESHOLD);
+    }
+
+    public MethodStatsView snapshot(String method, long slowThresholdMs, double errorRateThresholdPct) {
         long n = calls.get();
         long err = errors.get();
         double avgMs = n == 0 ? 0 : toMs(totalNanos.get()) / n;
         long min = minNanos.get();
+        LatencyHistogram.Percentiles p = histogram.percentiles();
+        RateWindow.Rate recent = window.rate();
         return new MethodStatsView(
                 method,
                 n,
@@ -46,11 +71,19 @@ public class MethodStats {
                 round(avgMs),
                 n == 0 || min == Long.MAX_VALUE ? 0 : round(toMs(min)),
                 round(toMs(maxNanos.get())),
+                p.p50Ms(),
+                p.p95Ms(),
+                p.p99Ms(),
+                recent.perSecond(),
+                recent.errorRatePct(),
                 lastCalledAt,
                 lastError,
-                Health.of(err, avgMs, slowThresholdMs)
+                Health.of(recent.errorRatePct(), errorRateThresholdPct, avgMs, slowThresholdMs)
         );
     }
+
+    /** Percentage (0–100) of the last minute's calls that may fail before a method shows as error. */
+    public static final double DEFAULT_ERROR_RATE_THRESHOLD = 5.0;
 
     private static String describe(Throwable t) {
         String msg = t.getClass().getSimpleName() + (t.getMessage() != null ? ": " + t.getMessage() : "");
@@ -69,8 +102,12 @@ public class MethodStats {
     public enum Health {
         ok, slow, error;
 
-        static Health of(long errors, double avgMs, long slowThresholdMs) {
-            if (errors > 0) return error;
+        /**
+         * Judged on the last minute: a method that failed an hour ago and has worked
+         * since is healthy again, without anyone pressing "clear stats".
+         */
+        static Health of(double recentErrorRatePct, double errorRateThresholdPct, double avgMs, long slowThresholdMs) {
+            if (recentErrorRatePct > errorRateThresholdPct) return error;
             if (avgMs > slowThresholdMs) return slow;
             return ok;
         }

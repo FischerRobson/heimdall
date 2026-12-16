@@ -6,6 +6,18 @@ function readHash<T extends string>(pages: readonly T[], fallback: T): T {
   return (pages as readonly string[]).includes(value) ? (value as T) : fallback
 }
 
+/** A query parameter of the hash: "#/trace?endpoint=GET%20%2Forders" → "GET /orders". */
+export function hashParam(name: string): string | null {
+  const query = window.location.hash.split('?')[1]
+  return query ? new URLSearchParams(query).get(name) : null
+}
+
+/** Opens a page with hash query parameters, e.g. the trace list filtered by endpoint. */
+export function openPage(page: string, params: Record<string, string> = {}) {
+  const query = new URLSearchParams(params).toString()
+  window.location.hash = `/${page}${query ? `?${query}` : ''}`
+}
+
 /**
  * The current page, kept in the URL hash: a reload stays on the same page and a page
  * can be linked to directly (…/heimdall/#/trace). The hash leaves the server path

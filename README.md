@@ -160,6 +160,7 @@ The Heimdall dashboard provides:
 - **Live metric cards** — memory, CPU, threads, and GC at a glance
 - **JVM status bar** — uptime, PID, Java version, JVM name always visible in the header
 - **Interactive history chart** — switch between memory, CPU, threads, and GC to see trends
+- **Endpoints** — every route of your application with requests/s, error rate, 4xx count and p50/p95/p99 latency; click a row for its traces
 - **Bean dependency graph** — visualize your CDI bean tree with focus, search, and scope filters
 - **Connection panel** — auto-detected connection pools with live stats
 - **Docker page** — full-page container dashboard grouped by cluster
@@ -262,6 +263,8 @@ heimdall.threaddump.max-depth=100
 heimdall.threaddump.history-limit=10
 # per-method stats on the beans page: methods averaging above this (ms) show as slow
 heimdall.monitor.slow-threshold=500
+# ...and methods failing more than this % of their calls in the last minute, as error
+heimdall.monitor.error-rate-threshold=5
 # restrict method tracing to these packages (comma-separated)
 heimdall.tracing.packages=com.example
 ```
@@ -277,8 +280,10 @@ heimdall.tracing.packages=com.example
 | POST | `/heimdall/api/metrics/gc` | Trigger a garbage collection |
 | GET | `/heimdall/api/metrics/heapdump?live=true` | Download a `.hprof` heap dump (pauses the JVM — dev/staging only) |
 | GET | `/heimdall/api/beans/graph` | CDI bean dependency graph |
-| GET | `/heimdall/api/beans/stats` | Per-method call stats of `@HeimdallMonitor` beans (calls, errors, avg/min/max time, health) |
+| GET | `/heimdall/api/beans/stats` | Per-method call stats of `@HeimdallMonitor` beans (calls, errors, avg/min/max, p50/p95/p99, last-minute rate and error %, health) |
 | DELETE | `/heimdall/api/beans/stats` | Reset the per-method stats |
+| GET | `/heimdall/api/endpoints/stats` | Per-endpoint request stats (route template, req/s, 4xx/5xx, error %, avg, p50/p95/p99, max) |
+| DELETE | `/heimdall/api/endpoints/stats` | Reset the per-endpoint stats |
 | GET | `/heimdall/api/connections` | Detected connection pools |
 | GET | `/heimdall/api/traces` | Recent request traces (Heimdall's own requests excluded) |
 | GET | `/heimdall/api/traces/errors` | Traces with status ≥ 400 |

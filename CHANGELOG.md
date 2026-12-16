@@ -12,9 +12,12 @@ use Heimdall, not for its developers.
 - Optional access token (`heimdall.auth.token`): the API and the live stream need it, the dashboard shows a login and keeps an HttpOnly, SameSite=Strict session cookie, scripts send `Authorization: Bearer`. Failed logins are rate-limited.
 - Feature switches under `heimdall.features.*` (`heap-dump`, `capture-bodies`, `capture-headers`), listed at `GET /heimdall/api/features`; the dashboard hides what is off.
 - Dashboard pages are linkable and survive a reload (`/heimdall/#/trace`), the navigation is grouped, and keyboard focus is visible.
+- **Endpoints page**: every route of the application (method + template, e.g. `GET /orders/{id}`) with requests/s and 5xx rate over the last minute, 4xx count, and avg/p50/p95/p99/max latency (`GET/DELETE /heimdall/api/endpoints/stats`). Clicking a row opens the trace list filtered to that endpoint; traces now carry their `route`.
+- Per-method stats gain p50/p95/p99, calls per second and the error rate of the last minute.
 - `heimdall-demo` has a load generator (on in dev mode) so the dashboard has live data.
 
 ### Changed
+- A method's health now follows its error rate over the last minute (`heimdall.monitor.error-rate-threshold`, default 5%) instead of turning red for good on its first error, and JAX-RS 4xx exceptions (`NotFoundException`…) no longer count as errors.
 - **Heimdall is off in prod unless `heimdall.enabled=true`**, and when on in prod, heap dumps and body/header capture stay off until turned on. Dev and test mode behave as before. A warning is logged when it runs in prod without a token.
 - Requests a browser sends on behalf of another site (`Sec-Fetch-Site`) are refused under `/heimdall`.
 - Capturing a thread dump is now a `POST`.

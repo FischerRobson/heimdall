@@ -1,5 +1,6 @@
 package com.fischer.heimdall.tracing;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
@@ -16,9 +17,14 @@ public class HeimdallTrace {
     private String id;
     private String httpMethod;
     private String path;
+    // route template of the matched resource method, e.g. /orders/{id}; null when unknown
+    private String route;
     private int status;
     private long startTime;
     private long duration;
+    // System.nanoTime() at the start, for precise endpoint timings; not part of the JSON
+    @JsonIgnore
+    private long startNanos;
     private Instant timestamp;
     private Map<String, String> requestHeaders;
     private Map<String, String> queryParams;
