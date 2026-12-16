@@ -253,7 +253,7 @@ import com.fischer.heimdall.tracing.HeimdallMonitor;
 public class OrderService { ... }
 ```
 
-Every HTTP request to your application is traced either way; the annotation adds the method-level spans (classes named `*Resource`, `*Controller`, `*Service`, `*Repository` or `*Dao`, or in the packages listed in `heimdall.tracing.packages`). `Heimdall.tag("orderId", id)` attaches business context to the current span.
+Every HTTP request to your application is traced either way, with a W3C trace id (OpenTelemetry's when the app uses it, else the caller's `traceparent`, else a new one); calls made with the REST Client become spans and carry `traceparent` on; the annotation adds the method-level spans (classes named `*Resource`, `*Controller`, `*Service`, `*Repository` or `*Dao`, or in the packages listed in `heimdall.tracing.packages`). `Heimdall.tag("orderId", id)` attaches business context to the current span.
 
 **What comes with the dependency:** Quarkus REST + Jackson, WebSockets Next, Scheduler and the Micrometer API. No endpoint is added outside `/heimdall` (no `/q/metrics`, no `/q/health`). Agroal pool stats need `quarkus.datasource.metrics.enabled=true` and a Micrometer registry in your application (e.g. `quarkus-micrometer-registry-prometheus`).
 
@@ -316,6 +316,14 @@ heimdall.monitor.error-rate-threshold=5
 heimdall.tracing.packages=com.example
 # paths not to trace (globs: * within a segment, ** across); still counted in endpoint stats
 heimdall.tracing.exclude-paths=/health,/static/**
+# keep this share of traces (0-1); failed and slow ones (slow-threshold) always; stats count all
+heimdall.tracing.sample-rate=0.2
+# memory for kept traces, besides heimdall.traces.limit
+heimdall.traces.max-size=16M
+# more classes to trace than the name convention: class globs and @annotations
+heimdall.tracing.include=com.acme.**.*Handler,@com.acme.Traced
+# link from a trace to your tracing backend (the trace id is OpenTelemetry's when the app uses it)
+heimdall.tracing.otel-link=https://jaeger.example/trace/{traceId}
 ```
 
 #### Alerts
@@ -388,6 +396,7 @@ heimdall.alert.webhook.format=slack
 | GET | `/heimdall/api/profiling/recording/download` | The recording as `.jfr` (stopped and discarded once downloaded) |
 | GET | `/heimdall/api/features` | Which features are on |
 | GET | `/heimdall/api/connections` | Detected connection pools |
+| GET | `/heimdall/api/traces/settings` | Sample rate, the OpenTelemetry link template, whether OpenTelemetry is there, bytes held |
 | GET | `/heimdall/api/traces` | Recent request traces (Heimdall's own requests excluded) |
 | GET | `/heimdall/api/traces/errors` | Traces with status ≥ 400 |
 | GET | `/heimdall/api/traces/method/{method}` | Traces for one HTTP method |

@@ -108,7 +108,7 @@ Status: ☐ a fazer · ◐ em andamento · ☑ feito
 
 ## Bloco B — Tracing e dados da aplicação
 
-### Fase 15 — Tracing mais profundo (P3, parte 1) ☐
+### Fase 15 — Tracing mais profundo (P3, parte 1) ☑
 - **Amostragem**: `heimdall.tracing.sample-rate` (0–1). Traces com erro ou lentos
   (acima de `slow-threshold`) são sempre guardados. As stats de endpoint continuam contando tudo.
 - **Limite em bytes** para o registro de traces, além da quantidade.

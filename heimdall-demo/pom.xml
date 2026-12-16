@@ -45,6 +45,11 @@
         </dependency>
         <!-- Swagger UI at /q/swagger-ui in dev mode, handy for poking the demo endpoints -->
         <dependency>
+            <!-- calls the "shipping service" (itself): outgoing call spans in traces -->
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-rest-client-jackson</artifactId>
+        </dependency>
+        <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-smallrye-openapi</artifactId>
         </dependency>

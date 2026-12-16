@@ -1,7 +1,7 @@
 import { useLiveChannel } from '../../hooks/useLive'
 import { EmptyState, ErrorState, LoadingState } from '../../components/PageState'
 import { useState, useEffect, useMemo, useCallback, type ReactNode } from 'react'
-import { HeimdallSpan, HeimdallTrace } from '../../types/traces'
+import { HeimdallSpan, HeimdallTrace, TraceSettings, traceLink } from '../../types/traces'
 import { CopyButton } from '../../components/CopyButton'
 import { downloadJson, timestampedName } from '../../utils/download'
 import { apiUrl } from '../../utils/api'
@@ -22,6 +22,7 @@ const LAYER_COLORS: Record<string, string> = {
   resource:   '#00e5a0',
   service:    '#3b82f6',
   repository: '#f59e0b',
+  'http-client': '#f472b6',
   unknown:    '#64748b',
 }
 
@@ -114,7 +115,8 @@ function SpanRow({ span, depth, traceStart, totalDuration, isSelected, onSelect 
   )
 }
 
-function TraceDetail({ trace, onClose }: { trace: HeimdallTrace; onClose: () => void }) {
+function TraceDetail({ trace, onClose, otelLink }: { trace: HeimdallTrace; onClose: () => void; otelLink?: string | null }) {
+  const external = traceLink(otelLink, trace.traceId)
   const [activeTab, setActiveTab] = useState<'waterfall' | 'request' | 'response'>('waterfall')
   const [selectedSpan, setSelectedSpan] = useState<string | null>(null)
   const mc = getMethodColor(trace.httpMethod)
@@ -196,6 +198,12 @@ function TraceDetail({ trace, onClose }: { trace: HeimdallTrace; onClose: () => 
               {trace.status}
             </div>
             <div className="font-mono text-xs text-gray-500">{trace.duration}ms</div>
+            {trace.traceId && (
+              external
+                ? <a href={external} target="_blank" rel="noopener noreferrer" title="open in the tracing backend (heimdall.tracing.otel-link)"
+                    className="font-mono text-xs text-sky-400 hover:underline ml-2">trace {trace.traceId.slice(0, 8)}… ↗</a>
+                : <span className="font-mono text-xs text-gray-600 ml-2" title={`W3C trace id ${trace.traceId}`}>trace {trace.traceId.slice(0, 8)}…</span>
+            )}
             <button
               onClick={() => downloadJson(`${timestampedName('heimdall-trace', new Date(trace.timestamp))}.json`, trace)}
               title="export this trace as JSON"
@@ -409,6 +417,7 @@ export function TracePage() {
 
   const clearEndpoint = () => openPage('trace')
 
+  const [settings, setSettings]       = useState<TraceSettings | null>(null)
   const [loadError, setLoadError]     = useState<string | null>(null)
   const [loaded, setLoaded]           = useState(false)
 
@@ -424,6 +433,13 @@ export function TracePage() {
   }, [])
 
   useEffect(fetchTraces, [fetchTraces])
+
+  useEffect(() => {
+    fetch(apiUrl('api/traces/settings'))
+      .then(res => (res.ok ? res.json() : null))
+      .then(setSettings)
+      .catch(() => {})
+  }, [])
 
   // the whole list when subscribing (and after a reconnect), then the new traces once a second
   useLiveChannel<HeimdallTrace[]>('traces', ({ initial, data }) => {
@@ -461,6 +477,11 @@ export function TracePage() {
     <div className="p-6 max-w-full">
       <div className="flex items-center justify-between mb-5">
         <h2 className="font-mono text-xs tracking-widest uppercase text-gray-500">Trace Viewer</h2>
+        {settings && settings.sampleRate < 1 && (
+          <span className="font-mono text-xs text-gray-600" title="heimdall.tracing.sample-rate: failed and slow requests are always kept; endpoint stats count every request">
+            sampling {Math.round(settings.sampleRate * 100)}% · failures and slow always kept
+          </span>
+        )}
         <div className="flex items-center gap-3">
           <button
             disabled={filtered.length === 0}
@@ -609,6 +630,7 @@ export function TracePage() {
                 <TraceDetail
                   trace={trace}
                   onClose={() => setOpenTrace(null)}
+                  otelLink={settings?.otelLink}
                 />
               )}
             </div>

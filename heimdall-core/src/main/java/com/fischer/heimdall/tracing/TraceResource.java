@@ -25,6 +25,21 @@ public class TraceResource {
         return traceRegistry.getAll();
     }
 
+    /** How traces are kept and where to open them in the tracing backend. */
+    @GET
+    @Path("/settings")
+    @Produces(MediaType.APPLICATION_JSON)
+    public java.util.Map<String, Object> settings() {
+        var config = org.eclipse.microprofile.config.ConfigProvider.getConfig();
+        java.util.Map<String, Object> view = new java.util.LinkedHashMap<>();
+        view.put("sampleRate", config.getOptionalValue("heimdall.tracing.sample-rate", Double.class).orElse(1.0));
+        // e.g. https://jaeger.example/trace/{traceId}
+        view.put("otelLink", config.getOptionalValue("heimdall.tracing.otel-link", String.class).orElse(null));
+        view.put("openTelemetry", OtelBridge.present());
+        view.put("bytes", traceRegistry.bytes());
+        return view;
+    }
+
     @GET
     @Path("/errors")
     @Produces(MediaType.APPLICATION_JSON)

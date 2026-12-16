@@ -58,6 +58,12 @@
             <artifactId>quarkus-micrometer-registry-prometheus</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- the outgoing call spans are tested against a real REST Client -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-rest-client-jackson</artifactId>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>io.rest-assured</groupId>
             <artifactId>rest-assured</artifactId>

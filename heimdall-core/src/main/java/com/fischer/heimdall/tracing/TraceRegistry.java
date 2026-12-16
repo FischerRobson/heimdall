@@ -13,7 +13,15 @@ public class TraceRegistry {
     @ConfigProperty(name = "heimdall.traces.limit", defaultValue = "100")
     int limit;
 
+    // a cap in bytes as well: a hundred traces with 4 KB bodies and many spans weigh far
+    // more than a hundred without (null in unit tests: no byte cap)
+    @ConfigProperty(name = "heimdall.traces.max-size", defaultValue = "16M")
+    io.quarkus.runtime.configuration.MemorySize maxSize;
+
     private final LinkedList<HeimdallTrace> traces = new LinkedList<>();
+    // estimated size of each trace, in the same order
+    private final LinkedList<Long> sizes = new LinkedList<>();
+    private long totalBytes;
     // how many traces were ever added: a cursor for "what's new" (the live stream)
     private long added;
 
@@ -22,10 +30,18 @@ public class TraceRegistry {
         // at least one, like ThreadDumpHistory: with 0 the removeLast() below threw on an
         // empty list at the end of every request
         while (traces.size() >= Math.max(limit, 1)) {
-            traces.removeLast();
+            removeOldest();
         }
+        long bytes = trace.estimatedBytes();
         traces.addFirst(trace);
+        sizes.addFirst(bytes);
+        totalBytes += bytes;
         added++;
+        // the newest stays even when it alone is over the cap
+        long cap = maxSize == null ? Long.MAX_VALUE : maxSize.asLongValue();
+        while (totalBytes > cap && traces.size() > 1) {
+            removeOldest();
+        }
     }
 
     /** The cursor after the latest trace. */
@@ -57,7 +73,19 @@ public class TraceRegistry {
                 .toList();
     }
 
+    private void removeOldest() {
+        traces.removeLast();
+        totalBytes -= sizes.removeLast();
+    }
+
+    /** Estimated bytes held. */
+    public synchronized long bytes() {
+        return totalBytes;
+    }
+
     public synchronized void clear() {
         traces.clear();
+        sizes.clear();
+        totalBytes = 0;
     }
 }

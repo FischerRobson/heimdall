@@ -33,6 +33,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Provider
 @ApplicationScoped
@@ -76,6 +77,12 @@ public class TraceFilter {
 
     private volatile PathPatterns excluded;
 
+    @ConfigProperty(name = "heimdall.tracing.sample-rate", defaultValue = "1")
+    double sampleRate;
+
+    @ConfigProperty(name = "heimdall.monitor.slow-threshold", defaultValue = "500")
+    long slowThresholdMs;
+
     @ServerRequestFilter
     public void requestFilter(ContainerRequestContext ctx, SimpleResourceInfo resourceInfo) {
         if (!settings.isEnabled()) return;
@@ -96,8 +103,15 @@ public class TraceFilter {
         Map<String, String> cookies  = withHeaders ? extractCookies(ctx) : null;
         String requestBody           = withBodies ? extractRequestBody(ctx) : null;
 
+        // the W3C trace id: OpenTelemetry's when the app traces with it, else the caller's
+        String[] incoming = TraceParent.parse(ctx.getHeaderString(TraceParent.HEADER));
+        String otelTraceId = OtelBridge.currentTraceId();
+        String traceId = otelTraceId != null ? otelTraceId : incoming != null ? incoming[0] : TraceParent.newTraceId();
+
         HeimdallTrace trace = HeimdallTrace.builder()
                 .id(UUID.randomUUID().toString())
+                .traceId(traceId)
+                .parentSpanId(incoming != null && (otelTraceId == null || otelTraceId.equals(incoming[0])) ? incoming[1] : null)
                 .httpMethod(ctx.getMethod())
                 .path(ctx.getUriInfo().getPath())
                 .route(routeTemplates.of(resourceInfo))
@@ -174,7 +188,9 @@ public class TraceFilter {
             trace.setResponseHeaders(headers);
         }
 
-        traceRegistry.add(trace);
+        if (TraceSampler.keep(trace, sampleRate, slowThresholdMs, () -> ThreadLocalRandom.current().nextDouble())) {
+            traceRegistry.add(trace);
+        }
         if (trace.getStatus() >= 500) recordError(trace, routingContext.failure());
         endpointStats.record(trace.getHttpMethod(), trace.getRoute(),
                 System.nanoTime() - trace.getStartNanos(), trace.getStatus());

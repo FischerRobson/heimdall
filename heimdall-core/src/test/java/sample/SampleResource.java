@@ -48,6 +48,25 @@ public class SampleResource {
         sampleService.fail();
     }
 
+    @org.eclipse.microprofile.rest.client.inject.RestClient
+    SelfClient self;
+
+    /** Calls another "service" with the REST Client: an outgoing call span. */
+    @GET
+    @Path("/outgoing")
+    @Produces(MediaType.TEXT_PLAIN)
+    public String outgoing() {
+        return self.traceparent("secret-token");
+    }
+
+    /** What the called service sees: the traceparent it got. */
+    @GET
+    @Path("/traceparent")
+    @Produces(MediaType.TEXT_PLAIN)
+    public String traceparent(@jakarta.ws.rs.HeaderParam("traceparent") String traceparent) {
+        return traceparent == null ? "none" : traceparent;
+    }
+
     /** Fails, catches and logs the failure at ERROR: the error page still sees it. */
     @GET
     @Path("/logged-error")

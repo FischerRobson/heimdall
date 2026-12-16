@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.lang.reflect.Parameter;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletionException;
@@ -32,6 +33,13 @@ public class HeimdallInterceptor {
 
     @ConfigProperty(name = "heimdall.tracing.packages")
     Optional<String> tracingPackages;
+
+    // more classes to trace, beyond the packages or the name convention: class globs
+    // (com.acme.**.*Handler) or annotations (@com.acme.Traced)
+    @ConfigProperty(name = "heimdall.tracing.include")
+    Optional<List<String>> include;
+
+    private volatile ClassMatcher includeMatcher;
 
     private final HeimdallSettings settings;
 
@@ -206,6 +214,8 @@ public class HeimdallInterceptor {
         String className  = beanClass.getName();
         String simpleName = beanClass.getSimpleName();
 
+        if (included(beanClass)) return true;
+
         // strategy B — configured packages
         if (tracingPackages.isPresent()) {
             String[] packages = tracingPackages.get().split(",");
@@ -221,6 +231,15 @@ public class HeimdallInterceptor {
                 || simpleName.endsWith("Service")
                 || simpleName.endsWith("Repository")
                 || simpleName.endsWith("Dao");
+    }
+
+    private boolean included(Class<?> beanClass) {
+        ClassMatcher matcher = includeMatcher;
+        if (matcher == null) {
+            matcher = ClassMatcher.of(include == null ? null : include.orElse(null));
+            includeMatcher = matcher;
+        }
+        return matcher.matches(beanClass);
     }
 
     private String detectLayer(String className) {

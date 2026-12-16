@@ -135,6 +135,24 @@ Primeira fase do plano de execução dos itens P8–P13 e "Qualidade e projeto".
 - Página de traces: filtro "> X ms" e chips 2xx/3xx/4xx/5xx, combináveis com a busca, os filtros antigos e o filtro por endpoint; o export respeita todos.
 - Testes: `PathPatternsTest` e `ExcludePathsTest` (perfil com exclusões: sem trace, mas contado).
 
+### Fase 15 — Tracing mais profundo (PLANO.md)
+
+- **Amostragem** (`TraceSampler`): decidida no fim do trace. Ficam sempre os 5xx, os traces com span em erro e os mais lentos que `heimdall.monitor.slow-threshold`; dos outros, fica a fração `sample-rate`. Stats e erros contam tudo.
+- **Limite de memória**: `TraceRegistry` ganhou `heimdall.traces.max-size` (16M), com o tamanho estimado por `HeimdallTrace.estimatedBytes()`. O trace mais novo sempre fica, mesmo que sozinho passe do limite.
+- **Inclusão de classes**: `heimdall.tracing.include` com `ClassMatcher`, que aceita globs (`**` atravessa pacotes, `*` fica dentro de um segmento) e `@anotação`; o resultado é cacheado por classe.
+- **Trace id W3C**: vem do OTel quando há span válido, senão do `traceparent` de entrada (validado: zeros e versão `ff` recusados), senão é gerado. O `parentSpanId` também é guardado. O `OtelBridge` usa reflexão; a API do OTel já vem pelo Micrometer, então "presente" significa SDK no classpath.
+- **Chamadas de saída** (`OutgoingCallFilter`, um `@Provider` de cliente JAX-RS que o REST Client do Quarkus aplica a todos os clientes):
+  - o span guarda destino, método, path, status e tempo; a query string nunca é guardada;
+  - o span entra no trace sem ir para a pilha, então chamadas feitas durante a espera não viram filhas dele;
+  - o `traceparent` é enviado, a menos que o OTel esteja ativo e faça isso.
+- **UI**: trace id no detalhe, com link quando `otel-link` está configurado; cor própria para spans `http-client`; aviso de amostragem.
+- **Demo**: `ShippingClient`/`ShippingResource` (o demo chama a si mesmo) e `/orders/{id}/shipping` no gerador de carga.
+- **Testes:**
+  - `OutgoingCallTest` (REST Client real em escopo de teste: span, `traceparent` propagado com o span id registrado, trace do outro lado com o mesmo id, query string fora, `traceparent` inválido ignorado);
+  - `SamplingTest` (rate 0: sucessos fora, 500 dentro, stats completos, `/traces/settings`);
+  - `TracingRulesTest` (sampler, `traceparent`, `include`, limite de bytes);
+  - Vitest de `traceLink`.
+
 ### Fase 14 — Tempo real unificado e estados de UI (PLANO.md)
 
 - **Socket**: `live/LiveSocket` em `/heimdall/ws/live`.

@@ -29,6 +29,17 @@ public class OrderResource {
     @Inject
     OrderService orderService;
 
+    @Inject
+    @org.eclipse.microprofile.rest.client.inject.RestClient
+    ShippingClient shipping;
+
+    /** An order with its shipping quote, fetched over HTTP: an outgoing call span. */
+    @GET
+    @Path("/{id}/shipping")
+    public Map<String, Object> withShipping(@PathParam("id") long id) {
+        return Map.of("order", orderService.get(id), "shipping", shipping.quote(id));
+    }
+
     @GET
     public List<Order> list() {
         return orderService.list();
