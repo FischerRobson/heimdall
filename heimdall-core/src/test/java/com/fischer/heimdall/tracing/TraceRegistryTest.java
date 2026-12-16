@@ -31,6 +31,23 @@ class TraceRegistryTest {
         assertEquals("b", registry.getAll().get(0).getId());
     }
 
+    @Test
+    void sinceReturnsWhatWasAddedAfterTheCursorOldestFirst() {
+        TraceRegistry registry = new TraceRegistry();
+        registry.limit = 3;
+        registry.add(trace("a"));
+        long cursor = registry.cursor();
+        registry.add(trace("b"));
+        registry.add(trace("c"));
+        assertEquals(java.util.List.of("b", "c"), registry.since(cursor).stream().map(HeimdallTrace::getId).toList());
+        assertTrue(registry.since(registry.cursor()).isEmpty());
+        // more added than kept: only what is still there
+        registry.add(trace("d"));
+        registry.add(trace("e"));
+        registry.add(trace("f"));
+        assertEquals(java.util.List.of("d", "e", "f"), registry.since(cursor).stream().map(HeimdallTrace::getId).toList());
+    }
+
     private static HeimdallTrace trace(String id) {
         return HeimdallTrace.builder().id(id).build();
     }

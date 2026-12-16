@@ -1,3 +1,4 @@
+import { EmptyState, ErrorState, LoadingState } from '../../components/PageState'
 import { useState, useEffect } from 'react'
 import { apiUrl } from '../../utils/api'
 
@@ -243,25 +244,12 @@ export function DockerPage() {
   // largest limit is the best fallback when the host info isn't available
   const totalMemoryLimit = hostMemory ?? Math.max(0, ...containers.map(c => c.stats.memoryLimit))
 
-  if (loading) return (
-    <div className="flex items-center justify-center h-64">
-      <p className="font-mono text-xs text-gray-600 tracking-widest uppercase animate-pulse">
-        connecting to docker...
-      </p>
-    </div>
-  )
-
-  if (containers.length === 0) return (
-    <div className="flex items-center justify-center h-64">
-      <p className="font-mono text-xs text-gray-600 tracking-widest uppercase">
-        {unavailable === 'module'
-          ? 'docker module not installed — add heimdall-docker to the app'
-          : unavailable === 'daemon'
-            ? 'docker daemon not reachable — retrying'
-            : 'no running containers detected'}
-      </p>
-    </div>
-  )
+  if (loading) return <LoadingState text="connecting to docker…" />
+  if (containers.length === 0) {
+    if (unavailable === 'module') return <EmptyState text="docker module not installed" hint="add heimdall-docker to the application" />
+    if (unavailable === 'daemon') return <ErrorState text="docker daemon not reachable — retrying" />
+    return <EmptyState text="no running containers detected" />
+  }
 
   return (
     <div className="p-6 max-w-6xl mx-auto">

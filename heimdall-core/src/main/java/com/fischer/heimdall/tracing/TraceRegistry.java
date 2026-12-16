@@ -14,6 +14,8 @@ public class TraceRegistry {
     int limit;
 
     private final LinkedList<HeimdallTrace> traces = new LinkedList<>();
+    // how many traces were ever added: a cursor for "what's new" (the live stream)
+    private long added;
 
     public synchronized void add(HeimdallTrace trace) {
         if (trace == null) return;
@@ -23,6 +25,20 @@ public class TraceRegistry {
             traces.removeLast();
         }
         traces.addFirst(trace);
+        added++;
+    }
+
+    /** The cursor after the latest trace. */
+    public synchronized long cursor() {
+        return added;
+    }
+
+    /** Traces added after {@code cursor} that are still kept, oldest first. */
+    public synchronized List<HeimdallTrace> since(long cursor) {
+        int fresh = (int) Math.min(traces.size(), Math.max(0, added - cursor));
+        List<HeimdallTrace> result = new ArrayList<>(traces.subList(0, fresh));
+        java.util.Collections.reverse(result);
+        return result;
     }
 
     public synchronized List<HeimdallTrace> getAll() {

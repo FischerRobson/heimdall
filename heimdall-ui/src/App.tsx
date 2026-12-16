@@ -81,6 +81,12 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-gray-950 p-6">
+      {settled && !connected && (
+        // pages keep their last data; this says it is not live anymore
+        <div role="status" className="fixed top-0 inset-x-0 z-50 bg-rose-950/90 border-b border-rose-800 text-rose-300 font-mono text-xs text-center py-1.5">
+          connection to the application lost — reconnecting… the data shown is from before
+        </div>
+      )}
       <div className="max-w-5xl mx-auto">
         <h1 className="text-white font-mono text-2xl tracking-widest mb-8 flex items-center gap-3">
           HEIMDALL{' '}

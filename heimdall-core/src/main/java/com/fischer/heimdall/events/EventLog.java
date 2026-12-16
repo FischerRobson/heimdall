@@ -43,6 +43,19 @@ public class EventLog {
         return result;
     }
 
+    public synchronized long cursor() {
+        return seq;
+    }
+
+    /** Events after the one numbered {@code cursor}, oldest first. */
+    public synchronized List<HeimdallEvent> after(long cursor) {
+        List<HeimdallEvent> result = new ArrayList<>();
+        for (HeimdallEvent e : events) {
+            if (e.seq() > cursor) result.add(e);
+        }
+        return result;
+    }
+
     public synchronized void clear() {
         events.clear();
     }

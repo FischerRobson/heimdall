@@ -1,3 +1,4 @@
+import { useLiveChannel } from '../../hooks/useLive'
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import { useFeature } from '../../hooks/useFeatures'
 import {
@@ -69,7 +70,6 @@ interface StatsResponse {
   beans: BeanStats[]
 }
 
-const STATS_REFRESH_MS = 5000
 
 const SCOPE_COLORS: Record<string, { border: string; bg: string; text: string }> = {
   ApplicationScoped: { border: '#00e5a0', bg: 'rgba(0,229,160,0.08)', text: '#00e5a0' },
@@ -140,11 +140,10 @@ export function BeansPage({ data }: Props) {
       .catch(() => {})
   }, [])
 
-  useEffect(() => {
-    fetchStats()
-    const interval = setInterval(fetchStats, STATS_REFRESH_MS)
-    return () => clearInterval(interval)
-  }, [fetchStats])
+  useEffect(fetchStats, [fetchStats])
+
+  // then pushed with every collection
+  useLiveChannel<StatsResponse>('beans', ({ data }) => setStats(data))
 
   const clearStats = useCallback(() => {
     fetch(apiUrl('api/beans/stats'), { method: 'DELETE' })

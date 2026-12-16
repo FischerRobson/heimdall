@@ -1,24 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { HeimdallEvent } from '../types/errors'
-import { apiUrl } from '../utils/api'
+import { useLiveChannel } from './useLive'
 
-/** The event log (deploys, long GCs, manual changes...), refreshed every 5 s. */
+const KEEP = 500
+
+/** The event log (deploys, long GCs, manual changes...): all of it on subscribe, then the new ones. */
 export function useEvents(): HeimdallEvent[] {
   const [events, setEvents] = useState<HeimdallEvent[]>([])
 
-  useEffect(() => {
-    let stopped = false
-    const load = () => fetch(apiUrl('api/events'))
-      .then(res => (res.ok ? res.json() : []))
-      .then((data: HeimdallEvent[]) => { if (!stopped && Array.isArray(data)) setEvents(data) })
-      .catch(() => {})
-    load()
-    const interval = setInterval(load, 5000)
-    return () => {
-      stopped = true
-      clearInterval(interval)
-    }
-  }, [])
+  useLiveChannel<HeimdallEvent[]>('events', ({ initial, data }) => {
+    if (!Array.isArray(data)) return
+    setEvents(prev => (initial ? data : [...prev, ...data].slice(-KEEP)))
+  })
 
   return events
 }

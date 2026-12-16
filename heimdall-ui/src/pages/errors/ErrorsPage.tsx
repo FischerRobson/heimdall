@@ -1,3 +1,4 @@
+import { useLiveChannel } from '../../hooks/useLive'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useFeature } from '../../hooks/useFeatures'
 import { ErrorGroup } from '../../types/errors'
@@ -34,11 +35,14 @@ export function ErrorsPage() {
       .catch(err => setError(err.message))
   }, [])
 
-  useEffect(() => {
-    load()
-    const interval = setInterval(load, 3000)
-    return () => clearInterval(interval)
-  }, [load])
+  useEffect(load, [load])
+
+  // pushed when the errors change
+  useLiveChannel<ErrorGroup[]>('errors', ({ data }) => {
+    setGroups(data)
+    setError(null)
+    setNow(Date.now())
+  })
 
   const clear = () => {
     fetch(apiUrl('api/errors'), { method: 'DELETE' }).then(load).catch(() => {})

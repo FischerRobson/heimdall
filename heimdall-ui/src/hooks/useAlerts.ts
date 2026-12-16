@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Alert, AlertsResponse } from '../types/alerts'
-import { apiUrl } from '../utils/api'
+import { useLiveChannel } from './useLive'
 
 const NOTIFY_KEY = 'heimdall.notify'
 
@@ -28,35 +28,23 @@ export function newlyFiring(previous: Set<string> | null, active: Alert[]): Aler
 }
 
 /**
- * The alerts, polled every 5 s for the header badge; a browser notification for each
+ * The alerts, pushed by the live socket for the header badge; a browser notification for each
  * alert that starts firing, when the user turned them on.
  */
 export function useAlerts(): AlertsResponse | null {
   const [data, setData] = useState<AlertsResponse | null>(null)
   const seen = useRef<Set<string> | null>(null)
 
-  useEffect(() => {
-    let stopped = false
-    const load = () => fetch(apiUrl('api/alerts'))
-      .then(res => (res.ok ? res.json() : null))
-      .then((next: AlertsResponse | null) => {
-        if (stopped || !next) return
-        const fresh = newlyFiring(seen.current, next.active)
-        seen.current = new Set(next.active.filter(a => a.status === 'firing').map(a => a.id))
-        if (fresh.length > 0 && notificationsWanted() && typeof Notification !== 'undefined'
-          && Notification.permission === 'granted') {
-          fresh.forEach(a => new Notification('Heimdall alert', { body: a.message, tag: a.id }))
-        }
-        setData(next)
-      })
-      .catch(() => {})
-    load()
-    const interval = setInterval(load, 5000)
-    return () => {
-      stopped = true
-      clearInterval(interval)
+  // the current alerts when subscribing, then whenever they change
+  useLiveChannel<AlertsResponse>('alerts', ({ data: next }) => {
+    const fresh = newlyFiring(seen.current, next.active)
+    seen.current = new Set(next.active.filter(a => a.status === 'firing').map(a => a.id))
+    if (fresh.length > 0 && notificationsWanted() && typeof Notification !== 'undefined'
+      && Notification.permission === 'granted') {
+      fresh.forEach(a => new Notification('Heimdall alert', { body: a.message, tag: a.id }))
     }
-  }, [])
+    setData(next)
+  })
 
   return data
 }

@@ -135,6 +135,26 @@ Primeira fase do plano de execução dos itens P8–P13 e "Qualidade e projeto".
 - Página de traces: filtro "> X ms" e chips 2xx/3xx/4xx/5xx, combináveis com a busca, os filtros antigos e o filtro por endpoint; o export respeita todos.
 - Testes: `PathPatternsTest` e `ExcludePathsTest` (perfil com exclusões: sem trace, mas contado).
 
+### Fase 14 — Tempo real unificado e estados de UI (PLANO.md)
+
+- **Socket**: `live/LiveSocket` em `/heimdall/ws/live`.
+  - O cliente manda `{"subscribe": [...]}`, e cada mensagem substitui o conjunto anterior. Para cada canal novo, o `LiveHub` envia o estado atual com `initial: true`; depois, só as atualizações.
+  - Os dados só são calculados quando alguém assinou o canal. Cada payload é serializado uma vez por envio, e todo envio é fire-and-forget.
+- **Fontes**:
+  - a cada coleta: métricas, endpoints e beans;
+  - só quando mudam: alertas (assinatura de ids e status) e erros (`ErrorRegistry.version()`);
+  - traces e eventos: por cursor (`TraceRegistry.cursor()/since()`, `EventLog.cursor()/after()`), em lote a cada 1 s, com até 50 traces por envio.
+  - Os registros não conhecem o hub, então não há dependência circular.
+- **UI**:
+  - `LiveClient` (puro, testável com socket falso) mantém a assinatura igual aos canais com listener e, ao reconectar, pede tudo de novo;
+  - `LiveProvider`/`useLiveChannel`/`useLiveStatus`; o `useLiveMetrics` passou a usar o canal `metrics`.
+  - Trace, Endpoints, Beans, Errors, o badge de alertas e os marcadores do gráfico pararam de fazer polling. Os que dependem de leitura ativa (Connections, Docker, Scheduler, Cache, Profiling, App metrics, Memory/GC events, Audit) continuam com polling.
+- **Banner global** "connection to the application lost — reconnecting…".
+- **Estados de tela**: `LoadingState`/`EmptyState`/`ErrorState` em Trace (que antes engolia o erro), Connections, Docker e Threads; Beans e Dashboard já tinham no `App`.
+- `/heimdall/ws/metrics` mantido por compatibilidade.
+- **Validado no demo** com um cliente WebSocket cru: em 12 s, chegaram os estados iniciais, 4 updates de endpoints, 10 lotes de traces e 1 de alertas, e nada de canais não assinados.
+- **Testes:** `LiveSocketTest` (estado inicial e updates, erros só quando mudam, traces e eventos em lote, canais não assinados não chegam, canal desconhecido ignorado), `TraceRegistryTest.since…`, Vitest do `LiveClient` (assinatura, roteamento, reconexão) e um e2e que confere que há um único socket.
+
 ### Fase 13 — Acesso e auditoria (PLANO.md)
 
 - **Papéis** (`security/Role`): `heimdall.auth.token` dá admin; `heimdall.auth.read-token` dá leitura.

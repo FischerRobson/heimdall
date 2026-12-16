@@ -1,9 +1,14 @@
-import { useState, useEffect, useMemo, type ReactNode } from 'react'
+import { useLiveChannel } from '../../hooks/useLive'
+import { EmptyState, ErrorState, LoadingState } from '../../components/PageState'
+import { useState, useEffect, useMemo, useCallback, type ReactNode } from 'react'
 import { HeimdallSpan, HeimdallTrace } from '../../types/traces'
 import { CopyButton } from '../../components/CopyButton'
 import { downloadJson, timestampedName } from '../../utils/download'
 import { apiUrl } from '../../utils/api'
 import { hashParam, openPage } from '../../hooks/useHashPage'
+
+// GET /traces keeps heimdall.traces.limit (100 by default); the live list never grows past what it got
+const MAX_TRACES = 100
 
 const METHOD_COLORS: Record<string, string> = {
   GET:    '#00e5a0',
@@ -404,17 +409,37 @@ export function TracePage() {
 
   const clearEndpoint = () => openPage('trace')
 
-  useEffect(() => {
-    const fetchTraces = () => {
-      fetch(apiUrl('api/traces'))
-        .then(res => res.json())
-        .then(data => setTraces(Array.isArray(data) ? data : []))
-        .catch(() => {})
-    }
-    fetchTraces()
-    const interval = setInterval(fetchTraces, 3000)
-    return () => clearInterval(interval)
+  const [loadError, setLoadError]     = useState<string | null>(null)
+  const [loaded, setLoaded]           = useState(false)
+
+  const fetchTraces = useCallback(() => {
+    fetch(apiUrl('api/traces'))
+      .then(res => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
+      .then(data => {
+        setTraces(Array.isArray(data) ? data : [])
+        setLoadError(null)
+        setLoaded(true)
+      })
+      .catch(err => setLoadError(err.message))
   }, [])
+
+  useEffect(fetchTraces, [fetchTraces])
+
+  // the whole list when subscribing (and after a reconnect), then the new traces once a second
+  useLiveChannel<HeimdallTrace[]>('traces', ({ initial, data }) => {
+    if (!Array.isArray(data)) return
+    setLoaded(true)
+    if (initial) {
+      setTraces(data)
+      return
+    }
+    // newest first, like GET /traces; kept to what the server keeps
+    setTraces(prev => {
+      const fresh = [...data].reverse()
+      const ids = new Set(fresh.map(t => t.id))
+      return [...fresh, ...prev.filter(t => !ids.has(t.id))].slice(0, Math.max(prev.length, MAX_TRACES))
+    })
+  })
 
   const filtered = traces.filter(t => {
     if (endpoint && `${t.httpMethod} ${t.route}` !== endpoint) return false
@@ -530,10 +555,12 @@ export function TracePage() {
       </div>
 
       <div className="flex flex-col gap-1.5">
-        {filtered.length === 0 && (
-          <div className="flex items-center justify-center h-32 font-mono text-xs text-gray-700 tracking-widest uppercase">
-            no traces yet
-          </div>
+        {loadError && !loaded && <ErrorState text="could not load traces" detail={loadError} onRetry={fetchTraces} />}
+        {!loaded && !loadError && <LoadingState />}
+        {loaded && filtered.length === 0 && (
+          traces.length === 0
+            ? <EmptyState text="no traces yet" hint="requests to the application show up here as they happen" />
+            : <EmptyState text="no trace matches the filters" />
         )}
         {filtered.map(trace => {
           const isOpen = openTrace === trace.id

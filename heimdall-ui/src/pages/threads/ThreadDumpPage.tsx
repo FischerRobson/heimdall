@@ -7,6 +7,7 @@ import { apiUrl } from '../../utils/api'
 import { diffDumps, toJstackText } from './dumpUtils'
 import { TopThreads } from '../../components/TopThreads'
 import { VirtualThreads } from './VirtualThreads'
+import { EmptyState } from '../../components/PageState'
 import { ThreadCpu } from '../../types/metrics'
 
 const STATE_COLORS: Record<string, string> = {
@@ -353,9 +354,10 @@ export function ThreadDumpPage({ topThreads }: { topThreads?: ThreadCpu[] | null
       )}
 
       {!dump && !loading && (
-        <div className="flex items-center justify-center h-64 font-mono text-xs text-gray-700 tracking-widest uppercase">
-          no dump captured yet
-        </div>
+        <EmptyState
+          text="no dump captured yet"
+          hint={admin ? 'capture a dump to see every thread, its state and stack; capture two to compare them' : 'an admin session can capture dumps'}
+        />
       )}
 
       {dump && (

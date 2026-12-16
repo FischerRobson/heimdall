@@ -398,7 +398,8 @@ heimdall.alert.webhook.format=slack
 | POST | `/heimdall/api/threads/dump` | Capture a thread dump (also stored in history) |
 | GET | `/heimdall/api/threads/dumps` | Stored thread dumps, newest first (summaries) |
 | GET | `/heimdall/api/threads/dumps/{id}` | One stored thread dump |
-| WS | `/heimdall/ws/metrics` | Live metric snapshots (history on connect, then one per interval) |
+| WS | `/heimdall/ws/live` | Everything live on one socket: send `{"subscribe": ["metrics", "alerts", "events", "traces", "errors", "endpoints", "beans"]}` (any subset; each message replaces the set) and get `{channel, initial, data}`: each channel's state, then its updates |
+| WS | `/heimdall/ws/metrics` | Live metric snapshots only (history on connect, then one per interval); kept for existing clients |
 
 Heimdall's routes carry the `/heimdall/api` prefix themselves — it does not set `quarkus.rest.path`, so the host application's endpoints keep their own paths.
 
@@ -421,10 +422,6 @@ public class OrderService {
 ```
 
 Bean nodes in the dependency graph will be color-coded by health — green if healthy, amber if slow, red if errors detected.
-
-### Phase 3 — WebSocket live push *(done for the dashboard metrics; other pages still poll)*
-
-Replace the current polling model with a WebSocket connection. The server pushes metric snapshots as they are collected, eliminating unnecessary HTTP overhead and making the dashboard truly real-time with instant updates.
 
 ### Phase 6 — Kubernetes monitoring (`heimdall-kubernetes`)
 

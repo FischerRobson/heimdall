@@ -133,3 +133,17 @@ test('the admin sees the incident bundle and the audit of their actions', async 
   // the e2e login itself is audited
   await expect(page.getByText('/heimdall/api/auth/login').first()).toBeVisible()
 })
+
+test('one live socket feeds every page', async ({ authed: page }) => {
+  const sockets: string[] = []
+  page.on('websocket', ws => sockets.push(ws.url()))
+  await page.reload()
+  await expect(page.getByText('● live')).toBeVisible()
+  await page.getByRole('button', { name: 'trace' }).click()
+  // the demo's load generator keeps adding traces; they arrive without a reload
+  await expect(page.getByText('/orders').first()).toBeVisible({ timeout: 15_000 })
+  await page.getByRole('button', { name: 'endpoints' }).click()
+  await page.getByRole('button', { name: 'errors' }).click()
+  expect(sockets.filter(url => url.includes('/heimdall/ws/live'))).toHaveLength(1)
+  await expect(page.getByText('connection to the application lost')).toHaveCount(0)
+})

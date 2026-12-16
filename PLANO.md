@@ -96,7 +96,7 @@ Status: ☐ a fazer · ◐ em andamento · ☑ feito
   - flags da JVM.
   Botão no cabeçalho.
 
-### Fase 14 — Tempo real unificado e estados de UI (P2) ☐
+### Fase 14 — Tempo real unificado e estados de UI (P2) ☑
 - Um único WebSocket `/heimdall/ws/live` com canais (métricas, alertas, traces novos, eventos),
   com assinatura por página. As páginas que fazem polling (endpoints, beans, traces, erros)
   passam a receber push.

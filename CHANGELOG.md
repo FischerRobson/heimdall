@@ -10,6 +10,8 @@ use Heimdall, not for its developers.
 - **New Maven coordinates:** the libraries are now `io.github.fischerrobson:heimdall-core` (and `heimdall-docker`, `heimdall-cache`), published to **Maven Central** — no token or extra repository needed. Releases no longer go to GitHub Packages. Java packages are unchanged (`com.fischer.heimdall.*`).
 
 ### Added
+- **One live socket** (`/heimdall/ws/live`) with channels the page subscribes to: metrics, alerts, events, traces, errors, endpoints and bean stats. The trace, endpoints, beans, errors and alerts pages and the chart markers no longer poll; new traces and events arrive in batches once a second, alerts and errors only when they change. `/heimdall/ws/metrics` stays for existing clients.
+- A banner when the connection to the application is lost (the data shown stays, marked as old), and the shared loading, empty and error states on the trace, connections, Docker and thread pages.
 - **Read-only access**: `heimdall.auth.read-token` opens every page but no action; actions (every write, heap dump, JFR download, audit, incident bundle) answer 403 to it and the dashboard hides their buttons. `/heimdall/api/auth/status` and `/heimdall/api/features` report the role.
 - **Audit log** of actions, logins and refused attempts (`GET /heimdall/api/audit`, Runtime → audit, and the `heimdall.audit` log category). Sessions appear as a hash, never their id.
 - **Incident bundle**: `GET /heimdall/api/incident` and a header button download one zip with everything Heimdall knows at that moment.

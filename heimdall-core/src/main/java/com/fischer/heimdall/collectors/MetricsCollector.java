@@ -22,6 +22,7 @@ public class MetricsCollector {
 
     private final HeimdallSettings settings;
     private final com.fischer.heimdall.alerts.AlertService alerts;
+    private final com.fischer.heimdall.live.LiveHub live;
 
     @Scheduled(every = "${heimdall.scheduler.interval:3s}")
     void collect() {
@@ -31,6 +32,7 @@ public class MetricsCollector {
         metricsHistory.add(metricsSnapshot);
         metricsBroadcaster.broadcast(metricsSnapshot);
         alerts.evaluate(metrics);
+        live.collected(metricsSnapshot);
     }
 
 }

@@ -52,6 +52,8 @@ public class ErrorRegistry {
     EventLog events;
 
     private final AtomicLong ids = new AtomicLong();
+    // changes with every occurrence: the live stream pushes the list only when it moved
+    private final AtomicLong version = new AtomicLong();
     // access order: when full, the group not seen for longest goes
     private final LinkedHashMap<String, Group> groups = new LinkedHashMap<>(64, 0.75f, true);
     // exceptions already counted, by identity (Throwable doesn't override equals); weak, so
@@ -84,6 +86,11 @@ public class ErrorRegistry {
             else group.occurred(message(failure));
         }
         group.seenIn(source, traceId);
+        version.incrementAndGet();
+    }
+
+    public long version() {
+        return version.get();
     }
 
     /** A 5xx with no exception to show (an exception mapper answered it). */
@@ -91,6 +98,7 @@ public class ErrorRegistry {
         Group group = groupFor("HTTP " + status, route == null ? "(unknown route)" : route, null);
         group.occurred(null);
         group.seenIn(Source.TRACE, traceId);
+        version.incrementAndGet();
     }
 
     private Group groupFor(String type, String location, Throwable sample) {
@@ -127,6 +135,7 @@ public class ErrorRegistry {
             groups.clear();
         }
         seen.clear();
+        version.incrementAndGet();
     }
 
     static String location(StackTraceElement[] frames) {

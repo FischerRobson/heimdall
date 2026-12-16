@@ -1,3 +1,4 @@
+import { useLiveChannel } from '../../hooks/useLive'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useFeature } from '../../hooks/useFeatures'
 import { EndpointStats } from '../../types/endpoints'
@@ -5,7 +6,6 @@ import { apiUrl } from '../../utils/api'
 import { openPage } from '../../hooks/useHashPage'
 import { EmptyState, ErrorState, LoadingState } from '../../components/PageState'
 
-const REFRESH_MS = 3000
 
 type SortKey = 'calls' | 'requestsPerSecond' | 'errorRatePct' | 'clientErrors' | 'avgMs' | 'p50Ms' | 'p95Ms' | 'p99Ms' | 'maxMs' | 'route'
 
@@ -57,11 +57,13 @@ export function EndpointsPage() {
       .catch(err => setError(err.message))
   }, [])
 
-  useEffect(() => {
-    load()
-    const interval = setInterval(load, REFRESH_MS)
-    return () => clearInterval(interval)
-  }, [load])
+  useEffect(load, [load])
+
+  // after the first load, every collection pushes the stats
+  useLiveChannel<{ endpoints: EndpointStats[] }>('endpoints', ({ data }) => {
+    setEndpoints(data.endpoints)
+    setError(null)
+  })
 
   const reset = () => {
     fetch(apiUrl('api/endpoints/stats'), { method: 'DELETE' }).then(load).catch(() => {})

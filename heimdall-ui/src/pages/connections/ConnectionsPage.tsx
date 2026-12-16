@@ -1,3 +1,4 @@
+import { EmptyState, ErrorState, LoadingState } from '../../components/PageState'
 import { useState, useEffect } from 'react'
 import { apiUrl } from '../../utils/api'
 
@@ -293,16 +294,21 @@ function TypeSection({ type, connections }: { type: string; connections: Connect
 export function ConnectionsPage() {
   const [connections, setConnections] = useState<ConnectionInfo[]>([])
   const [loading, setLoading]         = useState(true)
+  const [error, setError]             = useState<string | null>(null)
 
   useEffect(() => {
     const fetchConnections = () => {
       fetch(apiUrl('api/connections'))
-        .then(res => res.json())
+        .then(res => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
         .then(data => {
           setConnections(Array.isArray(data) ? data : [])
+          setError(null)
           setLoading(false)
         })
-        .catch(() => setLoading(false))
+        .catch(err => {
+          setError(err.message)
+          setLoading(false)
+        })
     }
 
     fetchConnections()
@@ -320,21 +326,12 @@ export function ConnectionsPage() {
     return acc
   }, {} as Record<string, ConnectionInfo[]>)
 
-  if (loading) return (
-    <div className="flex items-center justify-center h-64">
-      <p className="font-mono text-xs text-gray-700 tracking-widest uppercase animate-pulse">
-        detecting connections...
-      </p>
-    </div>
-  )
-
-  if (connections.length === 0) return (
-    <div className="flex items-center justify-center h-64">
-      <p className="font-mono text-xs text-gray-700 tracking-widest uppercase">
-        no connections detected
-      </p>
-    </div>
-  )
+  if (loading) return <LoadingState text="detecting connections…" />
+  // keeps showing the last good list when a refresh fails
+  if (error && connections.length === 0) return <ErrorState text="could not read the connections — retrying" detail={error} />
+  if (connections.length === 0) {
+    return <EmptyState text="no connections detected" hint="datasources (Agroal, HikariCP), Redis, Kafka and RabbitMQ clients show up here when the application uses them" />
+  }
 
   return (
     <div className="p-6 max-w-full">
