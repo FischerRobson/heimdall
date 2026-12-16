@@ -282,6 +282,8 @@ heimdall.monitor.slow-threshold=500
 heimdall.monitor.error-rate-threshold=5
 # restrict method tracing to these packages (comma-separated)
 heimdall.tracing.packages=com.example
+# paths not to trace (globs: * within a segment, ** across); still counted in endpoint stats
+heimdall.tracing.exclude-paths=/health,/static/**
 ```
 
 ---

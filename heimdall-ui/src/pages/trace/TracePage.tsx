@@ -361,11 +361,32 @@ function TraceDetail({ trace, onClose }: { trace: HeimdallTrace; onClose: () => 
   )
 }
 
+const STATUS_CLASSES = ['2xx', '3xx', '4xx', '5xx'] as const
+type StatusClass = typeof STATUS_CLASSES[number]
+
+function statusClassOf(status: number): StatusClass {
+  if (status >= 500) return '5xx'
+  if (status >= 400) return '4xx'
+  if (status >= 300) return '3xx'
+  return '2xx'
+}
+
+const STATUS_CLASS_COLORS: Record<StatusClass, string> = {
+  '2xx': 'border-green-400 text-green-400 bg-green-400/5',
+  '3xx': 'border-sky-400 text-sky-400 bg-sky-400/5',
+  '4xx': 'border-amber-400 text-amber-400 bg-amber-400/5',
+  '5xx': 'border-rose-400 text-rose-400 bg-rose-400/5',
+}
+
 export function TracePage() {
   const [traces, setTraces]           = useState<HeimdallTrace[]>([])
   const [openTrace, setOpenTrace]     = useState<string | null>(null)
   const [activeFilter, setActiveFilter] = useState('all')
   const [search, setSearch]           = useState('')
+  // "slower than" filter in ms; empty = off
+  const [minDuration, setMinDuration] = useState('')
+  // status classes shown; all three = no filter
+  const [statusClasses, setStatusClasses] = useState<Set<StatusClass>>(() => new Set(STATUS_CLASSES))
   // "GET /orders/{id}" when opened from the endpoints page
   const [endpoint, setEndpoint]       = useState<string | null>(() => hashParam('endpoint'))
 
@@ -391,6 +412,9 @@ export function TracePage() {
 
   const filtered = traces.filter(t => {
     if (endpoint && `${t.httpMethod} ${t.route}` !== endpoint) return false
+    const slowerThan = Number(minDuration)
+    if (minDuration !== '' && !Number.isNaN(slowerThan) && t.duration < slowerThan) return false
+    if (!statusClasses.has(statusClassOf(t.status))) return false
     if (activeFilter === 'GET'    && t.httpMethod !== 'GET')    return false
     if (activeFilter === 'POST'   && t.httpMethod !== 'POST')   return false
     if (activeFilter === 'errors' && t.status < 400)            return false
@@ -421,7 +445,7 @@ export function TracePage() {
         </div>
       </div>
 
-      <div className="flex items-center gap-2 mb-4">
+      <div className="flex flex-wrap items-center gap-2 mb-4">
         <input
           type="text"
           placeholder="search path or method..."
@@ -429,6 +453,42 @@ export function TracePage() {
           onChange={e => setSearch(e.target.value)}
           className="bg-gray-900 border border-gray-700 rounded-md px-3 py-1.5 font-mono text-xs text-gray-200 outline-none focus:border-gray-500 placeholder-gray-700 w-52"
         />
+        <label className="flex items-center gap-1.5 font-mono text-xs text-gray-500" title="only traces slower than this">
+          &gt;
+          <input
+            type="number"
+            min={0}
+            inputMode="numeric"
+            placeholder="ms"
+            value={minDuration}
+            onChange={e => setMinDuration(e.target.value)}
+            aria-label="slower than (ms)"
+            className="bg-gray-900 border border-gray-700 rounded-md px-2 py-1.5 font-mono text-xs text-gray-200 outline-none focus:border-gray-500 placeholder-gray-700 w-20"
+          />
+          ms
+        </label>
+        <div className="flex gap-1" role="group" aria-label="status classes">
+          {STATUS_CLASSES.map(c => {
+            const on = statusClasses.has(c)
+            return (
+              <button
+                key={c}
+                aria-pressed={on}
+                onClick={() => setStatusClasses(prev => {
+                  const next = new Set(prev)
+                  if (next.has(c)) next.delete(c)
+                  else next.add(c)
+                  return next.size === 0 ? new Set(STATUS_CLASSES) : next
+                })}
+                className={`font-mono text-xs px-2 py-1.5 rounded border transition-all ${
+                  on ? STATUS_CLASS_COLORS[c] : 'border-gray-800 text-gray-600 hover:text-gray-400'
+                }`}
+              >
+                {c}
+              </button>
+            )
+          })}
+        </div>
         {endpoint && (
           <button
             onClick={clearEndpoint}

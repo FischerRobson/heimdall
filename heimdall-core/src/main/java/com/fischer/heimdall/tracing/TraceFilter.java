@@ -14,6 +14,7 @@ import com.fischer.heimdall.config.Feature;
 import com.fischer.heimdall.endpoints.EndpointStatsRegistry;
 import com.fischer.heimdall.endpoints.RouteTemplates;
 import com.fischer.heimdall.config.HeimdallSettings;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.resteasy.reactive.server.ServerRequestFilter;
 import org.jboss.resteasy.reactive.server.ServerResponseFilter;
 import org.jboss.resteasy.reactive.server.SimpleResourceInfo;
@@ -27,6 +28,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Optional;
 import java.util.Map;
 import java.util.UUID;
 
@@ -64,11 +67,23 @@ public class TraceFilter {
 
     private final EndpointStatsRegistry endpointStats;
 
+    // requests to these paths aren't traced (health checks, static files, noisy polling);
+    // their endpoint stats are still counted
+    @ConfigProperty(name = "heimdall.tracing.exclude-paths")
+    Optional<List<String>> excludePaths;
+
+    private volatile PathPatterns excluded;
+
     @ServerRequestFilter
     public void requestFilter(ContainerRequestContext ctx, SimpleResourceInfo resourceInfo) {
         if (!settings.isEnabled()) return;
         // don't trace the dashboard's own polling — it would flood the registry
         if (isHeimdallResource(resourceInfo)) return;
+
+        if (excludedPaths().matches(ctx.getUriInfo().getPath())) {
+            countOnly(ctx.getMethod(), routeTemplates.of(resourceInfo));
+            return;
+        }
 
         // headers, cookies and bodies are kept only when their feature is on (both off
         // by default in prod); the method, path and query parameters always are
@@ -123,6 +138,24 @@ public class TraceFilter {
         if (settings.isOn(Feature.CAPTURE_BODIES)) {
             trace.setResponseBody(extractResponseBody(resCtx));
         }
+    }
+
+    /** An excluded path: no trace, but the request still counts in the endpoint stats. */
+    private void countOnly(String httpMethod, String route) {
+        RoutingContext routingContext = currentVertxRequest.getCurrent();
+        if (routingContext == null || route == null) return;
+        long start = System.nanoTime();
+        routingContext.addEndHandler(ignored -> endpointStats.record(httpMethod, route,
+                System.nanoTime() - start, routingContext.response().getStatusCode()));
+    }
+
+    private PathPatterns excludedPaths() {
+        PathPatterns patterns = excluded;
+        if (patterns == null) {
+            patterns = PathPatterns.of(excludePaths == null ? null : excludePaths.orElse(null));
+            excluded = patterns;
+        }
+        return patterns;
     }
 
     private void complete(HeimdallTrace trace, RoutingContext routingContext) {

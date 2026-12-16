@@ -129,6 +129,12 @@ Primeira fase do plano de execução dos itens P8–P13 e "Qualidade e projeto".
 - UI: seletor 3m / 1h no gráfico; no 1h a área é a média e a linha tracejada é o máximo do minuto, atualizado a cada 15 s.
 - Validado no demo: 20 amostras por minuto (coleta de 3 s) e o minuto corrente parcial no fim.
 
+### Levantamento de 16/12/2026 — Fase 6 (filtros de tracing, parte do P3)
+
+- `heimdall.tracing.exclude-paths`: globs (`*` dentro de um segmento, `**` entre segmentos, `?` um caractere; `/static/**` também casa `/static`), compilados uma vez em `PathPatterns`. O `TraceFilter` não cria trace para esses paths, mas registra a request nas stats por endpoint (`countOnly`).
+- Página de traces: filtro "> X ms" e chips 2xx/3xx/4xx/5xx, combináveis com a busca, os filtros antigos e o filtro por endpoint; o export respeita todos.
+- Testes: `PathPatternsTest` e `ExcludePathsTest` (perfil com exclusões: sem trace, mas contado).
+
 ### Tracing (revisão anterior)
 
 Já feitos antes desta revisão: `tags` automáticas por parâmetro + `Heimdall.tag()`, captura de request/response body com redação de campos sensíveis, contexto de trace em Vert.x context locals.
@@ -161,9 +167,8 @@ Já feitos antes desta revisão: `tags` automáticas por parâmetro + `Heimdall.
 - Propagar `traceparent` em chamadas HTTP de saída (REST Client).
 - Amostragem configurável (`heimdall.tracing.sample-rate`) e limite de tamanho do registro em bytes, não só em quantidade.
 - Rastrear classes fora da convenção de nome (hoje só `*Resource/*Service/*Repository/*Dao` ou pacotes configurados).
-- Filtros na página de traces por duração ("mais lento que X ms") e por status, além da busca por path/método.
-- `heimdall.tracing.exclude-paths` para ignorar health checks, estáticos e outros paths ruidosos.
-- Detecção de N+1 (mesma query repetida dentro de um trace), depois que os spans de SQL existirem.
+- Detecção de N+1 (mesma query repetida dentro de um trace) — **bloqueada pelos spans de SQL** acima.
+- (Filtros por duração/status e `exclude-paths`: concluídos na Fase 6, ver seção 1.)
 
 ### P4 — Segurança mínima (bloqueador para sair do ambiente local)
 - Concluído na Fase 1 (ver seção 1): `heimdall.enabled` por perfil, token, flags por recurso. O CORS já não fica no core (só no `%dev` do demo) e as respostas de erro já não expõem `e.getMessage()`.

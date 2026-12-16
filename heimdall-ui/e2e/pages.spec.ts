@@ -67,3 +67,12 @@ test('the chart switches to the per-minute history', async ({ authed: page }) =>
   await expect(page.getByRole('button', { name: '1h' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('.recharts-surface').first()).toBeVisible()
 })
+
+test('traces can be filtered by duration and status class', async ({ authed: page }) => {
+  await page.getByRole('button', { name: 'trace' }).click()
+  await expect(page.getByText('/orders').first()).toBeVisible({ timeout: 15_000 })
+  await page.getByLabel('slower than (ms)').fill('300')
+  // only the slow report (400–900 ms) is that slow in the demo
+  await expect(page.getByText('/orders/report').first()).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText(/\/orders\/\d+/)).toHaveCount(0)
+})

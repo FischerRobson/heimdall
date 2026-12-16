@@ -16,6 +16,8 @@ use Heimdall, not for its developers.
 - JVM details in every snapshot: non-heap, metaspace and each memory pool, direct/mapped buffers, classes, file descriptors, container (cgroup) limits, the top 10 threads by CPU and the allocation rate. Each garbage collection is recorded (`GET /heimdall/api/metrics/gc/events`), with longest and total GC time over the last minute.
 - **Memory page** (pools, buffers, container limits, GC timeline), an off-heap card on the dashboard, new chart series (off-heap, allocation, GC time) and live top CPU threads on the threads page.
 - One hour of history: every collection is also folded into a per-minute average and maximum (`heimdall.history.long-limit`, default 60 minutes), served at `/heimdall/api/metrics/history?range=1h` and shown by the chart's new 3m / 1h switch (dashed line = the minute's max).
+- `heimdall.tracing.exclude-paths` (globs) keeps noisy paths out of the trace list while still counting them in the endpoint stats.
+- The trace list filters by minimum duration ("slower than X ms") and by status class (2xx/3xx/4xx/5xx).
 - Per-method stats gain p50/p95/p99, calls per second and the error rate of the last minute.
 - `heimdall-demo` has a load generator (on in dev mode) so the dashboard has live data.
 
