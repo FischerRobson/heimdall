@@ -55,7 +55,7 @@ Status: ☐ a fazer · ◐ em andamento · ☑ feito
   GC longo, nível de log alterado, job pausado, cache invalidado. Ficam num anel de eventos
   com `GET /heimdall/api/events` e aparecem como linhas verticais no `MetricsChart`.
 
-### Fase 12 — Alertas (P1) ☐
+### Fase 12 — Alertas (P1) ☑
 - `AlertService` avalia cada coleta. Regras:
   - heap %;
   - CPU do processo;

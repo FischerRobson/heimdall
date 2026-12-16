@@ -55,6 +55,34 @@ public class LatencyHistogram {
                 valueAt(snapshot, total, 0.99));
     }
 
+    /** The bucket counts right now: subtract two of them for the percentiles of an interval. */
+    public long[] counts() {
+        long[] snapshot = new long[counts.length()];
+        for (int i = 0; i < snapshot.length; i++) snapshot[i] = counts.get(i);
+        return snapshot;
+    }
+
+    /**
+     * A percentile (ms) of the calls between two {@link #counts()}; -1 with fewer than
+     * {@code minCalls} calls in between. Bucket upper bounds, so up to ~15% high.
+     */
+    public static double percentileBetween(long[] before, long[] after, double quantile, long minCalls) {
+        long[] delta = new long[after.length];
+        long total = 0;
+        for (int i = 0; i < after.length; i++) {
+            delta[i] = Math.max(0, after[i] - (before == null ? 0 : before[i]));
+            total += delta[i];
+        }
+        if (total == 0 || total < minCalls) return -1;
+        long rank = (long) Math.ceil(quantile * total);
+        long seen = 0;
+        for (int i = 0; i < delta.length; i++) {
+            seen += delta[i];
+            if (seen >= rank) return toMs(i == BOUNDED_BUCKETS ? upperBoundNanos(BOUNDED_BUCKETS) : upperBoundNanos(i));
+        }
+        return toMs(upperBoundNanos(BOUNDED_BUCKETS));
+    }
+
     private double valueAt(long[] snapshot, long total, double quantile) {
         long rank = (long) Math.ceil(quantile * total);
         long seen = 0;

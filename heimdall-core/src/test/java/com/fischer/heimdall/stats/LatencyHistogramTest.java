@@ -75,4 +75,16 @@ class LatencyHistogramTest {
         assertTrue(actual >= expected * 0.99 && actual <= expected * 1.16,
                 "expected ~" + expected + " but was " + actual);
     }
+
+    @Test
+    void percentileBetweenTwoSnapshotsOnlySeesTheCallsInBetween() {
+        LatencyHistogram h = new LatencyHistogram();
+        for (int i = 0; i < 100; i++) h.record(5_000_000_000L);   // 5 s, before the window
+        long[] before = h.counts();
+        for (int i = 0; i < 100; i++) h.record(10_000_000L);      // 10 ms, in the window
+        double p95 = LatencyHistogram.percentileBetween(before, h.counts(), 0.95, 10);
+        assertTrue(p95 >= 10 && p95 <= 11.5, "p95 " + p95);
+        assertEquals(-1, LatencyHistogram.percentileBetween(h.counts(), h.counts(), 0.95, 1), "no calls in between");
+        assertEquals(-1, LatencyHistogram.percentileBetween(before, h.counts(), 0.95, 1000), "too few calls");
+    }
 }

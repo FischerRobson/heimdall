@@ -119,3 +119,9 @@ test('errors page groups the demo failures and links to their traces', async ({ 
   await page.getByRole('row').nth(1).getByRole('button').first().click()
   await expect(page.getByRole('button', { name: /open \d+ traces/ }).first()).toBeVisible()
 })
+
+test('alerts page lists the rules', async ({ authed: page }) => {
+  await page.getByRole('button', { name: 'alerts', exact: true }).click()
+  await expect(page.getByText('endpoint-p95')).toBeVisible()
+  await expect(page.getByText('heap', { exact: true })).toBeVisible()
+})

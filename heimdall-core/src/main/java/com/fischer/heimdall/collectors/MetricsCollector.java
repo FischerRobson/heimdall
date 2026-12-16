@@ -21,6 +21,7 @@ public class MetricsCollector {
     private final MetricsBroadcaster metricsBroadcaster;
 
     private final HeimdallSettings settings;
+    private final com.fischer.heimdall.alerts.AlertService alerts;
 
     @Scheduled(every = "${heimdall.scheduler.interval:3s}")
     void collect() {
@@ -29,6 +30,7 @@ public class MetricsCollector {
         MetricsSnapshot metricsSnapshot = new MetricsSnapshot(metrics);
         metricsHistory.add(metricsSnapshot);
         metricsBroadcaster.broadcast(metricsSnapshot);
+        alerts.evaluate(metrics);
     }
 
 }

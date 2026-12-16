@@ -135,6 +135,24 @@ Primeira fase do plano de execução dos itens P8–P13 e "Qualidade e projeto".
 - Página de traces: filtro "> X ms" e chips 2xx/3xx/4xx/5xx, combináveis com a busca, os filtros antigos e o filtro por endpoint; o export respeita todos.
 - Testes: `PathPatternsTest` e `ExcludePathsTest` (perfil com exclusões: sem trace, mas contado).
 
+### Fase 12 — Alertas (PLANO.md)
+
+- `alerts/`:
+  - `AlertRule` (9 regras);
+  - `AlertEngine`: máquina de estados pura, sem relógio nem CDI. Fluxo ok → pendente → disparado → resolvido. Histerese: resolve em 90% do limiar. Um sujeito que some (endpoint sem tráfego, pool removido) resolve com "no longer reported". Histórico de 100.
+  - `AlertService`: avalia cada coleta do `MetricsCollector` sem nunca lançar.
+  - `AlertNotifier`: webhook JSON ou Slack via `java.net.http`, numa thread própria; 3 retries (2 s / 10 s / 30 s) só para erro de rede, 429 e 5xx; fila de até 100; a URL nunca vai para o log, só o host.
+- **p95 por janela**: o histograma do endpoint é cumulativo, então o `LatencyHistogram` ganhou `counts()` e `percentileBetween`, que fazem a diferença entre o snapshot de cerca de 1 min atrás e o atual.
+- **Mínimos e frequência**: p95 e taxa de 5xx exigem 10 chamadas no minuto; pools e Kafka são lidos a cada 30 s, porque passam por MBeans ou por sonda TCP.
+- UI:
+  - badge "N alerts firing" no cabeçalho;
+  - página **Alerts** com ativos, histórico, regras e o botão "notify me" (Notification API, guardado em `localStorage`).
+  - **Sem push pelo WebSocket nesta fase**: a UI faz polling de 5 s. O push fica com o WebSocket unificado da Fase 14.
+- Validado no demo:
+  - com `endpoint-p95.threshold=100`, `GET /orders/report` disparou e a mensagem Slack chegou ao receptor local;
+  - `/orders/fail` fica abaixo de 10 chamadas por minuto e não alerta, como esperado.
+- Testes: `AlertEngineTest`, `AlertNotifierTest` (servidor HTTP local: JSON, escape no Slack, retry em 500, sem retry em 404, URL não-http recusada), `AlertsApiTest` (perfil com limiar baixo), `LatencyHistogramTest`; Vitest de `newlyFiring`; e2e da página.
+
 ### Fase 11 — Erros e eventos (PLANO.md)
 
 - `errors/ErrorRegistry`: agrupa por tipo + primeiro frame da aplicação (pula JDK, Quarkus, Vert.x, Hibernate, proxies CDI...).

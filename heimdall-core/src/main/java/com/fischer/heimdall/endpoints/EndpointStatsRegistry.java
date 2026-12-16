@@ -37,6 +37,13 @@ public class EndpointStatsRegistry {
                 .toList();
     }
 
+    /** Latency bucket counts per "METHOD route", for percentiles over an interval. */
+    public java.util.Map<String, long[]> histograms() {
+        java.util.Map<String, long[]> result = new java.util.HashMap<>();
+        stats.forEach((key, s) -> result.put(key, s.histogramCounts()));
+        return result;
+    }
+
     public void reset() {
         stats.clear();
     }

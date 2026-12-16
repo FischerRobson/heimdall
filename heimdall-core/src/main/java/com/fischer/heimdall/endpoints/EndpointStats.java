@@ -29,6 +29,10 @@ public class EndpointStats {
         lastCalledAt = System.currentTimeMillis();
     }
 
+    long[] histogramCounts() {
+        return histogram.counts();
+    }
+
     public EndpointStatsView snapshot(String httpMethod, String route) {
         long n = calls.get();
         LatencyHistogram.Percentiles p = histogram.percentiles();

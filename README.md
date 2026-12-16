@@ -183,6 +183,7 @@ The Heimdall dashboard provides:
 - **Endpoints** — every route of your application with requests/s, error rate, 4xx count and p50/p95/p99 latency; click a row for its traces
 - **Bean dependency graph** — visualize your CDI bean tree with focus, search, and scope filters
 - **Connection panel** — auto-detected connection pools with live stats
+- **Alerts** — heap, CPU, blocked threads, deadlocks, pool usage, Kafka lag, endpoint p95 and 5xx rate, time in GC; a badge in the header, an Alerts page, browser notifications and a JSON or Slack webhook
 - **Errors page** — exceptions grouped by type and the application frame that threw them (5xx traces, monitored methods, ERROR logs), with counts, a sample stack and links to the failing traces; deploys, long GC pauses and manual changes appear as markers on the dashboard chart
 - **Diagnostics page** — live class histogram with growth between captures (`heimdall.features.heap-histogram`), JVM flags and collectors, native memory by category (with `-XX:NativeMemoryTracking=summary`); the threads page also captures a full dump that includes virtual threads
 - **Metrics page** — any Micrometer meter of the application, picked from a filterable list and charted live (counters per second, timer mean/rate/max, gauges); needs a Micrometer registry in the application
@@ -313,6 +314,33 @@ heimdall.tracing.packages=com.example
 heimdall.tracing.exclude-paths=/health,/static/**
 ```
 
+#### Alerts
+
+Every rule is on by default; it fires after its value stays above the threshold for the
+duration (`for`) and resolves at 90% of the threshold. Fired and resolved alerts show in
+the header, on the Alerts page, as chart markers, in the log (WARN) and, when set, on a
+webhook.
+
+```properties
+heimdall.alert.enabled=true
+# rule              default threshold   default for
+# heap              90 (% of max heap)  1m
+# cpu               90 (% process CPU)  2m
+# blocked-threads   10                  1m
+# deadlock          0 (any)             0s
+# pool              90 (% of max)       1m   Agroal / HikariCP, checked every 30 s
+# kafka-lag         1000 (records)      2m
+# endpoint-p95      1000 (ms, last min) 2m   with at least 10 calls in the minute
+# endpoint-errors   5 (% 5xx, last min) 1m   with at least 10 calls in the minute
+# gc-time           10 (% of the minute) 1m
+heimdall.alert.heap.threshold=85
+heimdall.alert.heap.for=2m
+heimdall.alert.kafka-lag.enabled=false
+# POSTed on fire and resolve, retried with backoff; json (Heimdall's payload) or slack
+heimdall.alert.webhook.url=https://hooks.slack.com/services/...
+heimdall.alert.webhook.format=slack
+```
+
 ---
 
 ## API reference
@@ -337,6 +365,7 @@ heimdall.tracing.exclude-paths=/health,/static/**
 | POST | `/heimdall/api/scheduler/jobs/{id}/pause` · `/resume` | Pause or resume a job |
 | GET | `/heimdall/api/cache` | Caches and their size (`heimdall-cache`) |
 | DELETE | `/heimdall/api/cache/{name}` · `/heimdall/api/cache` | Invalidate one cache / all of them |
+| GET | `/heimdall/api/alerts` | Active alerts, history and rules (`DELETE /alerts/history` clears the history) |
 | GET · DELETE | `/heimdall/api/errors` | Errors grouped by type and location / clear them |
 | GET | `/heimdall/api/events?since=<ms>` | Startup, long GC pauses, new errors, log level, job and cache changes |
 | POST | `/heimdall/api/diagnostics/histogram?live=false&top=200` | Objects and bytes per class (`live=true` runs a full GC first) |
@@ -390,19 +419,6 @@ Bean nodes in the dependency graph will be color-coded by health — green if he
 ### Phase 3 — WebSocket live push *(done for the dashboard metrics; other pages still poll)*
 
 Replace the current polling model with a WebSocket connection. The server pushes metric snapshots as they are collected, eliminating unnecessary HTTP overhead and making the dashboard truly real-time with instant updates.
-
-### Phase 4 — Alerting
-
-Configure thresholds in `application.properties`:
-
-```properties
-heimdall.alert.heap.threshold=80
-heimdall.alert.cpu.threshold=90
-heimdall.alert.thread.blocked.threshold=5
-heimdall.alert.pool.usage.threshold=85
-```
-
-Alerts appear as badges in the dashboard header and as a dedicated alert panel showing current and recent triggered alerts. Browser notifications via the Web Notifications API are also planned.
 
 ### Phase 6 — Kubernetes monitoring (`heimdall-kubernetes`)
 

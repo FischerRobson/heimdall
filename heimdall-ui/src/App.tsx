@@ -7,6 +7,7 @@ import { JvmInfo } from './components/JvmInfo'
 import { BifrostLoader } from './components/BifrostLoader'
 import { DashboardPage } from './pages/dashboard/DashboardPage'
 import { apiUrl } from './utils/api'
+import { useAlerts } from './hooks/useAlerts'
 import { useFeature } from './hooks/useFeatures'
 
 // the dashboard is the landing page and stays in the main bundle; the other pages are
@@ -20,15 +21,16 @@ const MemoryPage      = lazy(() => import('./pages/memory/MemoryPage').then(m =>
 const RuntimePage     = lazy(() => import('./pages/runtime/RuntimePage').then(m => ({ default: m.RuntimePage })))
 const DiagnosticsPage = lazy(() => import('./pages/diagnostics/DiagnosticsPage').then(m => ({ default: m.DiagnosticsPage })))
 const ErrorsPage      = lazy(() => import('./pages/errors/ErrorsPage').then(m => ({ default: m.ErrorsPage })))
+const AlertsPage      = lazy(() => import('./pages/alerts/AlertsPage').then(m => ({ default: m.AlertsPage })))
 const AppMetricsPage  = lazy(() => import('./pages/appmetrics/AppMetricsPage').then(m => ({ default: m.AppMetricsPage })))
 const ProfilingPage   = lazy(() => import('./pages/profiling/ProfilingPage').then(m => ({ default: m.ProfilingPage })))
 const ThreadDumpPage  = lazy(() => import('./pages/threads/ThreadDumpPage').then(m => ({ default: m.ThreadDumpPage })))
 
-type Page = 'dashboard' | 'runtime' | 'profiling' | 'metrics' | 'diagnostics' | 'errors' | 'memory' | 'docker' | 'beans' | 'trace' | 'endpoints' | 'conns' | 'threads'
+type Page = 'dashboard' | 'alerts' | 'runtime' | 'profiling' | 'metrics' | 'diagnostics' | 'errors' | 'memory' | 'docker' | 'beans' | 'trace' | 'endpoints' | 'conns' | 'threads'
 
 // navigation, grouped so it still scans once more pages arrive
 const NAV: readonly { group: string, pages: readonly Page[] }[] = [
-  { group: 'overview', pages: ['dashboard'] },
+  { group: 'overview', pages: ['dashboard', 'alerts'] },
   { group: 'jvm', pages: ['memory', 'threads', 'diagnostics', 'profiling'] },
   { group: 'app', pages: ['endpoints', 'trace', 'errors', 'beans', 'conns', 'metrics', 'runtime'] },
   { group: 'infra', pages: ['docker'] },
@@ -42,6 +44,8 @@ export function App() {
   const [page, setPage] = useHashPage(PAGES, 'dashboard')
   const [hoveredPage, setHoveredPage] = useState<string | null>(null)
   const jfr = useFeature('jfr')
+  const alerts = useAlerts()
+  const firing = alerts?.active.filter(a => a.status === 'firing').length ?? 0
 
   // the bean graph doesn't change at runtime — load it once, retrying until it works
   useEffect(() => {
@@ -82,6 +86,15 @@ export function App() {
           {connected
             ? <span className="text-green-400 text-sm">● live</span>
             : <span className="text-red-400 text-sm">● offline</span>}
+          {firing > 0 && (
+            <button
+              onClick={() => setPage('alerts')}
+              className="font-mono text-xs tracking-normal px-2 py-0.5 rounded border border-rose-500 text-rose-400 bg-rose-400/10 hover:bg-rose-400/20"
+              title={alerts?.active.filter(a => a.status === 'firing').map(a => a.message).join('\n')}
+            >
+              {firing} alert{firing > 1 ? 's' : ''} firing
+            </button>
+          )}
           {metrics && <JvmInfo data={metrics.jvmInfo} />}
         </h1>
         <nav className="flex flex-wrap items-end gap-x-4 gap-y-2 mb-2">
@@ -123,6 +136,7 @@ export function App() {
           {page === 'trace' && <TracePage />}
           {page === 'endpoints' && <EndpointsPage />}
           {page === 'errors' && <ErrorsPage />}
+          {page === 'alerts' && <AlertsPage data={alerts} />}
           {page === 'conns' && <ConnectionsPage />}
           {page === 'threads' && <ThreadDumpPage topThreads={metrics?.topThreads} />}
           {page === 'memory' && <MemoryPage metrics={metrics} />}

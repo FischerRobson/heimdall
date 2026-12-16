@@ -12,6 +12,7 @@ export const MARKER_COLORS: Record<string, string> = {
   startup: '#4ade80',
   gc: '#fbbf24',
   error: '#fb7185',
+  alert: '#f43f5e',
   'log-level': '#38bdf8',
   scheduler: '#a78bfa',
   cache: '#a78bfa',
