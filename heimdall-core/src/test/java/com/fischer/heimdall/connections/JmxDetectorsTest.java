@@ -18,10 +18,8 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Detectors that read client metrics from JMX, fed with fake MBeans. */
 @QuarkusTest
 class JmxDetectorsTest {
-
     @Inject
     KafkaConnection kafka;
 
@@ -48,8 +46,6 @@ class JmxDetectorsTest {
         assertTrue(detect(redis::detect).isEmpty());
         assertTrue(detect(rabbit::detect).isEmpty());
     }
-
-    // --- Kafka ------------------------------------------------------------------
 
     @Test
     void kafkaConsumerMergesFetchAndCoordinatorMetrics() {
@@ -82,7 +78,6 @@ class JmxDetectorsTest {
 
     @Test
     void kafkaPerTopicBeansDoNotOverwriteClientTotals() {
-        // the client publishes one bean per client and one per topic, both matching the query
         mbeans.register("kafka.consumer:type=consumer-fetch-manager-metrics,client-id=c1",
                         Map.of("records-lag-max", 10.0, "bytes-consumed-rate", 900.0))
                 .register("kafka.consumer:type=consumer-fetch-manager-metrics,client-id=c1,topic=orders",
@@ -94,7 +89,6 @@ class JmxDetectorsTest {
 
     @Test
     void kafkaMetricsWithoutDataAreSkipped() {
-        // the Kafka client reports NaN / -Infinity until it has fetched something
         mbeans.register("kafka.consumer:type=consumer-fetch-manager-metrics,client-id=idle",
                 Map.of("records-lag-max", Double.NEGATIVE_INFINITY, "fetch-rate", Double.NaN));
 
@@ -120,12 +114,8 @@ class JmxDetectorsTest {
         assertEquals("Kafka Producer", byName(producers, "bad-producer").getTechnology());
     }
 
-    // --- HikariCP ---------------------------------------------------------------
-
     @Test
     void hikariPoolReadsPoolAndConfigBeans() {
-        // the names and attributes HikariCP really registers (register-mbeans=true):
-        // the pool name is inside the "type" value, the max size lives on the config bean
         mbeans.register("com.zaxxer.hikari:type=Pool (orders-db)", Map.of(
                         "ActiveConnections", 4, "IdleConnections", 6,
                         "TotalConnections", 10, "ThreadsAwaitingConnection", 0))
@@ -149,7 +139,7 @@ class JmxDetectorsTest {
 
         ConnectionInfo pool = single(detect(hikari::detect));
         assertEquals(ConnectionStatus.DEGRADED, pool.getStatus());
-        // no config bean -> max unknown, usage not computed
+
         assertEquals(0, pool.getStats().get("maxConnections"));
         assertEquals(0.0, pool.getStats().get("usagePercent"));
     }
@@ -165,8 +155,6 @@ class JmxDetectorsTest {
                 .statusCode(200)
                 .body("find { it.technology == 'HikariCP' }.name", equalTo("api-db"));
     }
-
-    // --- Redis ------------------------------------------------------------------
 
     @Test
     void redisClientsFromJmx() {
@@ -184,12 +172,10 @@ class JmxDetectorsTest {
         assertEquals(2, lettuce.getStats().get("activeCount"));
         assertEquals(8, lettuce.getStats().get("maxConnections"));
 
-        ConnectionInfo redisson = byName(found, "Redis"); // no name key -> default name
+        ConnectionInfo redisson = byName(found, "Redis");
         assertEquals("Redisson", redisson.getTechnology());
         assertEquals(9, redisson.getStats().get("freeConnections"));
     }
-
-    // --- RabbitMQ ---------------------------------------------------------------
 
     @Test
     void rabbitFromJmx() {
@@ -209,7 +195,7 @@ class JmxDetectorsTest {
     void severalClientMBeansGiveUniqueCardsAndEmptyOnesAreSkipped() {
         mbeans.register("com.rabbitmq:type=Metrics,id=1", Map.of("PublishedMessages", 1L))
                 .register("com.rabbitmq:type=Metrics,id=2", Map.of("PublishedMessages", 2L))
-                // a client MBean without any of the numbers Heimdall reads
+
                 .register("com.rabbitmq:type=Other", Map.of("Something", "x"));
 
         List<String> names = detect(rabbit::detect).stream().map(ConnectionInfo::getName).sorted().toList();
@@ -230,8 +216,6 @@ class JmxDetectorsTest {
 
         assertEquals(ConnectionStatus.DEGRADED, single(detect(rabbit::detect)).getStatus());
     }
-
-    // ---------------------------------------------------------------------------
 
     private static List<ConnectionInfo> detect(Consumer<List<ConnectionInfo>> detector) {
         List<ConnectionInfo> result = new ArrayList<>();

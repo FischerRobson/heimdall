@@ -13,13 +13,8 @@ import jakarta.enterprise.context.ApplicationScoped;
 
 import java.util.Set;
 
-/**
- * The application's "sign-in" in tests: {@code X-Test-User: alice:ops,dev} is user alice
- * with roles ops and dev. Without the header the caller is anonymous.
- */
 @ApplicationScoped
 public class HeaderAuthMechanism implements HttpAuthenticationMechanism {
-
     @Override
     public Uni<SecurityIdentity> authenticate(RoutingContext context, IdentityProviderManager identityProviderManager) {
         String header = context.request().getHeader("X-Test-User");

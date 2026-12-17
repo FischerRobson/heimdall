@@ -19,14 +19,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
-/**
- * The hub: reads a few fixed endpoints of each instance (metrics, endpoint stats, alerts,
- * version) in parallel and puts them side by side. Never forwards arbitrary paths, so
- * the hub can't be used to reach anything but those reads.
- */
 @ApplicationScoped
 public class HubService {
-
     private static final Logger LOG = Logger.getLogger(HubService.class);
     static final Duration TIMEOUT = Duration.ofSeconds(3);
     static final long CACHE_MS = 2_000;
@@ -130,7 +124,6 @@ public class HubService {
         return mapper.readTree(response.body());
     }
 
-    /** Endpoints an older Heimdall may not have. */
     private JsonNode optional(HubInstance instance, String api) {
         try {
             return get(instance, api);

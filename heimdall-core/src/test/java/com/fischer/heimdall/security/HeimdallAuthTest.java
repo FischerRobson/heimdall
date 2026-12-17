@@ -14,11 +14,9 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** heimdall.auth.token set: the API and the WebSocket need it, the dashboard files don't. */
 @QuarkusTest
 @TestProfile(HeimdallAuthTest.Profile.class)
 class HeimdallAuthTest {
-
     static final String TOKEN = "s3cret-token";
 
     public static class Profile implements QuarkusTestProfile {
@@ -31,7 +29,7 @@ class HeimdallAuthTest {
     @ParameterizedTest
     @ValueSource(strings = {"/heimdall/api/metrics", "/heimdall/api/traces", "/heimdall/api/features",
             "/heimdall/api/metrics/heapdump", "/heimdall/ws/metrics",
-            // matrix parameters and doubled slashes: JAX-RS ignores them, the guard must too
+
             "/heimdall/api;x=1/metrics", "/heimdall;x/api/metrics", "/heimdall//api/metrics",
             "/heimdall/api/metrics;x", "/heimdall/ws;x/metrics", "/heimdall/api/auth;x/../metrics"})
     void dataNeedsTheToken(String path) {
@@ -70,7 +68,6 @@ class HeimdallAuthTest {
                 .cookie(SessionTokens.COOKIE, notNullValue())
                 .extract().cookie(SessionTokens.COOKIE);
 
-        // a random session id, never the token itself
         assertNotEquals(TOKEN, session);
         assertFalse(session.contains(TOKEN));
 
@@ -120,7 +117,7 @@ class HeimdallAuthTest {
         given().cookie(SessionTokens.COOKIE, session).get("/heimdall/api/metrics").then().statusCode(200);
 
         given().cookie(SessionTokens.COOKIE, session).post("/heimdall/api/auth/logout").then().statusCode(204);
-        // a copy of the cookie kept elsewhere no longer works
+
         given().cookie(SessionTokens.COOKIE, session).get("/heimdall/api/metrics").then().statusCode(401);
     }
 

@@ -16,7 +16,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @QuarkusTest
 class MetricsSocketTest {
-
     @Inject
     BasicWebSocketConnector connector;
 
@@ -42,7 +41,6 @@ class MetricsSocketTest {
             assertNotNull(history, "the stored history is sent on connect");
             assertTrue(history.startsWith("["), history);
 
-            // returns without waiting for the client — the push arrives on its own
             broadcaster.broadcast(new MetricsSnapshot(metricsService.getMetrics()));
 
             String pushed = messages.poll(5, TimeUnit.SECONDS);

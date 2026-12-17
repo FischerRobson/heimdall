@@ -14,7 +14,6 @@ import java.util.Map;
 @Produces(MediaType.APPLICATION_JSON)
 @RequiredArgsConstructor
 public class AlertsResource {
-
     private final AlertService alerts;
     private final AlertNotifier notifier;
 

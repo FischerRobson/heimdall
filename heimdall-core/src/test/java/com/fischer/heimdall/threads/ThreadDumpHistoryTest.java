@@ -8,7 +8,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ThreadDumpHistoryTest {
-
     @Test
     void keepsNewestDumpsUpToLimit() {
         ThreadDumpHistory history = new ThreadDumpHistory();

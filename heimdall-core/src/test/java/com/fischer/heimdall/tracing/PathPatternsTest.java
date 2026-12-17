@@ -7,7 +7,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class PathPatternsTest {
-
     private final PathPatterns patterns = PathPatterns.of(List.of(
             "/health", "/static/**", "/api/*/ping", "/v?/status", " ", "files/*.txt"));
 

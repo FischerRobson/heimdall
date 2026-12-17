@@ -5,17 +5,8 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.util.Optional;
 
-/**
- * <ul>
- *   <li>heimdall.kubernetes.selector: label selector of the pods to watch
- *       (app.kubernetes.io/part-of=shop); without it, only this application's own pod</li>
- *   <li>heimdall.kubernetes.namespace: where to look (default: the client's, i.e. this pod's)</li>
- *   <li>heimdall.kubernetes.port / .scheme: where each pod serves /heimdall (8080, http)</li>
- * </ul>
- */
 @ApplicationScoped
 public class KubernetesSettings {
-
     @ConfigProperty(name = "heimdall.kubernetes.selector")
     Optional<String> selector;
 
@@ -30,8 +21,6 @@ public class KubernetesSettings {
 
     @ConfigProperty(name = "heimdall.hub.token")
     Optional<String> token;
-
-    // accessors: other beans see this one through its client proxy, never its fields
 
     public Optional<String> selector() {
         return selector.filter(v -> !v.isBlank());
@@ -53,7 +42,6 @@ public class KubernetesSettings {
         return token;
     }
 
-    /** This pod's name: Kubernetes sets HOSTNAME to it. */
     public String self() {
         return System.getenv("HOSTNAME");
     }

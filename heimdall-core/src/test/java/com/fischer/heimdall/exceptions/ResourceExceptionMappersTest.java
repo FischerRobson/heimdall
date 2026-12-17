@@ -19,14 +19,8 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Every Heimdall resource maps the same four exceptions the same way. The mapper methods are
- * called directly (a failure cannot be provoked over HTTP on most resources), and one real
- * request checks the mapper is wired in.
- */
 @QuarkusTest
 class ResourceExceptionMappersTest {
-
     @ParameterizedTest
     @ValueSource(classes = {HealthResource.class, ConnectionsResource.class, TraceResource.class,
             BeansResource.class, ThreadDumpResource.class, MetricsResource.class})

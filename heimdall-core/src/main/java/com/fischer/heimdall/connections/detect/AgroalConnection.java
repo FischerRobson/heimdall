@@ -14,22 +14,12 @@ import com.fischer.heimdall.tracing.HeimdallMonitor;
 import java.time.Instant;
 import java.util.*;
 
-/**
- * Detects Agroal datasources — the connection pool Quarkus actually uses for JDBC
- * (HikariCP is never present in a regular Quarkus app).
- *
- * Reads the pool gauges Quarkus publishes to Micrometer ("agroal.*", tagged with the
- * datasource name), so there is no compile-time dependency on Agroal itself. Requires
- * datasource metrics to be enabled (quarkus.datasource.metrics.enabled=true or
- * quarkus.datasource.jdbc.enable-metrics=true).
- */
 @ApplicationScoped
 @HeimdallMonitor
 public class AgroalConnection {
-
     private static final String METRIC_PREFIX = "agroal.";
     private static final String DEFAULT_DATASOURCE = "<default>";
-    private static final int DEFAULT_MAX_SIZE = 20; // Quarkus default for jdbc.max-size
+    private static final int DEFAULT_MAX_SIZE = 20;
 
     @Inject
     Instance<MeterRegistry> meterRegistry;
@@ -37,7 +27,6 @@ public class AgroalConnection {
     public void detect(List<ConnectionInfo> connectionInfoList) {
         if (!meterRegistry.isResolvable()) return;
 
-        // datasource name -> metric name -> value
         Map<String, Map<String, Double>> byDatasource = new TreeMap<>();
 
         for (Meter meter : meterRegistry.get().getMeters()) {
@@ -72,7 +61,6 @@ public class AgroalConnection {
                 ? Math.round((double) active / max * 1000.0) / 10.0
                 : 0.0;
 
-        // same keys as HikariCPConnection, so the UI renders both the same way
         Map<String, Object> stats = new LinkedHashMap<>();
         stats.put("activeConnections", active);
         stats.put("idleConnections",   idle);
@@ -97,7 +85,6 @@ public class AgroalConnection {
         return (int) Math.round(metrics.getOrDefault(name, 0.0));
     }
 
-    // max pool size isn't exported as a metric — read it from config instead
     private int maxPoolSize(String datasource) {
         String key = DEFAULT_DATASOURCE.equals(datasource)
                 ? "quarkus.datasource.jdbc.max-size"

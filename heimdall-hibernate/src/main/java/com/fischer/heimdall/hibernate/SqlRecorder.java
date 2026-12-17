@@ -16,19 +16,11 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
-/**
- * Every SQL statement Hibernate runs: a span in the request's trace (when there is one)
- * and per-statement numbers. Hibernate hands the SQL to the statement inspector when it
- * prepares the statement; the timing listener then reports when it starts and ends
- * executing, on the same thread, so the pending statement is kept per thread.
- */
 @ApplicationScoped
 public class SqlRecorder {
-
     static final int MAX_STATEMENTS = 500;
     private static final int MAX_SPAN_SQL = 500;
 
-    // Hibernate creates the timing listener itself, outside CDI
     private static volatile SqlRecorder instance;
 
     @Inject
@@ -69,7 +61,6 @@ public class SqlRecorder {
         return instance;
     }
 
-    /** From the statement inspector: Hibernate is about to prepare this SQL. */
     void statement(String sql) {
         if (settings == null || !settings.isEnabled()) return;
         String normalized = SqlNormalizer.normalize(sql);
@@ -94,13 +85,11 @@ public class SqlRecorder {
         pending.set(new Pending(normalized, span));
     }
 
-    /** From the timing listener. */
     void executionStarted() {
         Pending p = pending.get();
         if (p != null) p.startNanos = System.nanoTime();
     }
 
-    /** From the timing listener. */
     void executionEnded() {
         Pending p = pending.get();
         if (p == null || p.startNanos == 0) return;
@@ -120,8 +109,7 @@ public class SqlRecorder {
     private Counter counter(String sql) {
         Counter c = statements.get(sql);
         if (c != null) return c;
-        // bounded: a statement built with literals by string concatenation would otherwise
-        // grow this forever (normalizing catches most, not all)
+
         if (statements.size() >= MAX_STATEMENTS) return new Counter();
         return statements.computeIfAbsent(sql, k -> new Counter());
     }
@@ -134,7 +122,6 @@ public class SqlRecorder {
         return rate.rate();
     }
 
-    /** @param by count, max, avg or total */
     public List<SqlStats> top(String by, int limit) {
         Comparator<SqlStats> order = switch (by) {
             case "max" -> Comparator.comparingDouble(SqlStats::maxMs);

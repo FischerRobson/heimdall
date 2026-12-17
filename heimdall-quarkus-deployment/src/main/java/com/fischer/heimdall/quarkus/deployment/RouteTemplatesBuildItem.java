@@ -4,9 +4,7 @@ import io.quarkus.builder.item.SimpleBuildItem;
 
 import java.util.Map;
 
-/** The route templates the build found, for the Dev UI's numbers. */
 public final class RouteTemplatesBuildItem extends SimpleBuildItem {
-
     private final Map<String, String> templates;
 
     public RouteTemplatesBuildItem(Map<String, String> templates) {

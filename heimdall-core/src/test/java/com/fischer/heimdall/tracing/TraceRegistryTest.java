@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TraceRegistryTest {
-
     @Test
     void keepsTheNewestTracesUpToTheLimit() {
         TraceRegistry registry = new TraceRegistry();
@@ -41,7 +40,7 @@ class TraceRegistryTest {
         registry.add(trace("c"));
         assertEquals(java.util.List.of("b", "c"), registry.since(cursor).stream().map(HeimdallTrace::getId).toList());
         assertTrue(registry.since(registry.cursor()).isEmpty());
-        // more added than kept: only what is still there
+
         registry.add(trace("d"));
         registry.add(trace("e"));
         registry.add(trace("f"));

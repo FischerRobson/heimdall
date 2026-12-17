@@ -16,7 +16,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @SpringBootTest(classes = TestApp.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {"heimdall.enabled=true", "heimdall.auth.token=secret", "heimdall.auth.read-token=look"})
 class HeimdallStarterTest {
-
     @LocalServerPort
     int port;
 

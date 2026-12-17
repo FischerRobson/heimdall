@@ -29,16 +29,9 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.TimeUnit;
 
-/**
- * The application's Micrometer meters (its own and the extensions'), listed and read one
- * at a time so the dashboard can chart any of them. Times are always in milliseconds,
- * whatever the registry's base unit. Values are cumulative (counts, total time): the
- * dashboard turns them into rates between two reads.
- */
 @Path("/heimdall/api/app-metrics")
 @Produces(MediaType.APPLICATION_JSON)
 public class AppMetricsResource {
-
     @Inject
     Instance<MeterRegistry> registries;
 
@@ -59,11 +52,6 @@ public class AppMetricsResource {
         return Response.ok(Map.of("available", true, "meters", meters)).build();
     }
 
-    /**
-     * The meter with exactly this name and these tags ({@code tag=key:value}, repeated).
-     * Several meters (same name, more tags than given) come back when the tags don't
-     * pin one down.
-     */
     @GET
     @Path("/value")
     public Response value(@QueryParam("name") String name, @QueryParam("tag") List<String> tagParams) {
@@ -84,7 +72,7 @@ public class AppMetricsResource {
             values.add(new MeterValue(name, type(meter), unit(meter), tags, read(meter)));
         }
         if (values.isEmpty()) return Response.status(404).entity(Map.of("message", "no such meter")).build();
-        // the exact match first
+
         values.sort(Comparator.comparingInt(v -> v.tags().size()));
         return Response.ok(values).build();
     }

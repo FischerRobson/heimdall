@@ -13,7 +13,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @QuarkusTest
 class ProfilingApiTest {
-
     @AfterEach
     void stop() {
         given().post("/heimdall/api/profiling/sampling/stop");
@@ -59,7 +58,6 @@ class ProfilingApiTest {
         assertTrue(jfr.length > 1000);
         assertEquals("FLR", new String(jfr, 0, 3), "JFR file magic");
 
-        // downloaded = discarded
         given().get("/heimdall/api/profiling/recording/download").then().statusCode(404);
         given().get("/heimdall/api/profiling/status").then().body("recording.state", equalTo("NONE"));
     }

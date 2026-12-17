@@ -5,15 +5,8 @@ import com.fischer.heimdall.runtime.ConfigResource;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * How the JVM is set up: the flags in effect (set on the command line or chosen by the
- * JVM's ergonomics, from {@code VM.flags}), the garbage collectors and, when allowed, the
- * command-line arguments with secrets masked.
- */
 public record VmInfo(String vmName, String vmVersion, List<Flag> flags, List<String> garbageCollectors,
                      int availableProcessors, long maxHeapBytes, List<String> inputArguments) {
-
-    /** {@code -XX:MaxHeapSize=4294967296} → (MaxHeapSize, 4294967296); {@code -XX:+UseG1GC} → (UseG1GC, true). */
     public record Flag(String name, String value) {}
 
     static List<Flag> parseFlags(String output) {
@@ -32,7 +25,6 @@ public record VmInfo(String vmName, String vmVersion, List<Flag> flags, List<Str
         return flags;
     }
 
-    /** {@code -Ddb.password=x} → {@code -Ddb.password=***}; credentials inside values are masked too. */
     static String maskArgument(String argument) {
         if (argument.startsWith("-D")) {
             int eq = argument.indexOf('=');

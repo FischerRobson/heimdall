@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ExceptionMappersTest {
-
     @Test
     void mapsToStatusAndErrorBody() {
         assertStatus(404, ExceptionMappers.notFound());
@@ -23,7 +22,6 @@ class ExceptionMappersTest {
 
     @Test
     void unexpectedErrorsNeverExposeTheExceptionMessage() {
-        // messages can carry internals (paths, SQL, hosts) — they go to the log only
         ErrorResponse body = (ErrorResponse) ExceptionMappers.internalError(
                 new IllegalStateException("cannot open /etc/app/secret.key")).getEntity();
         assertEquals("An unexpected error occurred", body.getMessage());

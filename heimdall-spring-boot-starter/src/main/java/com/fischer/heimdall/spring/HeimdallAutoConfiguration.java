@@ -20,14 +20,12 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 
-/** Heimdall for Spring MVC, on only with heimdall.enabled=true (it shows the JVM's internals). */
 @AutoConfiguration
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @ConditionalOnBooleanProperty(name = "heimdall.enabled")
 @EnableConfigurationProperties(HeimdallProperties.class)
 @EnableWebSocket
 public class HeimdallAutoConfiguration implements WebMvcConfigurer, WebSocketConfigurer {
-
     private final LiveSocketHandler live;
 
     HeimdallAutoConfiguration(LiveSocketHandler live) {
@@ -76,7 +74,6 @@ public class HeimdallAutoConfiguration implements WebMvcConfigurer, WebSocketCon
         return bean;
     }
 
-    /** The application's own packages (where its @SpringBootApplication is) unless heimdall.tracing.packages says. */
     @Bean
     static HeimdallApiController heimdallApiController(HeimdallState state, HeimdallGuardFilter guard, HeimdallProperties properties,
                                                       ConfigurableListableBeanFactory beans) {
@@ -100,7 +97,6 @@ public class HeimdallAutoConfiguration implements WebMvcConfigurer, WebSocketCon
         registry.addHandler(live, "/heimdall/ws/live");
     }
 
-    /** The dashboard is a single page: /heimdall and /heimdall/ show its index. */
     @Override
     public void addViewControllers(ViewControllerRegistry registry) {
         registry.addViewController("/heimdall").setViewName("forward:/heimdall/index.html");

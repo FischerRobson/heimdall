@@ -19,10 +19,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** The pods Heimdall watches, and the other instances for the hub. */
 @ApplicationScoped
 public class KubernetesService implements InstanceProvider {
-
     private static final Logger LOG = Logger.getLogger(KubernetesService.class);
     static final long CACHE_MS = 10_000;
     static final int EVENTS_PER_POD = 10;
@@ -43,7 +41,6 @@ public class KubernetesService implements InstanceProvider {
         });
     }
 
-    /** Pods by the selector, or just this one; cached briefly so the hub doesn't hammer the API. */
     synchronized List<Pod> pods() {
         long now = System.currentTimeMillis();
         if (now - cachedAt < CACHE_MS) return cachedPods;
@@ -94,7 +91,6 @@ public class KubernetesService implements InstanceProvider {
         try {
             return client.v1().events().inNamespace(namespace()).list().getItems();
         } catch (RuntimeException e) {
-            // no right to read events: the pods are still worth showing
             LOG.debugv("could not list events: {0}", e.getMessage());
             return List.of();
         }

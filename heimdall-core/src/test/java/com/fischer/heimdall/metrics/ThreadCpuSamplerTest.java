@@ -11,7 +11,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ThreadCpuSamplerTest {
-
     private final ThreadMXBean mx = ManagementFactory.getThreadMXBean();
 
     private List<ThreadCpu> sample(ThreadCpuSampler sampler) {
@@ -36,8 +35,7 @@ class ThreadCpuSamplerTest {
             List<ThreadCpu> top = sample(sampler);
 
             assertTrue(top.size() <= ThreadCpuSampler.TOP);
-            // among the top, not necessarily first: the JIT's compiler threads can be just
-            // as busy in a short window (seen on GraalVM)
+
             ThreadCpu burnerCpu = top.stream().filter(t -> "cpu-burner".equals(t.name())).findFirst()
                     .orElseThrow(() -> new AssertionError("cpu-burner not in " + top));
             assertTrue(burnerCpu.cpuPercent() > 30, "burner at " + burnerCpu.cpuPercent() + "%");

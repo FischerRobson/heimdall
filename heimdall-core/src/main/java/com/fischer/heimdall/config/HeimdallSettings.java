@@ -15,21 +15,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * What is switched on, resolved once at startup.
- *
- * <ul>
- *   <li>{@code heimdall.enabled} — when not set, Heimdall runs in dev and test and stays
- *       off in prod: a dependency that ships to production by accident exposes nothing.
- *       Set it to {@code true} to run it in prod on purpose.</li>
- *   <li>{@code heimdall.auth.token} — when set, the API and the WebSocket require it
- *       (see {@code HeimdallGuard}).</li>
- *   <li>{@code heimdall.features.<key>} — see {@link Feature}.</li>
- * </ul>
- */
 @ApplicationScoped
 public class HeimdallSettings {
-
     private static final Logger LOG = Logger.getLogger(HeimdallSettings.class);
 
     private final boolean prod;
@@ -46,7 +33,6 @@ public class HeimdallSettings {
         this(ConfigProvider.getConfig(), LaunchMode.current());
     }
 
-    // for tests: any config and launch mode
     public HeimdallSettings(Config config, LaunchMode mode) {
         this.prod = mode == LaunchMode.NORMAL;
         this.enabled = config.getOptionalValue("heimdall.enabled", Boolean.class).orElse(!prod);
@@ -108,20 +94,14 @@ public class HeimdallSettings {
         return enabled;
     }
 
-    /**
-     * heimdall.auth.mode=quarkus-security: the application's own sign-in (OIDC, form, basic...)
-     * decides who is who, and its roles map to Heimdall's (heimdall.auth.roles.*).
-     */
     public boolean applicationSecurity() {
         return applicationSecurity;
     }
 
-    /** Application roles that make a caller Heimdall admin (heimdall.auth.roles.admin, heimdall-admin by default). */
     public List<String> adminRoles() {
         return adminRoles;
     }
 
-    /** Application roles for read-only access (heimdall.auth.roles.read, heimdall-read by default). */
     public List<String> readRoles() {
         return readRoles;
     }
@@ -131,13 +111,11 @@ public class HeimdallSettings {
         return authToken;
     }
 
-    /** Grants read-only access: the dashboard, but no actions. */
     public Optional<String> readToken() {
         if (applicationSecurity) return Optional.empty();
         return readToken;
     }
 
-    /** How long a dashboard login lasts ({@code heimdall.auth.session-ttl}, 12h by default). */
     public Duration sessionTtl() {
         return sessionTtl;
     }
@@ -146,12 +124,11 @@ public class HeimdallSettings {
         return enabled && features.get(feature);
     }
 
-    /** Every feature by its configuration key, in declaration order. */
     public Map<String, Boolean> features() {
         Map<String, Boolean> view = new LinkedHashMap<>();
         for (Feature feature : Feature.values()) {
             boolean on = isOn(feature);
-            // switched on but impossible here (e.g. a native image without JFR)
+
             if (feature == Feature.JFR) on = on && com.fischer.heimdall.profiling.JfrSupport.available();
             view.put(feature.key(), on);
         }

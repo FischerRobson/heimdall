@@ -1,6 +1,5 @@
 package com.fischer.heimdall.metrics;
 
-
 import java.lang.management.ThreadInfo;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -8,19 +7,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Turns the JVM's cumulative counters into rates between two samples: CPU per thread
- * ("which threads are burning CPU right now") and bytes allocated per second.
- *
- * The first sample has nothing to compare with and reports nothing. Any caller may
- * sample (the collector, a REST call): the rates are over the wall time since the
- * previous sample, whoever took it.
- */
 public class ThreadCpuSampler {
-
     public static final int TOP = 10;
 
-    // null: this JVM
     private volatile com.fischer.heimdall.jvm.JvmSource source;
 
     public ThreadCpuSampler() {}
@@ -38,7 +27,6 @@ public class ThreadCpuSampler {
     private long previousAllocated = -1;
     private long previousAllocatedAt;
 
-    /** The busiest threads since the previous call, most CPU first; only those that used any. */
     public synchronized List<ThreadCpu> top(long[] ids, ThreadInfo[] infos) {
         if (!threads().isThreadCpuTimeSupported() || !threads().isThreadCpuTimeEnabled()) return List.of();
 
@@ -49,7 +37,7 @@ public class ThreadCpuSampler {
         Map<Long, Long> current = new HashMap<>(ids.length * 2);
         List<ThreadCpu> busy = new ArrayList<>();
         for (int i = 0; i < ids.length; i++) {
-            if (cpu[i] < 0) continue;   // thread ended or not measurable
+            if (cpu[i] < 0) continue;
             current.put(ids[i], cpu[i]);
             Long before = previousCpu.get(ids[i]);
             if (before == null || previousCpuAt == 0 || elapsed <= 0) continue;
@@ -68,11 +56,6 @@ public class ThreadCpuSampler {
         return busy.size() > TOP ? List.copyOf(busy.subList(0, TOP)) : busy;
     }
 
-    /**
-     * MB allocated per second since the previous call, or null when unknown (first call,
-     * or the JVM doesn't count allocations). Counts live threads only, so a burst of
-     * threads that ended in between can make one reading low; never negative.
-     */
     public synchronized Double allocationRateMbPerSec() {
         long allocated;
         try {

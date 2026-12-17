@@ -9,13 +9,8 @@ import org.aspectj.lang.reflect.MethodSignature;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Method stats and spans for the application's controllers, services, repositories and
- * components (in heimdall.tracing.packages, by default the application's own packages).
- */
 @Aspect
 public class MethodStatsAspect {
-
     private final HeimdallState state;
     private final SpringTraceContext context;
     private final List<String> packages;

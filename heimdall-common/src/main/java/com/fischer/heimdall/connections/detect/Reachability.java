@@ -7,17 +7,11 @@ import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 
-/**
- * Cheap liveness checks for services Heimdall only knows from configuration. Short
- * timeouts: they run on every /connections request.
- */
 final class Reachability {
-
     static final int TIMEOUT_MS = 1000;
 
     private Reachability() {}
 
-    /** Whether something accepts TCP connections on host:port. */
     static boolean tcp(String host, int port) {
         try (Socket socket = new Socket()) {
             socket.connect(new InetSocketAddress(host, port), TIMEOUT_MS);
@@ -27,10 +21,6 @@ final class Reachability {
         }
     }
 
-    /**
-     * Sends a Redis PING. Any RESP reply counts as up, including an error such as
-     * "-NOAUTH Authentication required": the server answered, it just wants a password.
-     */
     static boolean redisPing(String host, int port) {
         try (Socket socket = new Socket()) {
             socket.connect(new InetSocketAddress(host, port), TIMEOUT_MS);

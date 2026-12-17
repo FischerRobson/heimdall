@@ -8,13 +8,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * heimdall.hub.instances=orders=http://orders:8080,billing=http://billing:8080, with
- * heimdall.hub.token sent to all of them (a read token is enough: the hub only reads).
- */
 @ApplicationScoped
 public class ConfiguredInstances implements InstanceProvider {
-
     @ConfigProperty(name = "heimdall.hub.instances")
     Optional<List<String>> entries;
 

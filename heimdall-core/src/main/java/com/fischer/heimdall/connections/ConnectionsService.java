@@ -16,7 +16,6 @@ import java.util.List;
 @RequiredArgsConstructor
 @HeimdallMonitor
 public class ConnectionsService {
-
     private final AgroalConnection agroalConnection;
     private final HikariCPConnection hikariCPConnection;
     private final KafkaConnection kafkaConnection;
@@ -32,8 +31,6 @@ public class ConnectionsService {
         redisConnection.detect(connectionInfoList);
         rabbitMQConnection.detect(connectionInfoList);
 
-
         return connectionInfoList;
     }
-
 }

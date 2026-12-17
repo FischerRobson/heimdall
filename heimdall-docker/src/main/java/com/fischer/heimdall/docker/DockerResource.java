@@ -17,7 +17,6 @@ import java.util.Map;
 @ApplicationScoped
 @RequiredArgsConstructor
 public class DockerResource {
-
     private static final Logger LOG = Logger.getLogger(DockerResource.class);
 
     private final DockerService dockerService;
@@ -47,12 +46,8 @@ public class DockerResource {
         return Response.ok(hostInfo).build();
     }
 
-    // scoped to this resource only — a global @Provider ExceptionMapper would also
-    // intercept exceptions thrown by the host application's own endpoints. This module
-    // has no dependency on heimdall-core, so it can't reuse its ErrorResponse type.
     @ServerExceptionMapper
     public Response mapException(Exception e) {
-        // the message can carry internals (socket paths, hosts) — log it, don't return it
         LOG.error("Heimdall Docker endpoint failed", e);
         return Response
                 .status(Response.Status.INTERNAL_SERVER_ERROR)
@@ -64,5 +59,4 @@ public class DockerResource {
                 ))
                 .build();
     }
-
 }

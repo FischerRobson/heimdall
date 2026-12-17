@@ -10,35 +10,24 @@ import java.util.Arrays;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * The route template of a matched resource method — {@code /orders/{id}}, not
- * {@code /orders/42} — so all calls of an endpoint add up in one row. Built from the
- * class and method {@code @Path} annotations once per method, then cached.
- */
 @ApplicationScoped
 public class RouteTemplates {
-
     private final Map<String, String> cache = new ConcurrentHashMap<>();
 
-    // worked out at build time by the heimdall-quarkus extension: no reflection at runtime
     private static volatile Map<String, String> preset = Map.of();
 
-    /** Templates by {@link #key(String, String, String[])}, from the extension's build step. */
     public static void preset(Map<String, String> templates) {
         preset = Map.copyOf(templates);
     }
 
-    /** How many templates the build gave (0 without the extension). */
     public static int presetSize() {
         return preset.size();
     }
 
-    /** "com.acme.Orders#get(long,java.lang.String)": parameter types as Class.getTypeName gives them. */
     public static String key(String className, String methodName, String[] parameterTypes) {
         return className + '#' + methodName + '(' + String.join(",", parameterTypes) + ')';
     }
 
-    /** The template, or null when the resource method can't be resolved. */
     public String of(SimpleResourceInfo info) {
         if (info == null || info.getResourceClass() == null || info.getMethodName() == null) return null;
         String key = key(info.getResourceClass().getName(), info.getMethodName(),
@@ -55,7 +44,6 @@ public class RouteTemplates {
         if (method == null) return "";
         String classPath = pathOf(type);
         if (classPath == null) {
-            // the @Path may sit on an interface the resource implements
             for (Class<?> iface : type.getInterfaces()) {
                 classPath = pathOf(iface);
                 if (classPath != null) break;
@@ -69,7 +57,6 @@ public class RouteTemplates {
             try {
                 return c.getDeclaredMethod(name, params);
             } catch (NoSuchMethodException ignored) {
-                // keep looking up the hierarchy
             }
         }
         return null;
@@ -80,7 +67,6 @@ public class RouteTemplates {
         return path == null ? null : path.value();
     }
 
-    /** "/orders" + "{id: \\d+}" -> "/orders/{id}" */
     public static String join(String classPath, String methodPath) {
         StringBuilder out = new StringBuilder();
         for (String part : new String[]{classPath, methodPath}) {
@@ -89,7 +75,7 @@ public class RouteTemplates {
             if (!trimmed.isEmpty()) out.append('/').append(trimmed);
         }
         String template = out.isEmpty() ? "/" : out.toString();
-        // drop regular expressions from parameters: {id: \d+} -> {id}
+
         return template.replaceAll("\\{\\s*([^}:\\s]+)\\s*:[^}]*}", "{$1}");
     }
 }

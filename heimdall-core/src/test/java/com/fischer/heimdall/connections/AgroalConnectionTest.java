@@ -14,7 +14,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @QuarkusTest
 class AgroalConnectionTest {
-
     @Inject
     MeterRegistry registry;
 
@@ -23,7 +22,6 @@ class AgroalConnectionTest {
 
     @Test
     void readsPoolGaugesPerDatasource() {
-        // simulate the gauges Quarkus publishes for an Agroal datasource named "orders"
         Gauge.builder("agroal.active.count", () -> 3).tag("datasource", "orders").register(registry);
         Gauge.builder("agroal.available.count", () -> 2).tag("datasource", "orders").register(registry);
         Gauge.builder("agroal.awaiting.count", () -> 1).tag("datasource", "orders").register(registry);

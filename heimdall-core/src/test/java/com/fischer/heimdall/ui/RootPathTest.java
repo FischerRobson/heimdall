@@ -12,14 +12,9 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/**
- * A host app with quarkus.http.root-path moves every route — Heimdall's API, its
- * WebSocket and the dashboard — under that prefix. Nothing may assume "/heimdall".
- */
 @QuarkusTest
 @TestProfile(RootPathTest.Profile.class)
 class RootPathTest {
-
     public static class Profile implements QuarkusTestProfile {
         @Override
         public Map<String, String> getConfigOverrides() {
@@ -49,7 +44,7 @@ class RootPathTest {
         given().basePath("/").get("/app/heimdall/")
                 .then().statusCode(200)
                 .body(containsString("<div id=\"root\">"))
-                // an absolute "/heimdall/assets/..." would miss the root path
+
                 .body(not(containsString("\"/heimdall/")));
     }
 }

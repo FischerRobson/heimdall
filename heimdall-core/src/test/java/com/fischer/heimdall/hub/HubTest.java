@@ -13,12 +13,11 @@ import static org.hamcrest.Matchers.*;
 @QuarkusTest
 @TestProfile(HubTest.Hub.class)
 class HubTest {
-
     public static class Hub implements QuarkusTestProfile {
         @Override
         public Map<String, String> getConfigOverrides() {
             return Map.of(
-                    // the test app watches itself, plus one that isn't there and one that isn't valid
+
                     "heimdall.hub.instances", "self=http://localhost:${quarkus.http.test-port:8081}/,"
                             + "gone=http://localhost:1,bad=ftp://nowhere,=http://nameless",
                     "heimdall.auth.token", "the-hub-token-is-long-enough",

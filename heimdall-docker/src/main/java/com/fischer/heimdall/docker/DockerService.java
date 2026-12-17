@@ -19,8 +19,6 @@ import java.util.concurrent.atomic.AtomicReference;
 
 @ApplicationScoped
 public class DockerService {
-
-    // how long to wait before pinging the daemon again after it was found unavailable
     private static final long RETRY_INTERVAL_MS = 30_000;
     private static final long STATS_TIMEOUT_SECONDS = 3;
 
@@ -33,7 +31,6 @@ public class DockerService {
         connect();
     }
 
-    // synchronized so concurrent requests don't build several clients at once
     private synchronized void connect() {
         lastAttemptAt = System.currentTimeMillis();
         try {
@@ -50,7 +47,7 @@ public class DockerService {
             ApacheDockerHttpClient httpClient = new ApacheDockerHttpClient.Builder()
                     .dockerHost(config.getDockerHost())
                     .sslConfig(config.getSSLConfig())
-                    // stats are fetched in parallel, one connection per container
+
                     .maxConnections(25)
                     .build();
 
@@ -76,8 +73,6 @@ public class DockerService {
         return ensureAvailable();
     }
 
-    // if Docker wasn't running when the app started (or went away later), try again —
-    // throttled so a missing daemon doesn't cost a ping on every request
     private boolean ensureAvailable() {
         if (available) return true;
         if (System.currentTimeMillis() - lastAttemptAt >= RETRY_INTERVAL_MS) {
@@ -102,7 +97,6 @@ public class DockerService {
                     .totalMemory(info.getMemTotal())
                     .cpus(info.getNCPU())
                     .build();
-
         } catch (Exception e) {
             available = false;
             return null;
@@ -119,13 +113,10 @@ public class DockerService {
                     .withStatusFilter(List.of("running"))
                     .exec();
         } catch (Exception e) {
-            // daemon went away — mark it so the next request retries the connection
             available = false;
             return List.of();
         }
 
-        // fetch stats for all containers in parallel: each call takes ~1-2s on the
-        // Docker side, so doing them one by one made the page take N × seconds
         Map<String, Future<DockerStats>> statsById = new HashMap<>();
         try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
             for (Container container : containers) {
@@ -160,7 +151,6 @@ public class DockerService {
                                 .build());
                     })
                     .toList();
-
         } catch (Exception e) {
             return List.of();
         }
@@ -169,7 +159,6 @@ public class DockerService {
     private DockerStats awaitStats(Future<DockerStats> future) {
         if (future == null) return emptyStats();
         try {
-            // fetchStats has its own timeout; this is just a safety net
             return future.get(STATS_TIMEOUT_SECONDS + 1, TimeUnit.SECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -206,8 +195,6 @@ public class DockerService {
         } catch (Exception e) {
             return emptyStats();
         } finally {
-            // close the callback too — closing only the command left the HTTP
-            // stream open whenever the latch timed out
             try {
                 callback.close();
             } catch (Exception ignored) {}
@@ -286,9 +273,6 @@ public class DockerService {
                 .build();
     }
 
-    // same rule as the docker CLI: online_cpus, or — on daemons that don't report it
-    // (older API versions, cgroup v1) — the number of per-CPU counters. Falling back
-    // to 1 understated CPU usage on multi-core hosts.
     static long cpuCount(CpuStatsConfig cpuStats) {
         if (cpuStats.getOnlineCpus() != null && cpuStats.getOnlineCpus() > 0) {
             return cpuStats.getOnlineCpus();
@@ -331,17 +315,12 @@ public class DockerService {
                 .build();
     }
 
-    /**
-     * Memory in use the way {@code docker stats} counts it: the cgroup's usage minus the
-     * inactive page cache (file pages the kernel can drop at any time), which otherwise
-     * makes a container that only reads files look close to its limit.
-     */
     static long memoryUsed(MemoryStatsConfig memStats) {
         Long usage = memStats.getUsage();
         if (usage == null) return 0;
         var detail = memStats.getStats();
         if (detail == null) return usage;
-        // cgroup v1 reports total_inactive_file, v2 inactive_file
+
         Long inactive = detail.getTotalInactiveFile() != null ? detail.getTotalInactiveFile() : detail.getInactiveFile();
         return inactive != null && inactive < usage ? usage - inactive : usage;
     }

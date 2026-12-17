@@ -8,7 +8,6 @@ import org.eclipse.microprofile.health.Liveness;
 @Liveness
 @ApplicationScoped
 public class AliveCheck implements HealthCheck {
-
     @Override
     public HealthCheckResponse call() {
         return HealthCheckResponse.up("alive");

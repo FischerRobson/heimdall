@@ -7,7 +7,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.junit.jupiter.api.Assertions.*;
 
 class RedactorTest {
-
     @ParameterizedTest
     @ValueSource(strings = {"password", "userPassword", "access_token", "refreshToken", "client-secret",
             "X-Api-Key", "apiKey", "Proxy-Authorization", "JSESSIONID", "x-csrf-token", "credentials"})

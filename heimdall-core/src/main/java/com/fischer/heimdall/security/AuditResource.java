@@ -8,12 +8,10 @@ import lombok.RequiredArgsConstructor;
 
 import java.util.List;
 
-/** Admin only (see HeimdallGuard). */
 @Path("/heimdall/api/audit")
 @Produces(MediaType.APPLICATION_JSON)
 @RequiredArgsConstructor
 public class AuditResource {
-
     private final AuditLog audit;
 
     @GET

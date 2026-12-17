@@ -25,16 +25,10 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
-/**
- * Pushes to the live socket's clients what each of them subscribed to. Every send is
- * fire and forget: a slow browser never holds up a collection. Data is only computed
- * when someone subscribed to it.
- */
 @ApplicationScoped
 public class LiveHub {
-
     private static final Logger LOG = Logger.getLogger(LiveHub.class);
-    // traces per push: a burst of requests must not become a burst of megabytes
+
     static final int MAX_TRACES_PER_PUSH = 50;
 
     public enum Channel {
@@ -79,7 +73,6 @@ public class LiveHub {
     private long errorsVersion = -1;
     private String alertsSignature;
 
-    /** Replaces the connection's channels and sends the current state of the new ones. */
     public void subscribe(WebSocketConnection connection, List<String> keys) {
         Set<Channel> wanted = EnumSet.noneOf(Channel.class);
         if (keys != null) {
@@ -112,7 +105,6 @@ public class LiveHub {
         };
     }
 
-    // the same shape as GET /heimdall/api/endpoints/stats
     private Map<String, Object> endpointStats() {
         return Map.of("endpoints", endpoints.snapshot());
     }
@@ -121,7 +113,6 @@ public class LiveHub {
         return Map.of("slowThresholdMs", methods.getSlowThresholdMs(), "beans", methods.snapshot());
     }
 
-    /** With each metrics collection. */
     public void collected(MetricsSnapshot snapshot) {
         if (subscriptions.isEmpty()) return;
         publish(Channel.METRICS, () -> snapshot);
@@ -141,7 +132,6 @@ public class LiveHub {
         }
     }
 
-    /** New traces and events, batched once a second. */
     @Scheduled(every = "1s", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void flush() {
         if (!settings.isEnabled()) return;
@@ -193,7 +183,7 @@ public class LiveHub {
     private static void sendText(WebSocketConnection connection, String text) {
         connection.sendText(text).subscribe().with(
                 ignored -> {},
-                // a client that went away mid-send is normal, not an error
+
                 failure -> LOG.debugf(failure, "could not push to a dashboard"));
     }
 

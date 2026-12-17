@@ -16,7 +16,6 @@ import static org.hamcrest.Matchers.*;
 
 @QuarkusTest
 class AppMetricsApiTest {
-
     @Inject
     MeterRegistry registry;
 

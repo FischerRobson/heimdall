@@ -37,17 +37,9 @@ import java.util.concurrent.Callable;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-/**
- * Everything Heimdall knows right now, in one zip to attach to an incident: metrics,
- * a thread dump, traces, endpoint and method stats, errors, alerts, events, the JVM
- * setup, and the log and configuration when their features are on. Admin only (see
- * HeimdallGuard). Each part is taken on its own: one failing leaves a note in the zip
- * instead of failing the download.
- */
 @Path("/heimdall/api/incident")
 @RequiredArgsConstructor
 public class IncidentResource {
-
     private static final Logger LOG = Logger.getLogger(IncidentResource.class);
 
     private final HeimdallSettings settings;

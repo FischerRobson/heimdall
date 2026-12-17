@@ -17,11 +17,6 @@ import java.util.regex.Pattern;
 @ApplicationScoped
 @HeimdallMonitor
 public class HikariCPConnection {
-
-    // HikariCP (register-mbeans=true) publishes, per pool:
-    //   com.zaxxer.hikari:type=Pool (<poolName>)        live counts
-    //   com.zaxxer.hikari:type=PoolConfig (<poolName>)  settings, incl. MaximumPoolSize
-    // The pool name is only inside the "type" value — there is no "name" key.
     private static final Pattern POOL_TYPE = Pattern.compile("^Pool \\((.*)\\)$");
 
     public void detect(List<ConnectionInfo> connectionInfoList) {
@@ -31,7 +26,7 @@ public class HikariCPConnection {
         try {
             hikariPools = mBeanServer.queryNames(new ObjectName("com.zaxxer.hikari:type=Pool (*),*"), null);
         } catch (MalformedObjectNameException e) {
-            return; // constant pattern, can't happen
+            return;
         }
 
         for (ObjectName poolBean : hikariPools) {
@@ -75,7 +70,6 @@ public class HikariCPConnection {
         }
     }
 
-    /** 0 when the bean or attribute is missing or not a number. */
     private int getInt(MBeanServer server, ObjectName name, String attribute) {
         if (name == null) return 0;
         try {

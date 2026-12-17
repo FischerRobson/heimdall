@@ -7,7 +7,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class GcEventListenerTest {
-
     @Test
     void recordsCollectionsAnnouncedByTheJvm() throws InterruptedException {
         GcEventListener listener = new GcEventListener();
@@ -15,7 +14,7 @@ class GcEventListenerTest {
         try {
             System.gc();
             List<GcEvent> events = List.of();
-            // notifications arrive asynchronously, on the JVM's own thread
+
             for (int i = 0; i < 50 && events.isEmpty(); i++) {
                 Thread.sleep(100);
                 events = listener.recent();
@@ -44,7 +43,7 @@ class GcEventListenerTest {
         }
         List<GcEvent> recent = listener.recent();
         assertEquals(GcEventListener.CAPACITY, recent.size());
-        // most recent first
+
         assertEquals(GcEventListener.CAPACITY + 9, recent.get(0).durationMs());
         assertEquals(5.0, recent.get(0).freedMb());
     }

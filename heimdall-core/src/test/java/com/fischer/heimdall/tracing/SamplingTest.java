@@ -13,7 +13,6 @@ import static org.hamcrest.Matchers.*;
 @QuarkusTest
 @TestProfile(SamplingTest.NoSampling.class)
 class SamplingTest {
-
     public static class NoSampling implements QuarkusTestProfile {
         @Override
         public Map<String, String> getConfigOverrides() {

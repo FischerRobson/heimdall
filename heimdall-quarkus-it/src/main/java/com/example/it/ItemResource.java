@@ -12,7 +12,6 @@ import java.util.Map;
 @Path("/items")
 @Produces(MediaType.APPLICATION_JSON)
 public class ItemResource {
-
     @Inject
     PriceHandler prices;
 

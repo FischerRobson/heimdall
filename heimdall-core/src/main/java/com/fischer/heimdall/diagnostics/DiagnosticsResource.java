@@ -21,15 +21,10 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Map;
 
-/**
- * JVM diagnostics. Taking a histogram or a thread dump is a POST: both stop the JVM at a
- * safepoint for a moment, so they are actions, not reads.
- */
 @Path("/heimdall/api/diagnostics")
 @Produces(MediaType.APPLICATION_JSON)
 @RequiredArgsConstructor
 public class DiagnosticsResource {
-
     private final DiagnosticsService diagnostics;
     private final HeimdallSettings settings;
     private final CurrentVertxRequest currentVertxRequest;
@@ -49,7 +44,6 @@ public class DiagnosticsResource {
         }
     }
 
-    /** Flags and collectors always; the command line only with heimdall.features.config. */
     @GET
     @Path("/vm")
     public VmInfo vm() {
@@ -72,7 +66,6 @@ public class DiagnosticsResource {
         }
     }
 
-    /** The full dump (jcmd Thread.dump_to_file -format=json), as a file. */
     @POST
     @Path("/virtual-threads/download")
     @Produces(MediaType.APPLICATION_OCTET_STREAM)

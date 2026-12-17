@@ -9,11 +9,9 @@ import jakarta.ws.rs.core.MediaType;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Which JVM the dashboard shows, and whether it can be reached. */
 @Path("/heimdall/api/source")
 @Produces(MediaType.APPLICATION_JSON)
 public class SourceResource {
-
     @Inject
     JvmSource source;
 
@@ -41,14 +39,12 @@ public class SourceResource {
                 view.put("pid", runtime.getPid());
                 view.put("startTime", runtime.getStartTime());
                 if (!source.local()) {
-                    // the JVM runs Heimdall itself: its own dashboard shows everything
                     var name = new javax.management.ObjectName(Dashboard.NAME);
                     if (source.connection().isRegistered(name)) {
                         view.put("dashboardUrl", source.connection().getAttribute(name, "Url"));
                     }
                 }
             } catch (Exception ignored) {
-                // a remote JVM that went away between the two calls
             }
         }
         return view;

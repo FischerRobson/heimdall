@@ -10,7 +10,6 @@ import static org.hamcrest.Matchers.*;
 
 @QuarkusTest
 class EventsApiTest {
-
     @Inject
     EventLog events;
 

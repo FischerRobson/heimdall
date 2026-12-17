@@ -10,9 +10,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
-/** Reads the JVM every heimdall.scheduler.interval, keeps the history and feeds the live socket. */
 public class HeimdallCollector implements SmartLifecycle {
-
     private static final Log LOG = LogFactory.getLog(HeimdallCollector.class);
 
     private final HeimdallState state;

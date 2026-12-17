@@ -10,15 +10,12 @@ import jakarta.ws.rs.core.MediaType;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** The application's health checks, for the dashboard. */
 @Path("/heimdall/api/checks")
 @Produces(MediaType.APPLICATION_JSON)
 public class ChecksResource {
-
     @Inject
     HealthMonitor monitor;
 
-    /** @param refresh read every check now instead of the last round's result */
     @GET
     public Map<String, Object> health(@QueryParam("refresh") boolean refresh) {
         if (refresh || monitor.readAt() == 0) monitor.refresh();

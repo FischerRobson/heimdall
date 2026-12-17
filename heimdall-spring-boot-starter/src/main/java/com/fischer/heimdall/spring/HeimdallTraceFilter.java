@@ -18,12 +18,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * Every request outside /heimdall: a trace (unless its path is excluded) and the endpoint's
- * stats, by Spring MVC's route pattern (/orders/{id}), so /orders/1 and /orders/2 are one row.
- */
 public class HeimdallTraceFilter extends OncePerRequestFilter {
-
     private final HeimdallState state;
     private final SpringTraceContext context;
     private final PathPatterns excluded;
@@ -77,10 +72,10 @@ public class HeimdallTraceFilter extends OncePerRequestFilter {
             throw e;
         } finally {
             long elapsed = System.nanoTime() - startNanos;
-            // an exception leaving the filter is answered with a 500 by the container
+
             int status = failure != null && response.getStatus() < 400 ? 500 : response.getStatus();
             Object pattern = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
-            // no handler matched (404, static files): one row for all, not one per path
+
             String route = pattern != null ? pattern.toString() : status == 404 ? "(unmatched)" : path;
             state.endpoints.record(request.getMethod(), route, elapsed, status);
             if (trace != null) {

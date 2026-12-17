@@ -7,7 +7,6 @@ import java.util.concurrent.atomic.AtomicLong;
 import static org.junit.jupiter.api.Assertions.*;
 
 class RateWindowTest {
-
     private final AtomicLong now = new AtomicLong(1_000_000);
     private final RateWindow window = new RateWindow(now::get);
 
@@ -43,7 +42,7 @@ class RateWindowTest {
         window.record(false);
         assertEquals(2, window.rate().calls());
 
-        now.addAndGet(31);   // the first call is now 61 s old
+        now.addAndGet(31);
         RateWindow.Rate rate = window.rate();
         assertEquals(1, rate.calls());
         assertEquals(0, rate.errors());
@@ -55,7 +54,7 @@ class RateWindowTest {
     @Test
     void aReusedSlotStartsFromZero() {
         window.record(true);
-        now.addAndGet(60);   // same slot, a minute later
+        now.addAndGet(60);
         window.record(false);
         RateWindow.Rate rate = window.rate();
         assertEquals(1, rate.calls());

@@ -12,15 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Registers MBeans with arbitrary attributes on the platform MBeanServer, standing in
- * for the ones Kafka, Hikari, Redis or RabbitMQ clients would publish.
- *
- * The platform server is shared by every test in the JVM, so call {@link #close()}
- * (try-with-resources or @AfterEach) or the fakes leak into other tests.
- */
 public class FakeMBeans implements AutoCloseable {
-
     private final MBeanServer server = ManagementFactory.getPlatformMBeanServer();
     private final List<ObjectName> registered = new ArrayList<>();
 
@@ -46,7 +38,6 @@ public class FakeMBeans implements AutoCloseable {
     }
 
     private record Fake(Map<String, Object> attributes) implements DynamicMBean {
-
         @Override
         public Object getAttribute(String attribute) throws AttributeNotFoundException {
             if (!attributes.containsKey(attribute)) throw new AttributeNotFoundException(attribute);

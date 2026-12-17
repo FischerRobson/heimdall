@@ -9,11 +9,9 @@ import jakarta.ws.rs.core.MediaType;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
-/** The other side of ShippingClient. */
 @Path("/shipping")
 @Produces(MediaType.APPLICATION_JSON)
 public class ShippingResource {
-
     @GET
     @Path("/quote/{id}")
     public Map<String, Object> quote(@PathParam("id") long id) throws InterruptedException {

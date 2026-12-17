@@ -7,11 +7,8 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The heimdall.* settings, with the same keys as in Quarkus where they mean the same. */
 @ConfigurationProperties(prefix = "heimdall")
 public class HeimdallProperties {
-
-    /** Off unless set: Heimdall exposes the JVM's internals, turn it on knowingly. */
     private boolean enabled;
     private final Auth auth = new Auth();
     private final Traces traces = new Traces();
@@ -32,9 +29,8 @@ public class HeimdallProperties {
     public Threaddump getThreaddump() { return threaddump; }
 
     public static class Auth {
-        /** Full access (Bearer header, or the session cookie the login sets). */
         private String token;
-        /** Read-only access. */
+
         private String readToken;
         public String getToken() { return token; }
         public void setToken(String token) { this.token = token; }
@@ -70,9 +66,8 @@ public class HeimdallProperties {
     }
 
     public static class Tracing {
-        /** Paths not traced (globs, e.g. /actuator/**); their endpoint stats are still kept. */
         private List<String> excludePaths = new ArrayList<>();
-        /** Packages whose beans get method stats and spans; default: the application's own. */
+
         private List<String> packages = new ArrayList<>();
         public List<String> getExcludePaths() { return excludePaths; }
         public void setExcludePaths(List<String> excludePaths) { this.excludePaths = excludePaths; }

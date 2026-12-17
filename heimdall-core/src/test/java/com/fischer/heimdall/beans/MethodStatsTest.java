@@ -15,7 +15,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @QuarkusTest
 class MethodStatsTest {
-
     @Inject
     MethodStatsRegistry registry;
 
@@ -32,7 +31,6 @@ class MethodStatsTest {
 
     @Test
     void countsCallsWithoutActiveTrace() {
-        // e.g. a @Scheduled job or a message consumer — no HTTP request, no trace
         assertFalse(traceContext.hasActiveTrace());
 
         sampleService.greet("a", "x");
@@ -56,7 +54,7 @@ class MethodStatsTest {
         assertEquals(3, bean.calls());
         assertEquals(2, bean.errors());
         assertEquals(MethodStats.Health.error, bean.health());
-        // worst methods first
+
         assertEquals(MethodStats.Health.error, bean.methods().get(0).health());
 
         assertEquals("IllegalStateException: boom", method("sample.SampleService", "fail").lastError());
@@ -66,7 +64,7 @@ class MethodStatsTest {
     @Test
     void slowHealthAboveThreshold() {
         MethodStats stats = new MethodStats();
-        stats.record(30_000_000, null); // 30 ms
+        stats.record(30_000_000, null);
 
         assertEquals(MethodStats.Health.slow, stats.snapshot("m", 10).health());
         assertEquals(MethodStats.Health.ok, stats.snapshot("m", 50).health());
@@ -88,10 +86,10 @@ class MethodStatsTest {
     @Test
     void percentilesAndRecentRate() {
         MethodStats stats = new MethodStats();
-        for (int i = 1; i <= 100; i++) stats.record(i * 1_000_000L, null); // 1..100 ms
+        for (int i = 1; i <= 100; i++) stats.record(i * 1_000_000L, null);
 
         MethodStatsView view = stats.snapshot("m", 500);
-        // within the histogram's 15% bucket resolution
+
         assertEquals(50, view.p50Ms(), 50 * 0.15);
         assertEquals(95, view.p95Ms(), 95 * 0.15);
         assertEquals(99, view.p99Ms(), 99 * 0.15);
@@ -104,7 +102,7 @@ class MethodStatsTest {
     void healthFollowsTheRecentErrorRate() {
         MethodStats stats = new MethodStats();
         for (int i = 0; i < 99; i++) stats.record(1_000_000, null);
-        stats.record(1_000_000, new IllegalStateException("x"));   // 1% of calls
+        stats.record(1_000_000, new IllegalStateException("x"));
 
         assertEquals(MethodStats.Health.ok, stats.snapshot("m", 500, 5).health());
         assertEquals(MethodStats.Health.error, stats.snapshot("m", 500, 0.5).health());
@@ -126,7 +124,7 @@ class MethodStatsTest {
                 .then()
                 .statusCode(200)
                 .body("slowThresholdMs", is(500))
-                // ids match the bean graph's node ids (fully qualified names)
+
                 .body("beans.id", hasItems("sample.SampleResource", "sample.SampleService"))
                 .body("beans.find { it.id == 'sample.SampleService' }.methods[0].method", equalTo("greet"))
                 .body("beans.find { it.id == 'sample.SampleService' }.health", equalTo("ok"));

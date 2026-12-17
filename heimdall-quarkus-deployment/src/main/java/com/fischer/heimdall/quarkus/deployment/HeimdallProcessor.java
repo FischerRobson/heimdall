@@ -40,13 +40,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
-/**
- * The heimdall-quarkus extension's build steps. What heimdall-core works out by
- * reflection at runtime is worked out here once, from the build's index and Arc's own
- * bean resolution, and recorded; heimdall-core keeps its runtime path as a fallback.
- */
 class HeimdallProcessor {
-
     static final String FEATURE = "heimdall";
     static final String HEIMDALL_PACKAGE = "com.fischer.heimdall.";
     static final DotName PATH = DotName.createSimple("jakarta.ws.rs.Path");
@@ -62,7 +56,6 @@ class HeimdallProcessor {
         return new FeatureBuildItem(FEATURE);
     }
 
-    /** Route templates of every resource method: /orders/{id} for OrderResource#get(long). */
     @BuildStep
     @Record(ExecutionTime.STATIC_INIT)
     RouteTemplatesBuildItem routeTemplates(CombinedIndexBuildItem combined, HeimdallRecorder recorder) {
@@ -81,7 +74,6 @@ class HeimdallProcessor {
         }
         for (ClassInfo resource : resources) {
             if (Modifier.isInterface(resource.flags())) {
-                // the resource is whatever implements it: same template, the implementor's name
                 for (ClassInfo impl : index.getAllKnownImplementors(resource.name())) {
                     addMethods(templates, impl.name().toString(), resource, classPath(resource));
                 }
@@ -120,7 +112,6 @@ class HeimdallProcessor {
         return path == null ? null : path.value().asString();
     }
 
-    /** As Class.getTypeName gives it: long, java.lang.String, java.lang.String[], java.util.List. */
     static String typeName(Type type) {
         return switch (type.kind()) {
             case ARRAY -> typeName(type.asArrayType().constituent()) + "[]".repeat(type.asArrayType().dimensions());
@@ -131,7 +122,6 @@ class HeimdallProcessor {
         };
     }
 
-    /** The CDI bean graph from Arc's own resolution, the same nodes the runtime path shows. */
     @BuildStep
     @Record(ExecutionTime.STATIC_INIT)
     BeanGraphBuildItem beanGraph(ValidationPhaseBuildItem validation, HeimdallRecorder recorder) {
@@ -139,7 +129,7 @@ class HeimdallProcessor {
         Set<List<String>> edges = new java.util.LinkedHashSet<>();
         validation.getContext().beans().forEach(bean -> {
             String id = beanClass(bean);
-            // synthetic beans are the frameworks' (a datasource, Hibernate's session)
+
             if (id == null || bean.isSynthetic() || BeansService.isNoise(id)) return;
             nodes.computeIfAbsent(id, k -> node(bean, id));
             for (InjectionPointInfo ip : bean.getAllInjectionPoints()) {
@@ -160,7 +150,7 @@ class HeimdallProcessor {
     private static List<String> node(BeanInfo bean, String id) {
         List<String> node = new ArrayList<>();
         node.add(id);
-        // generated classes (a REST client's ShippingClient$$CDIWrapper) by their own name
+
         String simple = id.substring(id.lastIndexOf('.') + 1);
         int generated = simple.indexOf("$$");
         node.add((generated > 0 ? simple.substring(0, generated) : simple).replace('$', '.'));
@@ -172,11 +162,6 @@ class HeimdallProcessor {
         return node;
     }
 
-    /**
-     * heimdall.tracing.include (class globs, @annotations) binds Heimdall's interceptor to
-     * the matching classes even without @HeimdallMonitor. Read at build time: changing it
-     * later only narrows what is traced among the classes bound here.
-     */
     @BuildStep
     AnnotationsTransformerBuildItem include() {
         List<String> entries = ConfigProvider.getConfig()
@@ -205,7 +190,6 @@ class HeimdallProcessor {
         };
     }
 
-    /** A class Arc can intercept, of the application rather than Heimdall's own. */
     static boolean includable(ClassInfo c) {
         int flags = c.flags();
         return !c.name().toString().startsWith(HEIMDALL_PACKAGE)
@@ -215,7 +199,6 @@ class HeimdallProcessor {
                 && !c.hasDeclaredAnnotation(MONITOR);
     }
 
-    /** A native image only reflects on what it is told about: Heimdall's own classes (JSON views, records). */
     @BuildStep
     void nativeImage(CombinedIndexBuildItem combined,
                      BuildProducer<ReflectiveClassBuildItem> reflective,
@@ -228,17 +211,16 @@ class HeimdallProcessor {
         resources.produce(new NativeImageResourceBuildItem("META-INF/heimdall/version.properties"));
     }
 
-    /** The Dev UI card: the dashboard, and a few numbers from this build. */
     @BuildStep(onlyIf = IsDevelopment.class)
     CardPageBuildItem devUi(HttpRootPathBuildItem root, RouteTemplatesBuildItem routes, BeanGraphBuildItem beans) {
         CardPageBuildItem card = new CardPageBuildItem();
-        // resolvePath drops the trailing slash; the dashboard lives at /heimdall/
+
         String dashboard = root.resolvePath("heimdall") + "/";
         card.addPage(Page.externalPageBuilder("Dashboard")
                 .icon("font-awesome-solid:eye")
                 .url(dashboard, dashboard)
                 .doNotEmbed());
-        // an external page shows a link icon where the label would be: the counts go in the title
+
         card.addPage(Page.externalPageBuilder("Endpoints: " + routes.count())
                 .icon("font-awesome-solid:route")
                 .url(dashboard + "#/endpoints", dashboard + "#/endpoints")

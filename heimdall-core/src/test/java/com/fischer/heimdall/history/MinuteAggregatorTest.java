@@ -13,7 +13,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class MinuteAggregatorTest {
-
     private static final Instant T0 = Instant.parse("2026-12-16T10:00:00Z");
 
     private static MetricsSnapshot snapshot(int secondsAfterT0, double heapMb, double cpu, long gcTimeMs) {
@@ -49,7 +48,7 @@ class MinuteAggregatorTest {
         assertEquals(3, first.samples());
         assertEquals(new AggregatedSnapshot.Stat(200, 300), first.series().get("memory"));
         assertEquals(new AggregatedSnapshot.Stat(20, 30), first.series().get("cpu"));
-        // GC time spent within the minute, from the cumulative counter
+
         assertEquals(5, first.series().get("gc").avg());
 
         AggregatedSnapshot second = minutes.get(1);

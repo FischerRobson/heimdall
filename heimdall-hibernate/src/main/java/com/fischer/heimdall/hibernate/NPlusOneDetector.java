@@ -11,14 +11,8 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * The same select run many times in one request is almost always a lazy association
- * loaded in a loop: N+1. Marks the trace and reports it as a warning on the errors page,
- * grouped by statement and endpoint.
- */
 @ApplicationScoped
 public class NPlusOneDetector implements TraceListener {
-
     @ConfigProperty(name = "heimdall.hibernate.n-plus-one-threshold", defaultValue = "5")
     int threshold;
 

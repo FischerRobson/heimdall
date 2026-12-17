@@ -22,7 +22,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @QuarkusTest
 class LiveSocketTest {
-
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     @Inject
@@ -54,7 +53,6 @@ class LiveSocketTest {
                 .connectAndAwait();
     }
 
-    /** The first message on the channel that matches, wherever it is among the others. */
     private JsonNode next(String channel, boolean initial) throws InterruptedException {
         return next(channel, initial, m -> true);
     }
@@ -88,7 +86,6 @@ class LiveSocketTest {
             hub.collected(new MetricsSnapshot(metrics.getMetrics()));
             assertTrue(next("metrics", false).get("data").has("metrics"));
 
-            // errors are pushed when they change
             given().get("/sample/boom").then().statusCode(500);
             hub.collected(new MetricsSnapshot(metrics.getMetrics()));
             next("errors", false, m -> m.get("data").toString().contains("IllegalStateException"));
@@ -104,7 +101,7 @@ class LiveSocketTest {
             connection.sendTextAndAwait("{\"subscribe\":[\"traces\",\"events\"]}");
             next("traces", true);
             next("events", true);
-            Thread.sleep(1200);   // let the flush take its cursors
+            Thread.sleep(1200);
 
             given().get("/sample/hello?name=live").then().statusCode(200);
             events.record("test", "live event");
@@ -127,7 +124,7 @@ class LiveSocketTest {
             for (JsonNode m : List.copyOf(messages)) {
                 assertEquals("alerts", m.get("channel").asText(), "got " + m.get("channel"));
             }
-            // unknown channels are ignored, not an error
+
             connection.sendTextAndAwait("{\"subscribe\":[\"nope\",\"metrics\"]}");
             next("metrics", true);
         } finally {

@@ -19,7 +19,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @QuarkusTest
 class HeimdallInterceptorTest {
-
     @Inject
     TraceContext traceContext;
 
@@ -80,7 +79,7 @@ class HeimdallInterceptorTest {
         traceContext.startTrace(HeimdallTrace.builder().id("t").build());
 
         assertThrows(AssertionError.class, sampleService::failWithError);
-        // the next span must be a root, not a child of the failed one
+
         sampleService.greet("x", "y");
 
         HeimdallTrace trace = traceContext.endTrace();
@@ -88,8 +87,6 @@ class HeimdallInterceptorTest {
         assertEquals("AssertionError", trace.getSpans().get(0).getError());
         assertNull(trace.getSpans().get(1).getParentId());
     }
-
-    // --- reactive return types ------------------------------------------------------
 
     @Test
     void uniIsTimedUntilItsItemArrives() {

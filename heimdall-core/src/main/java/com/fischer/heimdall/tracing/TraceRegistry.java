@@ -7,7 +7,6 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 @ApplicationScoped
 public class TraceRegistry extends TraceStore {
-
     @Inject
     void configure(@ConfigProperty(name = "heimdall.traces.limit", defaultValue = "100") int limit,
                    @ConfigProperty(name = "heimdall.traces.max-size", defaultValue = "16M") MemorySize maxSize) {

@@ -6,22 +6,14 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Objects per class in the heap, from {@code GC.class_histogram}. With {@code live} the
- * JVM runs a full GC first and counts only reachable objects; without it, everything
- * currently in the heap (no GC, but garbage is counted).
- */
 public record ClassHistogram(boolean live, long tookMs, int classes, long totalInstances, long totalBytes,
                              List<Entry> top) {
-
     public record Entry(String className, String module, long instances, long bytes) {}
 
-    //    1:        121558        7713344  [B (java.base@21)
     private static final Pattern ROW = Pattern.compile("^\\s*\\d+:\\s+(\\d+)\\s+(\\d+)\\s+(\\S+)(?:\\s+\\((.*)\\))?\\s*$");
-    // Total        508459       23414840
+
     private static final Pattern TOTAL = Pattern.compile("^\\s*Total\\s+(\\d+)\\s+(\\d+)\\s*$");
 
-    /** Parses the command output; keeps the {@code limit} classes with the most bytes. */
     static ClassHistogram parse(String output, boolean live, long tookMs, int limit) {
         List<Entry> entries = new ArrayList<>();
         long totalInstances = 0;

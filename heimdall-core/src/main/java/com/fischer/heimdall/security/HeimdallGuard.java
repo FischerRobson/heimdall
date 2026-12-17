@@ -19,47 +19,13 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-/**
- * Sits in front of everything under /heimdall — dashboard, REST API and WebSocket.
- *
- * <ul>
- *   <li>Heimdall off ({@code heimdall.enabled}, off in prod unless set): every route
- *       answers 404, and nothing is traced, counted or collected.</li>
- *   <li>Requests a browser sends on behalf of another site are refused. Without this,
- *       any page open in the developer's browser could trigger a heap dump (pausing the
- *       JVM and filling the disk) with a plain {@code <img src>}, or read live metrics
- *       over the WebSocket, which CORS does not cover.</li>
- *   <li>With {@code heimdall.auth.token} set, the API and the WebSocket need the token:
- *       as {@code Authorization: Bearer <token>} (scripts, curl) or as the session
- *       cookie the dashboard's login sets (the browser can't add headers to a
- *       WebSocket). The dashboard's static files stay public so it can show the login;
- *       they hold no data.</li>
- *   <li>With {@code heimdall.auth.mode=quarkus-security}, the application's own sign-in
- *       (OIDC, form, basic...) is used instead: the caller's roles map to Heimdall's
- *       ({@code heimdall.auth.roles.admin} and {@code .read}); a caller with neither gets
- *       403. The audit then names the user.</li>
- * </ul>
- *
- * The browser check uses Fetch Metadata ({@code Sec-Fetch-Site}), which every current
- * browser sends, and the {@code Origin} header as a second line for browsers that don't.
- * Tools such as curl send neither and are let through: they act for the person running
- * them, not for a web page.
- *
- * The guard sees every request and decides on the path as the REST layer will match
- * it: without the application's root path ({@code quarkus.http.root-path}), without
- * matrix parameters ({@code /heimdall;x/api}, which JAX-RS ignores) and with repeated
- * slashes collapsed. Matching the raw path instead let such requests skip it.
- */
 @ApplicationScoped
 @RequiredArgsConstructor
 public class HeimdallGuard {
-
-    // "same-site" is refused too: localhost:3000 and localhost:8080 are the same site
     private static final Set<String> ALLOWED_SITES = Set.of("same-origin", "none");
 
     private static final String AUTH_PATHS = "/heimdall/api/auth/";
 
-    // reads that are actions: they pause the JVM, write big files or expose the audit trail
     private static final List<String> ADMIN_READS = List.of(
             "/heimdall/api/metrics/heapdump",
             "/heimdall/api/profiling/recording/download",
@@ -71,10 +37,9 @@ public class HeimdallGuard {
     private final SessionTokens sessionTokens;
     private final LoginThrottle throttle;
     private final AuditLog audit;
-    // the application's authentication (heimdall.auth.mode=quarkus-security)
+
     private final Instance<HttpAuthenticator> authenticator;
 
-    /** The application user behind this request, in quarkus-security mode (null otherwise). */
     static final String USER_KEY = "heimdall.user";
 
     void checkMode(@Observes io.quarkus.runtime.StartupEvent event) {
@@ -86,15 +51,9 @@ public class HeimdallGuard {
     }
 
     void register(@Observes Router router) {
-        // every request: runs before the dashboard's static files, the REST resources and
-        // the WebSocket, and decides itself whether the path is Heimdall's
         router.route().order(Integer.MIN_VALUE).handler(this::guard);
     }
 
-    /**
-     * The path as routes match it: relative to the router's mount point (the root path),
-     * matrix parameters dropped, repeated slashes collapsed.
-     */
     static String canonicalPath(String path, String mountPoint) {
         String p = path == null || path.isEmpty() ? "/" : path;
         if (mountPoint != null) {
@@ -174,12 +133,6 @@ public class HeimdallGuard {
         rc.next();
     }
 
-    /**
-     * quarkus-security mode: authenticates with the application's mechanisms. The guard
-     * runs before Quarkus's own authentication, so it asks for the identity itself (and
-     * hands it on, so it isn't worked out twice). The request is paused meanwhile: the
-     * body must not flow before the body handler is there.
-     */
     private void authenticateWithApplication(RoutingContext rc, String path, boolean action) {
         if (!authenticator.isResolvable()) {
             refuse(rc, 500, "heimdall.auth.mode=quarkus-security needs an authentication mechanism in the application");
@@ -225,12 +178,10 @@ public class HeimdallGuard {
         return null;
     }
 
-    /** The application user of a request, in quarkus-security mode. */
     public static String user(RoutingContext rc) {
         return rc == null ? null : rc.get(USER_KEY);
     }
 
-    /** Anything that changes the application or pauses the JVM: every write, and a few reads. */
     static boolean isAction(String method, String path) {
         if (!path.startsWith("/heimdall/api/") || path.startsWith(AUTH_PATHS)) return false;
         if (!READ_METHODS.contains(method)) return true;
@@ -271,7 +222,6 @@ public class HeimdallGuard {
         }
         String authorization = rc.request().getHeader("Authorization");
         if (authorization != null && authorization.regionMatches(true, 0, "Bearer ", 0, 7)) {
-            // a wrong bearer token counts like a wrong login: no guessing through the header
             String client = clientAddress(rc);
             if (throttle.blocked(client)) return Auth.THROTTLED;
             Optional<Role> role = sessionTokens.roleForToken(authorization.substring(7).trim());
@@ -286,10 +236,9 @@ public class HeimdallGuard {
         return address == null ? null : address.hostAddress();
     }
 
-    /** An Origin header naming another host than the one asked (null Origin: not a browser call). */
     static boolean crossOrigin(String origin, String host) {
         if (origin == null || host == null) return false;
-        if ("null".equals(origin)) return true;   // sandboxed iframes, file:// pages
+        if ("null".equals(origin)) return true;
         try {
             URI uri = URI.create(origin);
             String originHost = uri.getHost() + (uri.getPort() >= 0 ? ":" + uri.getPort() : "");

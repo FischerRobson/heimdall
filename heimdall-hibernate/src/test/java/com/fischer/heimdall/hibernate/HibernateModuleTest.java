@@ -13,7 +13,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @QuarkusTest
 class HibernateModuleTest {
-
     @BeforeEach
     void reset() {
         given().delete("/heimdall/api/errors").then().statusCode(204);

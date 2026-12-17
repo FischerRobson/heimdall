@@ -9,7 +9,6 @@ import java.util.Locale;
 import static org.junit.jupiter.api.Assertions.*;
 
 class MetricsServiceTest {
-
     private final MetricsService service = new MetricsService();
     private Locale originalLocale;
 
@@ -25,8 +24,6 @@ class MetricsServiceTest {
 
     @Test
     void memoryInfoWorksWithCommaDecimalLocale() {
-        // regression: String.format("%.1f") produced "45,3" under pt_BR and
-        // Double.parseDouble threw NumberFormatException
         Locale.setDefault(Locale.forLanguageTag("pt-BR"));
 
         MemoryInfo info = assertDoesNotThrow(service::getMemoryInfo);

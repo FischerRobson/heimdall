@@ -14,19 +14,10 @@ import java.text.ParseException;
 import java.time.Duration;
 import java.time.Instant;
 
-/**
- * One JFR recording at a time, with the JDK's "profile" settings, for download and
- * analysis in JDK Mission Control. It stops by itself after its duration; the file
- * is written to an owner-only temporary directory and deleted once downloaded.
- */
 @ApplicationScoped
 public class JfrRecorder {
-
     static final Duration MAX_DURATION = Duration.ofMinutes(10);
 
-    // events whose fields carry the environment, system properties and JVM arguments —
-    // where secrets usually live (-Dheimdall.auth.token=..., DB_PASSWORD=...). A .jfr
-    // file leaves the server, so they are left out of it.
     static final String[] SECRET_EVENTS = {
             "jdk.InitialEnvironmentVariable", "jdk.InitialSystemProperty", "jdk.JVMInformation"};
     private static final long MAX_SIZE = 200L * 1024 * 1024;
@@ -70,14 +61,10 @@ public class JfrRecorder {
         return status();
     }
 
-    /**
-     * Writes the recording (stopping it first) to a private temporary file; the caller
-     * streams and deletes it. The recording is discarded afterwards.
-     */
     public synchronized Path dump() throws IOException {
         if (recording == null) throw new IllegalStateException("no recording to download");
         if (recording.getState() == RecordingState.RUNNING) recording.stop();
-        Path dir = Files.createTempDirectory("heimdall-jfr-");   // owner-only on POSIX
+        Path dir = Files.createTempDirectory("heimdall-jfr-");
         Path file = dir.resolve("recording.jfr");
         recording.dump(file);
         discard();
@@ -92,7 +79,6 @@ public class JfrRecorder {
                 Files.deleteIfExists(dir);
             }
         } catch (IOException ignored) {
-            // best effort
         }
     }
 

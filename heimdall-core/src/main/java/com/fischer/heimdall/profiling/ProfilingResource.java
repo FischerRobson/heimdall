@@ -24,12 +24,10 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Map;
 
-/** CPU sampling (flame graph), virtual thread pinning and JFR recordings. */
 @Path("/heimdall/api/profiling")
 @Produces(MediaType.APPLICATION_JSON)
 @RequiredArgsConstructor
 public class ProfilingResource {
-
     private final ProfilingSession session;
     private final JfrRecorder recorder;
     private final HeimdallSettings settings;
@@ -106,7 +104,6 @@ public class ProfilingResource {
         return Response.ok(recorder.stop()).build();
     }
 
-    /** The recording as a .jfr file (stopped first); it is discarded once downloaded. */
     @GET
     @Path("/recording/download")
     @Produces(MediaType.APPLICATION_OCTET_STREAM)

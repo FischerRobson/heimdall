@@ -9,7 +9,6 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 @ApplicationScoped
 @HeimdallMonitor
 public class ThreadDumpService extends ThreadDumps {
-
     @Inject
     ThreadDumpHistory history;
 
@@ -20,7 +19,6 @@ public class ThreadDumpService extends ThreadDumps {
         this.maxStackDepth = maxStackDepth;
     }
 
-    /** Captures a dump and keeps it in the history. */
     public ThreadDump captureAndStore() {
         ThreadDump dump = dump();
         history.add(dump);

@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class DockerCpuCountTest {
-
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private static CpuStatsConfig cpuStats(String json) throws Exception {

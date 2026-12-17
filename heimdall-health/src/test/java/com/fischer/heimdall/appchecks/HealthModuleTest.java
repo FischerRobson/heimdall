@@ -13,7 +13,6 @@ import static org.hamcrest.Matchers.*;
 
 @QuarkusTest
 class HealthModuleTest {
-
     @Inject
     HealthMonitor monitor;
 
@@ -55,7 +54,6 @@ class HealthModuleTest {
         given().get("/heimdall/api/events").then()
                 .body("message", hasItem(containsString("health: toggle UP → DOWN")));
 
-        // the alert is evaluated with each collection
         Map<String, Double> readings = monitor.readings();
         org.junit.jupiter.api.Assertions.assertEquals(1.0, readings.get("toggle"));
         org.junit.jupiter.api.Assertions.assertEquals(0.0, readings.get("alive"));

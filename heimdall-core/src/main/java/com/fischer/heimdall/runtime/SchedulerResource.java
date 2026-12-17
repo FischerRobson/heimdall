@@ -18,16 +18,10 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
-/**
- * The application's scheduled jobs (@Scheduled and programmatic), with their last and
- * next run, and pause/resume. Heimdall's own jobs are left out. Quarkus offers no way to
- * run a @Scheduled job on demand, so there is no "run now".
- */
 @Path("/heimdall/api/scheduler")
 @Produces(MediaType.APPLICATION_JSON)
 @RequiredArgsConstructor
 public class SchedulerResource {
-
     private static final String OWN = "com.fischer.heimdall.";
 
     private final Scheduler scheduler;

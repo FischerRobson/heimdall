@@ -7,27 +7,16 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Hides secrets before anything reaches a trace: header, cookie, query parameter and
- * argument values, and fields inside JSON, form and XML bodies.
- *
- * Names are matched by fragment, after dropping case and separators, so "password",
- * "userPassword", "access_token", "X-Api-Key" and "client-secret" are all caught.
- * Over-redacting a harmless field is the safe way to be wrong.
- */
 public final class Redactor {
-
     public static final String MASK = "***";
 
     private static final List<String> SENSITIVE_FRAGMENTS = List.of(
             "password", "passwd", "secret", "token", "apikey", "accesskey", "privatekey",
             "authorization", "credential", "cookie", "session", "signature", "jwt", "bearer");
 
-    // "key": value — the value being a string, number, true, false or null
     private static final Pattern JSON_FIELD = Pattern.compile(
             "(\"((?:[^\"\\\\]|\\\\.)*)\"\\s*:\\s*)(\"(?:[^\"\\\\]|\\\\.)*\"|-?\\d[\\d.eE+-]*|true|false|null)");
 
-    // <key>value</key>, attributes allowed on the opening tag
     private static final Pattern XML_ELEMENT = Pattern.compile(
             "(<([A-Za-z_][\\w.:-]*)(?:\\s[^>]*)?>)([^<]*)(</\\2\\s*>)");
 
@@ -42,22 +31,16 @@ public final class Redactor {
         return false;
     }
 
-    /** The value itself, or the mask when its name is sensitive. */
     public static String value(String name, String value) {
         return isSensitiveName(name) ? MASK : value;
     }
 
-    /**
-     * Authorization-style header: keeps only the scheme ("Bearer ***"), which is all
-     * the dashboard needs to tell the kind of credential. No part of the secret is kept.
-     */
     public static String credentials(String value) {
         if (value == null || value.isBlank()) return MASK;
         int space = value.indexOf(' ');
         return space > 0 ? value.substring(0, space) + " " + MASK : MASK;
     }
 
-    /** A request "Cookie" header: names stay, every value is masked. */
     public static String cookieHeader(String value) {
         if (value == null) return null;
         StringBuilder out = new StringBuilder();
@@ -71,7 +54,6 @@ public final class Redactor {
         return out.toString();
     }
 
-    /** A "Set-Cookie" header: the cookie's value is masked, its attributes are kept. */
     public static String setCookieHeader(String value) {
         if (value == null) return null;
         int eq = value.indexOf('=');
@@ -80,7 +62,6 @@ public final class Redactor {
         return value.substring(0, eq + 1) + MASK + (end < 0 ? "" : value.substring(end));
     }
 
-    /** A header value, masked according to what the header carries. */
     public static String header(String name, String value) {
         String lower = name.toLowerCase(Locale.ROOT);
         return switch (lower) {
@@ -91,7 +72,6 @@ public final class Redactor {
         };
     }
 
-    /** Body text of the given media type ("application/json", form, XML...). */
     public static String body(String body, String mediaType) {
         if (body == null) return null;
         String type = mediaType == null ? "" : mediaType.toLowerCase(Locale.ROOT);

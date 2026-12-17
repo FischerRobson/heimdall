@@ -12,7 +12,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class HeapDumpServiceTest {
-
     @Test
     void writesHprofFile() throws Exception {
         Path file = new HeapDumpService().dump(true);

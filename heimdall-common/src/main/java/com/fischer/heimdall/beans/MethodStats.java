@@ -5,12 +5,7 @@ import com.fischer.heimdall.stats.RateWindow;
 
 import java.util.concurrent.atomic.AtomicLong;
 
-/**
- * Live counters for one monitored method. Updated on every call from many threads,
- * so everything is atomic or volatile — no locks on the hot path.
- */
 public class MethodStats {
-
     private static final int MAX_ERROR_LENGTH = 300;
 
     private final AtomicLong calls = new AtomicLong();
@@ -20,7 +15,7 @@ public class MethodStats {
     private final AtomicLong maxNanos = new AtomicLong();
     private final LatencyHistogram histogram = new LatencyHistogram();
     private final RateWindow window = new RateWindow();
-    private volatile long lastCalledAt;   // epoch millis, 0 = never
+    private volatile long lastCalledAt;
     private volatile String lastError;
 
     public void record(long durationNanos, Throwable failure) {
@@ -38,20 +33,11 @@ public class MethodStats {
         }
     }
 
-    /**
-     * A JAX-RS exception with a 4xx status (NotFoundException, BadRequestException...) is
-     * the caller's mistake answered on purpose, not a failure of the method.
-     */
     public static boolean isClientError(Throwable failure) {
         Integer status = statusOf(failure);
         return status != null && status >= 400 && status < 500;
     }
 
-    /**
-     * The HTTP status an exception answers with, without depending on a framework:
-     * JAX-RS' WebApplicationException (getResponse().getStatus()) or Spring's
-     * ResponseStatusException / ErrorResponse (getStatusCode().value()).
-     */
     static Integer statusOf(Throwable failure) {
         if (failure == null) return null;
         try {
@@ -66,7 +52,6 @@ public class MethodStats {
                 if (value instanceof Integer i) return i;
             }
         } catch (ReflectiveOperationException | RuntimeException ignored) {
-            // not an exception that carries a status
         }
         return null;
     }
@@ -82,10 +67,6 @@ public class MethodStats {
         return m.invoke(target);
     }
 
-    /**
-     * Point-in-time copy. The counters are read one by one, so under load the values
-     * can be off by a call or two relative to each other — fine for a dashboard.
-     */
     public MethodStatsView snapshot(String method, long slowThresholdMs) {
         return snapshot(method, slowThresholdMs, DEFAULT_ERROR_RATE_THRESHOLD);
     }
@@ -115,7 +96,6 @@ public class MethodStats {
         );
     }
 
-    /** Percentage (0–100) of the last minute's calls that may fail before a method shows as error. */
     public static final double DEFAULT_ERROR_RATE_THRESHOLD = 5.0;
 
     private static String describe(Throwable t) {
@@ -131,14 +111,9 @@ public class MethodStats {
         return Math.round(ms * 100) / 100.0;
     }
 
-    /** Ordered from best to worst, so the worst of several can be picked with max(). */
     public enum Health {
         ok, slow, error;
 
-        /**
-         * Judged on the last minute: a method that failed an hour ago and has worked
-         * since is healthy again, without anyone pressing "clear stats".
-         */
         static Health of(double recentErrorRatePct, double errorRateThresholdPct, double avgMs, long slowThresholdMs) {
             if (recentErrorRatePct > errorRateThresholdPct) return error;
             if (avgMs > slowThresholdMs) return slow;

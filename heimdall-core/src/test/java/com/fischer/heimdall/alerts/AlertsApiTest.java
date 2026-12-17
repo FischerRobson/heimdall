@@ -15,7 +15,6 @@ import static org.hamcrest.Matchers.*;
 @QuarkusTest
 @TestProfile(AlertsApiTest.LowHeapThreshold.class)
 class AlertsApiTest {
-
     public static class LowHeapThreshold implements QuarkusTestProfile {
         @Override
         public Map<String, String> getConfigOverrides() {

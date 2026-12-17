@@ -9,15 +9,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Summary of a full thread dump ({@code HotSpotDiagnosticMXBean.dumpThreads}, JSON),
- * which, unlike {@code ThreadMXBean}, includes virtual threads: threads per container
- * (executor), and threads grouped by identical stack — a thousand virtual threads parked
- * at the same line become one row with a count.
- */
 public record VirtualThreadsDump(String time, int totalThreads, int virtualThreads, List<Container> containers,
                                  List<StackGroup> stacks) {
-
     public record Container(String name, int threads, int virtualThreads) {}
 
     public record StackGroup(int count, boolean virtual, List<String> sampleNames, List<String> stack) {}
@@ -63,8 +56,6 @@ public record VirtualThreadsDump(String time, int totalThreads, int virtualThrea
                 groups.size() > MAX_GROUPS ? List.copyOf(groups.subList(0, MAX_GROUPS)) : groups);
     }
 
-    // JDK 25 says so ("virtual": true); JDK 21 doesn't, but every virtual thread's stack
-    // starts at VirtualThread.run (the bottom frame), parked or running
     private static boolean isVirtual(JsonNode thread) {
         if (thread.has("virtual")) return thread.path("virtual").asBoolean();
         for (JsonNode frame : thread.path("stack")) {

@@ -14,7 +14,6 @@ import java.util.List;
 @Produces(MediaType.APPLICATION_JSON)
 @RequiredArgsConstructor
 public class EventsResource {
-
     private final EventLog events;
 
     @GET

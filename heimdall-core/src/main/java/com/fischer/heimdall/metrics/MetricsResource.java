@@ -30,7 +30,6 @@ import java.time.format.DateTimeFormatter;
 @RequiredArgsConstructor
 @HeimdallMonitor
 public class MetricsResource {
-
     private final MetricsService metricsService;
     private final MetricsHistory metricsHistory;
     private final HeapDumpService heapDumpService;
@@ -48,15 +47,12 @@ public class MetricsResource {
     @Path("/history")
     @Produces(MediaType.APPLICATION_JSON)
     public Response getMetricsHistory(@QueryParam("range") @DefaultValue("3m") String range) {
-        // 3m: every snapshot (heimdall.history.limit); 1h: one aggregate per minute
-        // (heimdall.history.long-limit)
         if (range.equals("1h")) {
             return Response.ok(metricsHistory.getPerMinute()).build();
         }
         return Response.ok(metricsHistory.getAll()).build();
     }
 
-    /** The last garbage collections (up to 200), most recent first. */
     @GET
     @Path("/gc/events")
     @Produces(MediaType.APPLICATION_JSON)
@@ -71,11 +67,6 @@ public class MetricsResource {
         return Response.ok(metricsService.triggerGarbageCollection()).build();
     }
 
-    /**
-     * Downloads a heap dump (.hprof). GET so a plain link can stream it straight to disk —
-     * heap dumps can be gigabytes, too big to buffer in the browser.
-     * Pauses the JVM while it is written; meant for dev/staging, not production.
-     */
     @GET
     @Path("/heapdump")
     @Produces(MediaType.APPLICATION_OCTET_STREAM)
@@ -93,8 +84,6 @@ public class MetricsResource {
             return error(Response.Status.NOT_IMPLEMENTED, e);
         }
 
-        // the stream deletes the file when it is done; when the client goes away before
-        // the stream even starts, the end of the request does it. Exit is a last resort.
         file.getParent().toFile().deleteOnExit();
         file.toFile().deleteOnExit();
         RoutingContext request = currentVertxRequest.getCurrent();
@@ -127,8 +116,6 @@ public class MetricsResource {
                 .build();
     }
 
-    // scoped to this resource only — a global @Provider ExceptionMapper would also
-    // intercept exceptions thrown by the host application's own endpoints
     @ServerExceptionMapper
     public Response mapIllegalArgument(IllegalArgumentException e) {
         return ExceptionMappers.badRequest(e);

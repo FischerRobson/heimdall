@@ -16,7 +16,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @QuarkusTest
 class IncidentApiTest {
-
     @Test
     void theBundleHasEveryPartAndNoSecrets() throws Exception {
         given().get("/sample/boom").then().statusCode(500);

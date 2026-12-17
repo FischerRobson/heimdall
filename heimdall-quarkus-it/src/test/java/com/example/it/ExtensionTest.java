@@ -11,10 +11,8 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Runs in JVM mode; NativeExtensionIT runs it against the native image. */
 @QuarkusTest
 public class ExtensionTest {
-
     @Test
     public void theExtensionIsInstalled() {
         given().get("/heimdall/api/health").then().statusCode(200).body("status", is("UP"));

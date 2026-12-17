@@ -7,7 +7,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 @SpringBootApplication
 public class TestApp {
-
     @Service
     public static class GreetingService {
         public String greet() { return "hello"; }

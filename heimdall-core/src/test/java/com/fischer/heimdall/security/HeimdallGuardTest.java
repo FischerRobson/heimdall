@@ -8,10 +8,8 @@ import org.junit.jupiter.api.Test;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
 
-/** Requests a browser makes on behalf of another site never reach Heimdall. */
 @QuarkusTest
 class HeimdallGuardTest {
-
     @ParameterizedTest
     @ValueSource(strings = {"/heimdall/api/metrics", "/heimdall/api/metrics/heapdump", "/heimdall/",
             "/heimdall/ws/metrics"})
@@ -23,7 +21,6 @@ class HeimdallGuardTest {
 
     @Test
     void sameSiteIsRefusedToo() {
-        // another app on localhost:3000 is "same-site" with localhost:8080
         given().header("Sec-Fetch-Site", "same-site").get("/heimdall/api/metrics")
                 .then().statusCode(403);
     }
@@ -43,7 +40,6 @@ class HeimdallGuardTest {
 
     @Test
     void clientsWithoutFetchMetadataAreAllowed() {
-        // curl and scripts don't send Sec-Fetch-Site
         given().get("/heimdall/api/metrics").then().statusCode(200);
     }
 
@@ -55,7 +51,6 @@ class HeimdallGuardTest {
 
     @Test
     void anotherOriginIsRefusedWhenFetchMetadataIsMissing() {
-        // browsers too old for Sec-Fetch-Site still send Origin on WebSocket and POST
         given().header("Origin", "http://evil.example").post("/heimdall/api/threads/dump")
                 .then().statusCode(403);
         given().header("Origin", "null").get("/heimdall/api/metrics").then().statusCode(403);

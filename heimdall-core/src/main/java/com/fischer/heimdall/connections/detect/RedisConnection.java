@@ -19,45 +19,31 @@ import java.util.*;
 @ApplicationScoped
 @HeimdallMonitor
 public class RedisConnection {
-
     @Inject
     BeanManager beanManager;
 
     private static final int DEFAULT_PORT = 6379;
 
-    // e.g. redis://[user:password@]host:6379/0 — several hosts are comma-separated.
-    // The port lives in this URI: there is no quarkus.redis.port property.
     @ConfigProperty(name = "quarkus.redis.hosts")
     Optional<String> redisHosts;
 
     public void detect(List<ConnectionInfo> connectionInfoList) {
-
-        // strategy 1 — JMX MBeans (Lettuce client registers these)
         List<ConnectionInfo> fromJmx = detectViaJmx();
         if (!fromJmx.isEmpty()) {
             connectionInfoList.addAll(fromJmx);
             return;
         }
 
-        // strategy 2 — a Redis client bean, or at least the config: ping the server.
-        // A bean alone used to be reported as UP without ever talking to Redis.
         if (detectViaCdi() || redisHosts.isPresent()) {
             connectionInfoList.add(buildFromConfig());
         }
-
-        // if none of the above — Redis is not configured, return nothing
     }
 
-    /**
-     * host:port of the first configured host — never the raw setting, which can hold
-     * a password (redis://user:password@host).
-     */
     private String displayHost() {
         URI uri = firstHost(redisHosts.orElse(null));
         return uri == null ? null : uri.getHost() + ":" + (uri.getPort() > 0 ? uri.getPort() : DEFAULT_PORT);
     }
 
-    /** First configured host, or null when there is none or it can't be parsed. */
     static URI firstHost(String hosts) {
         if (hosts == null || hosts.isBlank()) return null;
         String first = hosts.split(",")[0].trim();
@@ -75,12 +61,10 @@ public class RedisConnection {
         MBeanServer mBeanServer = ManagementFactory.getPlatformMBeanServer();
 
         try {
-            // Lettuce connection pool MBeans
             Set<ObjectName> lettucePoolBeans = mBeanServer.queryNames(
                     new ObjectName("io.lettuce:*"), null
             );
 
-            // Redisson MBeans
             Set<ObjectName> redissonBeans = mBeanServer.queryNames(
                     new ObjectName("org.redisson:*"), null
             );
@@ -107,7 +91,6 @@ public class RedisConnection {
                 if (activeCount >= 0)      stats.put("activeCount",      (int) activeCount);
                 if (idleCount >= 0)        stats.put("idleCount",        (int) idleCount);
 
-                // a client registers several MBeans; only those with pool numbers are a card
                 if (stats.isEmpty()) continue;
 
                 String host = displayHost();
@@ -125,7 +108,6 @@ public class RedisConnection {
                         .checkedAt(Instant.now())
                         .build());
             }
-
         } catch (Exception ignored) {}
 
         return result;
@@ -146,13 +128,12 @@ public class RedisConnection {
         ConnectionStatus status;
 
         if (uri == null) {
-            // a client bean without a usable host (e.g. a unix socket) — can't check it
             status = ConnectionStatus.UNKNOWN;
         } else {
             int port = uri.getPort() > 0 ? uri.getPort() : DEFAULT_PORT;
             stats.put("host", uri.getHost());
             stats.put("port", port);
-            // over TLS a plain-text PING can't work; reaching the port has to do
+
             boolean up = "rediss".equalsIgnoreCase(uri.getScheme())
                     ? Reachability.tcp(uri.getHost(), port)
                     : Reachability.redisPing(uri.getHost(), port);

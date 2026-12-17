@@ -11,11 +11,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicLong;
 
-/** In-memory "database" with a little artificial latency, so spans have something to show. */
 @ApplicationScoped
 @HeimdallMonitor
 public class OrderRepository {
-
     private static final long MAX_ORDERS = 200;
     private static final long SEED_ORDERS = 3;
 
@@ -44,8 +42,7 @@ public class OrderRepository {
         long id = ids.incrementAndGet();
         Order order = new Order(id, customer, total, Instant.now());
         orders.put(id, order);
-        // the load generator keeps creating orders: drop the oldest past MAX_ORDERS
-        // (ids 1-3, the seed orders, stay, since the generator reads them)
+
         if (id - MAX_ORDERS > SEED_ORDERS) {
             orders.remove(id - MAX_ORDERS);
         }

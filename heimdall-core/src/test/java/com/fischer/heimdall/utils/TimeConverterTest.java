@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class TimeConverterTest {
-
     @Test
     void formatsDaysHoursMinutesSeconds() {
         long ms = ((((2L * 24 + 3) * 60 + 4) * 60) + 5) * 1000 + 999;

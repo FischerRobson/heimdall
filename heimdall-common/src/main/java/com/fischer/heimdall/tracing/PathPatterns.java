@@ -5,13 +5,7 @@ import java.util.Objects;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-/**
- * Path globs, as in {@code heimdall.tracing.exclude-paths=/health,/static/**,/api/v?/ping}:
- * {@code *} matches within one path segment, {@code **} across segments, {@code ?} one
- * character. A pattern matches the whole path; a trailing slash on the path is ignored.
- */
 public final class PathPatterns {
-
     private static final PathPatterns NONE = new PathPatterns(null);
 
     private final Pattern pattern;
@@ -47,7 +41,6 @@ public final class PathPatterns {
             if (c == '*') {
                 boolean doubleStar = i + 1 < g.length() && g.charAt(i + 1) == '*';
                 if (doubleStar) {
-                    // "/static/**" also matches "/static" itself
                     boolean afterSlash = regex.length() > 3 && regex.charAt(regex.length() - 1) == '/';
                     if (afterSlash && i + 2 == g.length()) {
                         regex.setLength(regex.length() - 1);
@@ -64,7 +57,7 @@ public final class PathPatterns {
             } else if (Character.isLetterOrDigit(c) || c == '/' || c == '-' || c == '_') {
                 regex.append(c);
             } else {
-                regex.append('\\').append(c);   // ".", "+", "(", "$"... taken literally
+                regex.append('\\').append(c);
             }
         }
         return regex.append(')').toString();

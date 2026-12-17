@@ -9,18 +9,11 @@ import java.lang.management.*;
 import java.lang.management.ThreadInfo;
 import java.util.*;
 
-/**
- * Reads the dashboard's metrics from a JVM through its {@link JvmSource}: heap, GC, threads,
- * CPU, pools and buffers, classes and file descriptors. The framework integrations
- * (heimdall-core's MetricsService, the Spring Boot starter) wire the source and the helpers.
- */
 public class JvmMetricsReader {
-
-    // null: this JVM
     protected JvmSource source;
-    // null: no top threads, allocation rate or GC activity
+
     protected ThreadCpuSampler threadCpuSampler;
-    // null: no container limits
+
     protected ContainerLimitsReader containerLimitsReader;
 
     public JvmMetricsReader() {}
@@ -35,7 +28,6 @@ public class JvmMetricsReader {
         return source != null ? source : JvmSources.LOCAL;
     }
 
-    /** The last minute of GC, given the allocation rate; null when the integration doesn't track it. */
     protected GcActivity gcActivity(Double allocationRateMbPerSec) {
         return null;
     }
@@ -49,13 +41,10 @@ public class JvmMetricsReader {
         memoryInfo.setInitialMemory(ByteConverter.toMegabytes(memoryUsage.getInit()));
         memoryInfo.setInUsage(ByteConverter.toMegabytes(memoryUsage.getUsed()));
         memoryInfo.setCommitted(ByteConverter.toMegabytes(memoryUsage.getCommitted()));
-        // getMax() is -1 when no max heap is defined — fall back to committed so the
-        // percentage stays meaningful instead of going negative
+
         long max = memoryUsage.getMax() > 0 ? memoryUsage.getMax() : memoryUsage.getCommitted();
         memoryInfo.setMaxAllowed(ByteConverter.toMegabytes(max));
 
-        // rounded arithmetically — String.format is locale-dependent ("45,3" in pt_BR)
-        // and made Double.parseDouble throw
         double percentage = max > 0 ? (double) memoryUsage.getUsed() / max * 100 : 0.0;
         memoryInfo.setPercentage(Math.round(percentage * 10.0) / 10.0);
 
@@ -121,8 +110,6 @@ public class JvmMetricsReader {
         return cpuInfo;
     }
 
-    // the target JVM's java.version (not this process's: they differ in heimdall-standalone),
-    // read once per process: the system properties are a large remote call
     private volatile long versionPid = -1;
     private volatile String version;
 
@@ -150,14 +137,14 @@ public class JvmMetricsReader {
     public Metrics getMetrics() {
         ThreadMXBean threadMXBean = jvm().threads();
         long[] ids = threadMXBean.getAllThreadIds();
-        // one call for every thread (depth 0: no stack traces), instead of one per thread
+
         ThreadInfo[] infos = threadMXBean.getThreadInfo(ids, 0);
 
         Metrics metrics = new Metrics(getMemoryInfo(), getGarbageCollectorInfo(), getThreadInfo(ids, infos),
                 getCPUInfo(), getJvmInfo());
         metrics.setMemoryPools(getMemoryPools());
         metrics.setProcessInfo(getProcessInfo());
-        // cgroup files are this machine's: nothing to say about a remote JVM
+
         if (containerLimitsReader != null && jvm().local()) metrics.setContainerLimits(containerLimitsReader.read());
         if (threadCpuSampler != null) {
             metrics.setTopThreads(threadCpuSampler.top(ids, infos));
@@ -173,7 +160,7 @@ public class JvmMetricsReader {
         List<MemoryPoolsInfo.Pool> pools = new ArrayList<>();
         for (MemoryPoolMXBean pool : jvm().memoryPools()) {
             MemoryUsage usage = pool.getUsage();
-            if (usage == null) continue;   // pool no longer valid
+            if (usage == null) continue;
             Double max = usage.getMax() > 0 ? ByteConverter.toMegabytes(usage.getMax()) : null;
             pools.add(new MemoryPoolsInfo.Pool(pool.getName(), pool.getType().name(),
                     ByteConverter.toMegabytes(usage.getUsed()), ByteConverter.toMegabytes(usage.getCommitted()), max));
@@ -226,5 +213,4 @@ public class JvmMetricsReader {
 
         return new GcResult(before, after, freedMb, durationMs);
     }
-
 }

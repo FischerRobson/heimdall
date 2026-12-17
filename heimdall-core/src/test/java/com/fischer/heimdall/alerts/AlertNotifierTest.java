@@ -17,7 +17,6 @@ import static com.fischer.heimdall.profiling.Poll.until;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AlertNotifierTest {
-
     private HttpServer server;
     private final List<String> bodies = new CopyOnWriteArrayList<>();
     private final AtomicInteger failuresLeft = new AtomicInteger();

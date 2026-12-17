@@ -5,12 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Plain unit test — no Vert.x context is active on the JUnit thread, so this exercises
- * TraceContext's ThreadLocal fallback.
- */
 class TraceContextTest {
-
     private final TraceContext context = new TraceContext();
 
     @AfterEach
@@ -50,7 +45,6 @@ class TraceContextTest {
         context.startSpan(outer);
         context.startSpan(inner);
 
-        // the outer call finishes first (e.g. its async work completed earlier)
         context.endSpan(outer, 3, null);
         assertSame(inner, context.currentSpan(), "only the finished span leaves the stack");
 
@@ -71,7 +65,7 @@ class TraceContextTest {
 
     @Test
     void heimdallTagWritesToCurrentSpan() {
-        context.init(); // registers this context with the static Heimdall API
+        context.init();
         context.startTrace(HeimdallTrace.builder().id("t2").build());
         HeimdallSpan s = span("s");
         context.startSpan(s);

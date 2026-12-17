@@ -18,20 +18,14 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
-/**
- * /heimdall/ws/live, the same protocol as in Quarkus: the page sends {"subscribe": [...]},
- * gets each channel's current state, then the updates. Here: metrics, traces, endpoints and
- * beans; the other channels answer with an empty state.
- */
 public class LiveSocketHandler extends TextWebSocketHandler {
-
     private static final Set<String> CHANNELS = Set.of("metrics", "alerts", "events", "traces", "errors", "endpoints", "beans");
 
     private final HeimdallState state;
     private final JsonMapper mapper;
     private final Map<String, WebSocketSession> sessions = new ConcurrentHashMap<>();
     private final Map<String, Set<String>> subscriptions = new ConcurrentHashMap<>();
-    // the traces already sent: only the new ones go out with each collection
+
     private volatile long tracesCursor;
 
     LiveSocketHandler(HeimdallState state, JsonMapper mapper) {
@@ -105,7 +99,6 @@ public class LiveSocketHandler extends TextWebSocketHandler {
             try {
                 session.sendMessage(new TextMessage(text));
             } catch (IOException | IllegalStateException ignored) {
-                // closed meanwhile: afterConnectionClosed cleans up
             }
         }
     }
@@ -114,7 +107,6 @@ public class LiveSocketHandler extends TextWebSocketHandler {
         try {
             session.sendMessage(new TextMessage(mapper.writeValueAsString(message)));
         } catch (IOException | IllegalStateException ignored) {
-            // closed meanwhile
         }
     }
 }

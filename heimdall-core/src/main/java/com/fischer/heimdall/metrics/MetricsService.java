@@ -5,12 +5,9 @@ import com.fischer.heimdall.tracing.HeimdallMonitor;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
-/** The JVM metrics, read through the application's JvmSource (see JvmMetricsReader). */
 @ApplicationScoped
 @HeimdallMonitor
 public class MetricsService extends JvmMetricsReader {
-
-    // null when constructed directly (unit tests): no GC activity then
     @Inject
     GcEventListener gcEvents;
 

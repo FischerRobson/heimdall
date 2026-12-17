@@ -7,14 +7,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
-/**
- * heimdall.tracing.include: class name globs ({@code com.acme.**} any depth,
- * {@code *} within one package segment, e.g. {@code com.acme.**.*Handler}) and annotations
- * ({@code @com.acme.Traced}, on the class). Answers are cached per class: the interceptor
- * asks on every call.
- */
 public final class ClassMatcher {
-
     private static final ClassMatcher NONE = new ClassMatcher(List.of(), List.of());
 
     private final List<Pattern> globs;
@@ -44,7 +37,6 @@ public final class ClassMatcher {
         for (int i = 0; i < glob.length(); i++) {
             char c = glob.charAt(i);
             if (glob.startsWith("**.", i)) {
-                // any number of packages, none included: com.acme.**.*Handler matches com.acme.XHandler
                 regex.append("(?:.*\\.)?");
                 i += 2;
             } else if (c == '*' && i + 1 < glob.length() && glob.charAt(i + 1) == '*') {

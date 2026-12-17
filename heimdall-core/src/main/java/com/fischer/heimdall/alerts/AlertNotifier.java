@@ -21,17 +21,8 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * Posts alerts that fire or resolve to heimdall.alert.webhook.url, as Heimdall's JSON or
- * as a Slack message (heimdall.alert.webhook.format=json|slack). Runs on its own thread,
- * retries with backoff and drops what it can't keep up with: a slow or broken webhook
- * never holds up the metrics collection.
- *
- * The URL often carries a secret (Slack's does): it is never logged, only its host.
- */
 @ApplicationScoped
 public class AlertNotifier {
-
     private static final Logger LOG = Logger.getLogger(AlertNotifier.class);
     static final int MAX_QUEUED = 100;
     private static final ObjectMapper MAPPER = new ObjectMapper();
@@ -52,7 +43,6 @@ public class AlertNotifier {
                 config.getOptionalValue("quarkus.application.name", String.class).orElse("application"));
     }
 
-    // for tests
     void configure(String webhookUrl, String format, String applicationName, long... retryDelays) {
         this.url = webhookUrl == null || webhookUrl.isBlank() ? null : URI.create(webhookUrl.trim());
         if (url != null && !"http".equals(url.getScheme()) && !"https".equals(url.getScheme())) {
@@ -106,7 +96,7 @@ public class AlertNotifier {
                 .build();
         client.sendAsync(request, HttpResponse.BodyHandlers.discarding()).whenComplete((response, failure) -> {
             boolean ok = failure == null && response.statusCode() / 100 == 2;
-            // 4xx other than 429 won't get better by retrying
+
             boolean retriable = failure != null || response.statusCode() == 429 || response.statusCode() >= 500;
             if (ok || !retriable || attempt >= retryDelaysMs.length || executor.isShutdown()) {
                 queued.decrementAndGet();
@@ -145,7 +135,6 @@ public class AlertNotifier {
                 "text", Map.of("type", "mrkdwn", "text", text))));
     }
 
-    // Slack reads <...> as links and mentions
     private static String escape(String value) {
         return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }

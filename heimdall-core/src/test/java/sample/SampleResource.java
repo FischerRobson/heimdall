@@ -15,14 +15,9 @@ import jakarta.ws.rs.core.MediaType;
 import java.util.Map;
 import com.fischer.heimdall.tracing.HeimdallMonitor;
 
-/**
- * Stand-in for a host-application endpoint. Its path has no /heimdall/api prefix —
- * the tests use it to check that Heimdall no longer moves the host app's routes.
- */
 @Path("/sample")
 @HeimdallMonitor
 public class SampleResource {
-
     @Inject
     SampleService sampleService;
 
@@ -33,7 +28,6 @@ public class SampleResource {
         return sampleService.greet(name, "secret");
     }
 
-    /** Path parameter with a regex: stats group calls under /sample/items/{id}. */
     @GET
     @Path("/items/{id: \\d+}")
     @Produces(MediaType.TEXT_PLAIN)
@@ -41,7 +35,6 @@ public class SampleResource {
         return sampleService.find(id);
     }
 
-    /** Unhandled exception: Quarkus turns it into a 500 outside JAX-RS. */
     @GET
     @Path("/boom")
     public void boom() {
@@ -51,7 +44,6 @@ public class SampleResource {
     @org.eclipse.microprofile.rest.client.inject.RestClient
     SelfClient self;
 
-    /** Calls another "service" with the REST Client: an outgoing call span. */
     @GET
     @Path("/outgoing")
     @Produces(MediaType.TEXT_PLAIN)
@@ -59,7 +51,6 @@ public class SampleResource {
         return self.traceparent("secret-token");
     }
 
-    /** What the called service sees: the traceparent it got. */
     @GET
     @Path("/traceparent")
     @Produces(MediaType.TEXT_PLAIN)
@@ -67,7 +58,6 @@ public class SampleResource {
         return traceparent == null ? "none" : traceparent;
     }
 
-    /** Fails, catches and logs the failure at ERROR: the error page still sees it. */
     @GET
     @Path("/logged-error")
     @Produces(MediaType.TEXT_PLAIN)
@@ -80,14 +70,12 @@ public class SampleResource {
         }
     }
 
-    /** A 500 answered without an exception. */
     @GET
     @Path("/unavailable")
     public Response unavailable() {
         return Response.serverError().build();
     }
 
-    /** Echoes a JSON body back — exercises request/response body capture and redaction. */
     @POST
     @Path("/login")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -97,7 +85,6 @@ public class SampleResource {
         return Map.of("user", String.valueOf(body.get("user")), "token", "abc.def.ghi");
     }
 
-    /** Classic HTML login form — its body is form-encoded, not JSON. */
     @POST
     @Path("/form-login")
     @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
@@ -106,7 +93,6 @@ public class SampleResource {
         return "welcome " + user;
     }
 
-    /** Sets a session cookie — the Set-Cookie response header must not leak it. */
     @GET
     @Path("/cookie")
     @Produces(MediaType.TEXT_PLAIN)

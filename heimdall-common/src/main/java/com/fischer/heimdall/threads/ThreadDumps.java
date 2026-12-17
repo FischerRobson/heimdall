@@ -1,6 +1,5 @@
 package com.fischer.heimdall.threads;
 
-
 import java.lang.management.ThreadInfo;
 import java.lang.management.ThreadMXBean;
 import java.time.Instant;
@@ -11,17 +10,13 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-/** Thread dumps of a JVM, through its JvmSource. heimdall-core's ThreadDumpService adds the kept history. */
 public class ThreadDumps {
-
-    // null: this JVM
     protected com.fischer.heimdall.jvm.JvmSource source;
 
     protected com.fischer.heimdall.jvm.JvmSource jvm() {
         return source != null ? source : com.fischer.heimdall.jvm.JvmSources.LOCAL;
     }
 
-    // heimdall.threaddump.max-depth
     protected int maxStackDepth = 100;
 
     public void setMaxStackDepth(int maxStackDepth) {

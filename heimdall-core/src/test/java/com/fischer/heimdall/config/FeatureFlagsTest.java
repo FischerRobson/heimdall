@@ -16,11 +16,9 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Sensitive features turned off one by one. */
 @QuarkusTest
 @TestProfile(FeatureFlagsTest.Profile.class)
 class FeatureFlagsTest {
-
     public static class Profile implements QuarkusTestProfile {
         @Override
         public Map<String, String> getConfigOverrides() {
@@ -61,7 +59,7 @@ class FeatureFlagsTest {
         given().get("/heimdall/api/diagnostics/vm").then().statusCode(200).body("inputArguments", nullValue());
         given().get("/heimdall/api/profiling/recording/download").then().statusCode(403);
         given().post("/heimdall/api/scheduler/jobs/sample-job/pause").then().statusCode(403);
-        // the job list itself stays readable, without controls
+
         given().get("/heimdall/api/scheduler/jobs").then().statusCode(200).body("canControl", is(false));
     }
 

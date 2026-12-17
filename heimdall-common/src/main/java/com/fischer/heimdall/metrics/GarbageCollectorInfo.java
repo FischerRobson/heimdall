@@ -9,7 +9,6 @@ import java.util.List;
 @Getter
 @NoArgsConstructor
 public class GarbageCollectorInfo {
-
     private List<GarbageCollector> garbageCollectorList;
 
     public void addGarbageCollector(GarbageCollector garbageCollector) {
@@ -19,5 +18,4 @@ public class GarbageCollectorInfo {
 
         garbageCollectorList.add(garbageCollector);
     }
-
 }

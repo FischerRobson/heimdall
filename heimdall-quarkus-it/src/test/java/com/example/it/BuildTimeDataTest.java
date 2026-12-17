@@ -7,10 +7,8 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** In the JVM only: the build's data reached heimdall-core, so it skips reflection. */
 @QuarkusTest
 class BuildTimeDataTest {
-
     @Test
     void routesAndBeansWerePreset() {
         assertTrue(RouteTemplates.presetSize() >= 2, "templates: " + RouteTemplates.presetSize());

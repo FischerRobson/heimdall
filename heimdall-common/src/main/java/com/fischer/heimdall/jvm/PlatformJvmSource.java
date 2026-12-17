@@ -1,14 +1,11 @@
 package com.fischer.heimdall.jvm;
 
-
 import javax.management.MBeanServerConnection;
 import java.lang.management.ManagementFactory;
 import java.lang.management.PlatformManagedObject;
 import java.util.List;
 
-/** The JVM Heimdall runs in: the platform MXBeans themselves, no proxies. */
 public class PlatformJvmSource implements JvmSource {
-
     @Override
     public boolean local() {
         return true;

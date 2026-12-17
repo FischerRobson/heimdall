@@ -13,7 +13,6 @@ import java.util.List;
 @Produces(MediaType.APPLICATION_JSON)
 @RequiredArgsConstructor
 public class ErrorsResource {
-
     private final ErrorRegistry errors;
 
     @GET

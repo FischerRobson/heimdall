@@ -6,7 +6,6 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 @ApplicationScoped
 public class MetricsHistory extends SnapshotHistory {
-
     @Inject
     public void configure(@ConfigProperty(name = "heimdall.history.limit", defaultValue = "60") int limit,
                    @ConfigProperty(name = "heimdall.history.long-limit", defaultValue = "60") int longLimit) {

@@ -12,19 +12,15 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.locks.ReentrantLock;
 
-/** JVM diagnostics beyond the MXBeans: class histogram, VM flags, native memory, full thread dump. */
 @ApplicationScoped
 public class DiagnosticsService {
-
     static final int DEFAULT_TOP = 200;
     static final int MAX_TOP = 2000;
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    // walking the heap is expensive: one at a time
     private final ReentrantLock histogramLock = new ReentrantLock();
 
-    // null when constructed directly (unit tests): this JVM then
     @jakarta.inject.Inject
     com.fischer.heimdall.jvm.JvmSource source;
 
@@ -52,10 +48,6 @@ public class DiagnosticsService {
         }
     }
 
-    /**
-     * @param live true: full GC first, reachable objects only; false: no GC, garbage counted too
-     * @throws IllegalStateException when another histogram is being taken
-     */
     public ClassHistogram classHistogram(boolean live, int top) {
         if (!histogramLock.tryLock()) throw new IllegalStateException("A class histogram is already being taken");
         try {
@@ -69,7 +61,6 @@ public class DiagnosticsService {
         }
     }
 
-    /** @param withArguments include the command line (secrets masked) */
     public VmInfo vmInfo(boolean withArguments) {
         RuntimeMXBean runtime = jvm().runtime();
         List<VmInfo.Flag> flags = available() ? VmInfo.parseFlags(run("vmFlags")) : List.of();
@@ -100,16 +91,11 @@ public class DiagnosticsService {
         }
     }
 
-    /**
-     * The full thread dump as JSON, in a private temporary file the caller streams and then
-     * removes with {@link #deleteDump(Path)}.
-     */
     public Path dumpThreads() throws IOException {
-        // the dump goes to a file on the JVM's own machine
         if (!jvm().local()) throw new UnsupportedOperationException("Thread dumps to file need Heimdall inside the JVM");
         HotSpotDiagnosticMXBean bean = jvm().hotspot();
         if (bean == null) throw new UnsupportedOperationException("Thread dumps to file are not supported on this JVM");
-        Path dir = Files.createTempDirectory("heimdall-threads-");   // owner-only on POSIX
+        Path dir = Files.createTempDirectory("heimdall-threads-");
         Path file = dir.resolve("threads.json");
         try {
             bean.dumpThreads(file.toString(), HotSpotDiagnosticMXBean.ThreadDumpFormat.JSON);
@@ -126,7 +112,6 @@ public class DiagnosticsService {
             Path dir = file.getParent();
             if (dir != null && dir.getFileName().toString().startsWith("heimdall-threads-")) Files.deleteIfExists(dir);
         } catch (IOException ignored) {
-            // best effort
         }
     }
 }

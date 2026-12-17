@@ -39,13 +39,8 @@ import java.util.concurrent.ThreadLocalRandom;
 @ApplicationScoped
 @RequiredArgsConstructor
 public class TraceFilter {
-
     private static final int MAX_BODY_LENGTH = 4000;
 
-    // hard cap on how many bytes/elements we ever buffer for a trace preview, independent
-    // of the real payload size — this filter runs on every request the host app serves,
-    // not just Heimdall's own, so a large upload/report response must never be fully
-    // buffered/re-serialized here just to keep a 4000-char preview.
     private static final int MAX_CAPTURE_BYTES = 16_384;
     private static final int MAX_CAPTURE_ELEMENTS = 500;
 
@@ -58,10 +53,6 @@ public class TraceFilter {
 
     private final CurrentVertxRequest currentVertxRequest;
 
-    // Heimdall's own REST resources (core and optional modules like heimdall-docker) all
-    // live under this package. Matched by resource class rather than by path so it keeps
-    // working whatever prefix the routes end up under — UriInfo.getPath() is relative to
-    // the REST root path, and a host app could have its own routes starting with "/heimdall".
     private static final String HEIMDALL_PACKAGE = "com.fischer.heimdall.";
 
     private final HeimdallSettings settings;
@@ -70,14 +61,11 @@ public class TraceFilter {
 
     private final EndpointStatsRegistry endpointStats;
 
-    // requests to these paths aren't traced (health checks, static files, noisy polling);
-    // their endpoint stats are still counted
     @ConfigProperty(name = "heimdall.tracing.exclude-paths")
     Optional<List<String>> excludePaths;
 
     private volatile PathPatterns excluded;
 
-    // optional modules' look at each finished trace (heimdall-hibernate: N+1)
     @jakarta.inject.Inject
     jakarta.enterprise.inject.Instance<TraceListener> listeners;
 
@@ -90,7 +78,7 @@ public class TraceFilter {
     @ServerRequestFilter
     public void requestFilter(ContainerRequestContext ctx, SimpleResourceInfo resourceInfo) {
         if (!settings.isEnabled()) return;
-        // don't trace the dashboard's own polling — it would flood the registry
+
         if (isHeimdallResource(resourceInfo)) return;
 
         if (excludedPaths().matches(ctx.getUriInfo().getPath())) {
@@ -98,8 +86,6 @@ public class TraceFilter {
             return;
         }
 
-        // headers, cookies and bodies are kept only when their feature is on (both off
-        // by default in prod); the method, path and query parameters always are
         boolean withHeaders          = settings.isOn(Feature.CAPTURE_HEADERS);
         boolean withBodies           = settings.isOn(Feature.CAPTURE_BODIES);
         Map<String, String> headers  = withHeaders ? extractHeaders(ctx) : null;
@@ -107,7 +93,6 @@ public class TraceFilter {
         Map<String, String> cookies  = withHeaders ? extractCookies(ctx) : null;
         String requestBody           = withBodies ? extractRequestBody(ctx) : null;
 
-        // the W3C trace id: OpenTelemetry's when the app traces with it, else the caller's
         String[] incoming = TraceParent.parse(ctx.getHeaderString(TraceParent.HEADER));
         String otelTraceId = OtelBridge.currentTraceId();
         String traceId = otelTraceId != null ? otelTraceId : incoming != null ? incoming[0] : TraceParent.newTraceId();
@@ -130,20 +115,12 @@ public class TraceFilter {
 
         traceContext.startTrace(trace);
 
-        // Register the trace when the HTTP response actually ends, not in the JAX-RS
-        // response filter: an unmapped exception is answered by Quarkus' error handler,
-        // which never runs response filters — those traces (the 500s, the ones that
-        // matter most) used to be silently dropped.
         RoutingContext routingContext = currentVertxRequest.getCurrent();
         if (routingContext != null) {
             routingContext.addEndHandler(ignored -> complete(trace, routingContext));
         }
     }
 
-    /**
-     * Enriches the trace with what only JAX-RS knows (the response entity). Not called
-     * when the request fails with an unmapped exception — {@link #complete} covers that.
-     */
     @ServerResponseFilter
     public void responseFilter(ContainerRequestContext reqCtx, ContainerResponseContext resCtx) {
         if (!traceContext.hasActiveTrace()) return;
@@ -160,7 +137,6 @@ public class TraceFilter {
         }
     }
 
-    /** An excluded path: no trace, but the request still counts in the endpoint stats. */
     private void countOnly(String httpMethod, String route) {
         RoutingContext routingContext = currentVertxRequest.getCurrent();
         if (routingContext == null || route == null) return;
@@ -181,8 +157,6 @@ public class TraceFilter {
     private void complete(HeimdallTrace trace, RoutingContext routingContext) {
         trace.setDuration(System.currentTimeMillis() - trace.getStartTime());
 
-        // the response filter didn't run (or the error handler rewrote the response):
-        // take status and headers from what was really sent
         HttpServerResponse response = routingContext.response();
         trace.setStatus(response.getStatusCode());
         if (trace.getResponseHeaders() == null && settings.isOn(Feature.CAPTURE_HEADERS)) {
@@ -197,7 +171,6 @@ public class TraceFilter {
                 try {
                     listener.completed(trace);
                 } catch (RuntimeException e) {
-                    // a module's bug must not cost the trace
                 }
             }
         }
@@ -209,8 +182,6 @@ public class TraceFilter {
                 System.nanoTime() - trace.getStartNanos(), trace.getStatus());
     }
 
-    // an unmapped exception reaches here as the request's failure; a mapped one only as
-    // the spans that failed (already recorded by the interceptor) or not at all
     private void recordError(HeimdallTrace trace, Throwable failure) {
         if (failure != null) {
             errors.record(failure, ErrorRegistry.Source.TRACE, trace.getId());
@@ -230,15 +201,12 @@ public class TraceFilter {
 
         try {
             InputStream in = ctx.getEntityStream();
-            // only ever buffer the first MAX_CAPTURE_BYTES ourselves — stitch it back
-            // together with whatever's left of the original stream so the real resource
-            // method still sees the complete body, no matter how large it actually is.
+
             byte[] head = in.readNBytes(MAX_CAPTURE_BYTES);
             ctx.setEntityStream(new SequenceInputStream(new ByteArrayInputStream(head), in));
 
             if (head.length == 0) return null;
-            // redact first, then truncate: a secret cut in half by the truncation would
-            // no longer match. The 16 KB head is always longer than what is shown.
+
             return truncate(Redactor.body(new String(head, StandardCharsets.UTF_8), ctx.getMediaType().toString()));
         } catch (IOException e) {
             return null;
@@ -298,8 +266,7 @@ public class TraceFilter {
 
     private Map<String, String> extractCookies(ContainerRequestContext ctx) {
         Map<String, String> cookies = new HashMap<>();
-        // values are masked whatever the name: session ids hide behind names like "sid"
-        // or "connect.sid" that no list of sensitive words would catch
+
         ctx.getCookies().forEach((k, v) -> cookies.put(k, Redactor.MASK));
         return cookies;
     }
@@ -307,7 +274,6 @@ public class TraceFilter {
     private Map<String, String> extractResponseHeaders(ContainerResponseContext ctx) {
         Map<String, String> headers = new HashMap<>();
         ctx.getHeaders().forEach((k, v) -> {
-            // one Set-Cookie per cookie: mask each before joining
             String value = v.stream()
                     .map(o -> Redactor.header(k, String.valueOf(o)))
                     .collect(java.util.stream.Collectors.joining(", "));
@@ -315,5 +281,4 @@ public class TraceFilter {
         });
         return headers;
     }
-
 }

@@ -22,18 +22,13 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Keeps the last GC events the JVM announces: each collection with its duration, cause
- * and heap before/after. Listening costs nothing between collections.
- */
 @ApplicationScoped
 public class GcEventListener {
-
     private static final Logger LOG = Logger.getLogger(GcEventListener.class);
 
     static final int CAPACITY = 200;
     private static final long MINUTE_MS = 60_000;
-    // a pause this long gets a marker on the charts
+
     static final long LONG_PAUSE_MS = 250;
 
     @Inject
@@ -43,11 +38,10 @@ public class GcEventListener {
     HeimdallSettings settings;
 
     private final Deque<GcEvent> events = new ArrayDeque<>();
-    // null when constructed directly (unit tests): this JVM then
+
     @Inject
     com.fischer.heimdall.jvm.JvmSource source;
 
-    // registered through the source's connection, so a remote JVM's collections arrive too
     private final List<javax.management.ObjectName> registered = new ArrayList<>();
     private javax.management.MBeanServerConnection registeredOn;
     private volatile java.util.Set<String> heapPools = java.util.Set.of();
@@ -66,7 +60,6 @@ public class GcEventListener {
         return source != null ? source : com.fischer.heimdall.jvm.JvmSources.LOCAL;
     }
 
-    /** Listens to the JVM's collections; again after a remote JVM was reconnected. */
     public synchronized void start() {
         if (!registered.isEmpty()) return;
         try {
@@ -92,7 +85,6 @@ public class GcEventListener {
             try {
                 registeredOn.removeNotificationListener(name, listener);
             } catch (Exception ignored) {
-                // already gone, or the remote JVM is
             }
         }
         registered.clear();
@@ -113,7 +105,6 @@ public class GcEventListener {
                     totalMb(info.getGcInfo().getMemoryUsageBeforeGc()),
                     totalMb(info.getGcInfo().getMemoryUsageAfterGc())));
         } catch (RuntimeException e) {
-            // runs on the JVM's notification thread: never let anything escape
             LOG.debug("could not read a GC notification", e);
         }
     }
@@ -126,7 +117,6 @@ public class GcEventListener {
         }
     }
 
-    /** Most recent first. */
     public synchronized List<GcEvent> recent() {
         List<GcEvent> copy = new ArrayList<>(events);
         java.util.Collections.reverse(copy);
@@ -147,7 +137,6 @@ public class GcEventListener {
         return new GcActivity(count, max, total, allocationRateMbPerSec);
     }
 
-    // heap pools only: the notification also lists non-heap pools (metaspace, code cache)
     private double totalMb(Map<String, MemoryUsage> usage) {
         long bytes = 0;
         for (String pool : heapPools) {

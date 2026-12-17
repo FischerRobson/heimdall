@@ -13,14 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.ToDoubleFunction;
 
-/**
- * Folds snapshots into one {@link AggregatedSnapshot} per minute and keeps the last
- * {@code limit} minutes. Fed by MetricsHistory on every collection; not thread-safe on
- * its own (MetricsHistory synchronizes).
- */
 class MinuteAggregator {
-
-    // series that are a level at the moment of each snapshot: averaged and maxed
     private static final Map<String, ToDoubleFunction<Metrics>> LEVELS = new LinkedHashMap<>();
 
     static {
@@ -40,7 +33,7 @@ class MinuteAggregator {
 
     private Instant currentMinute;
     private Window current;
-    // cumulative GC time of the previous snapshot, to turn the counter into time per minute
+
     private double previousGcTotal = Double.NaN;
 
     MinuteAggregator(int limit) {
@@ -64,12 +57,11 @@ class MinuteAggregator {
         current.add(snapshot.getMetrics(), gcDelta(snapshot.getMetrics()));
     }
 
-    /** Oldest first; the last entry is the minute still in progress. */
     List<AggregatedSnapshot> getAll() {
         List<AggregatedSnapshot> all = new ArrayList<>(closed);
         if (current != null) {
             all.add(current.toSnapshot(currentMinute));
-            // the minute in progress counts towards the limit too
+
             while (all.size() > limit) all.removeFirst();
         }
         return all;
@@ -88,7 +80,7 @@ class MinuteAggregator {
 
     private static final class Window {
         private int samples;
-        private final Map<String, double[]> sums = new LinkedHashMap<>();   // key -> {sum, max, count}
+        private final Map<String, double[]> sums = new LinkedHashMap<>();
         private double gcTime;
         private boolean gcSeen;
 

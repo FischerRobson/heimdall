@@ -11,17 +11,8 @@ import jakarta.ws.rs.ext.Provider;
 import java.net.URI;
 import java.util.UUID;
 
-/**
- * A span for each call the application makes with the REST Client (the Quarkus one picks
- * up @Provider filters for every client): where it went, the method, the status and how
- * long it took. It also sends {@code traceparent}, so the service called sees this
- * request's trace id, unless OpenTelemetry is there, which propagates on its own.
- *
- * Only the scheme, host, port and path are kept: query strings carry ids and tokens.
- */
 @Provider
 public class OutgoingCallFilter implements ClientRequestFilter, ClientResponseFilter {
-
     private static final String SPAN = "heimdall.span";
     private static final String START = "heimdall.start";
 
@@ -50,13 +41,11 @@ public class OutgoingCallFilter implements ClientRequestFilter, ClientResponseFi
                 .build();
         span.getTags().put("method", request.getMethod());
         span.getTags().put("host", uri.getHost() == null ? "" : uri.getHost());
-        // added to the trace but not pushed on the span stack: calls made while waiting
-        // for the response are not its children
+
         trace.addSpan(span);
         request.setProperty(SPAN, span);
         request.setProperty(START, System.nanoTime());
 
-        // an active OpenTelemetry span means OpenTelemetry propagates the context itself
         if (OtelBridge.currentTraceId() == null && trace.getTraceId() != null
                 && request.getHeaders().getFirst(TraceParent.HEADER) == null) {
             String spanId = TraceParent.newSpanId();

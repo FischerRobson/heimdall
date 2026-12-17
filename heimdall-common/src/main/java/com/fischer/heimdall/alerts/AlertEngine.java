@@ -8,16 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * The alert states, fed one rule's readings at a time. No clock and no CDI: the caller
- * passes the time, which keeps the state machine testable.
- *
- * ok → pending (above the threshold) → firing (above it for the rule's duration) →
- * resolved (at or below 90% of the threshold, or the subject is gone). Pending that
- * drops back below the threshold just goes away.
- */
 public final class AlertEngine {
-
     static final int HISTORY = 100;
     static final double RESOLVE_RATIO = 0.9;
 
@@ -25,7 +16,6 @@ public final class AlertEngine {
     private final Deque<Alert> history = new ArrayDeque<>();
     private long ids;
 
-    /** @return the alerts that fired or resolved now */
     public synchronized List<Alert> evaluate(AlertRule rule, double threshold, long forMs,
                                              Map<String, Double> readings, long now) {
         List<Alert> changed = new ArrayList<>();
@@ -54,7 +44,7 @@ public final class AlertEngine {
                 }
             }
         });
-        // a subject that stopped reporting (endpoint reset, pool gone) can't stay firing
+
         for (Iterator<Map.Entry<String, State>> it = active.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<String, State> entry = it.next();
             State state = entry.getValue();
@@ -65,7 +55,6 @@ public final class AlertEngine {
         return changed;
     }
 
-    /** Pending and firing, firing first. */
     public synchronized List<Alert> active() {
         List<Alert> result = new ArrayList<>();
         active.values().stream().filter(s -> s.fired).forEach(s -> result.add(s.view("firing", 0)));
@@ -73,7 +62,6 @@ public final class AlertEngine {
         return result;
     }
 
-    /** Newest first. */
     public synchronized List<Alert> history() {
         List<Alert> result = new ArrayList<>(history);
         java.util.Collections.reverse(result);
@@ -121,7 +109,7 @@ public final class AlertEngine {
             String what = rule.description() + (subject.isEmpty() ? "" : " of " + subject);
             String message = switch (status) {
                 case "resolved" -> what + " back to " + format(value) + rule.unit();
-                // the endpoint went quiet or the pool disappeared
+
                 case "gone" -> what + " no longer reported";
                 default -> what + " is " + format(value) + rule.unit() + " (threshold " + format(threshold) + rule.unit() + ")";
             };

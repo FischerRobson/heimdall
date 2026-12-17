@@ -10,10 +10,8 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** What TraceFilter captures from a host request, and what it hides. */
 @QuarkusTest
 class TraceCaptureTest {
-
     @Inject
     TraceRegistry traceRegistry;
 
@@ -39,7 +37,7 @@ class TraceCaptureTest {
                 .body("[0].requestBody", containsString("\"user\":\"ana\""))
                 .body("[0].requestBody", containsString("\"password\":\"***\""))
                 .body("[0].requestBody", not(containsString("hunter2")))
-                // the response body is redacted too
+
                 .body("[0].responseBody", containsString("\"token\":\"***\""))
                 .body("[0].responseBody", not(containsString("abc.def.ghi")))
                 .body("[0].responseHeaders.'content-type'", startsWith("application/json"));
@@ -59,11 +57,11 @@ class TraceCaptureTest {
 
         given().get("/heimdall/api/traces")
                 .then()
-                // only the scheme survives — not even a prefix of the token
+
                 .body("[0].requestHeaders.authorization", equalTo("Bearer ***"))
                 .body("[0].requestHeaders.'x-api-key'", equalTo("***"))
                 .body("[0].requestHeaders.'x-short'", equalTo("x"))
-                // the raw Cookie header used to carry every value in clear
+
                 .body("[0].requestHeaders.cookie", allOf(containsString("session=***"), not(containsString("0123456789"))))
                 .body("[0].cookies.session", equalTo("***"))
                 .body("[0].cookies.theme", equalTo("***"))
@@ -140,11 +138,11 @@ class TraceCaptureTest {
         registry.add(trace("a", "GET"));
         registry.add(trace("b", "POST"));
         registry.add(trace("c", "get"));
-        registry.add(null); // ignored
+        registry.add(null);
 
         assertEquals(java.util.List.of("c", "b"),
                 registry.getAll().stream().map(HeimdallTrace::getId).toList());
-        // method filter is case-insensitive
+
         assertEquals(1, registry.getByMethod("GET").size());
     }
 

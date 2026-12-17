@@ -15,7 +15,6 @@ import com.fischer.heimdall.tracing.HeimdallMonitor;
 @RequiredArgsConstructor
 @HeimdallMonitor
 public class ConnectionsResource {
-
     private final ConnectionsService connectionsService;
 
     @GET
@@ -24,7 +23,6 @@ public class ConnectionsResource {
         return Response.ok(connectionsService.detectConnections()).build();
     }
 
-    // scoped to this resource only — see MetricsResource for rationale
     @ServerExceptionMapper
     public Response mapIllegalArgument(IllegalArgumentException e) {
         return ExceptionMappers.badRequest(e);

@@ -24,7 +24,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @RequiredArgsConstructor
 @HeimdallMonitor
 public class HeimdallInterceptor {
-
     private static final int MAX_TAG_VALUE_LENGTH = 200;
 
     private final TraceContext traceContext;
@@ -34,8 +33,6 @@ public class HeimdallInterceptor {
     @ConfigProperty(name = "heimdall.tracing.packages")
     Optional<String> tracingPackages;
 
-    // more classes to trace, beyond the packages or the name convention: class globs
-    // (com.acme.**.*Handler) or annotations (@com.acme.Traced)
     @ConfigProperty(name = "heimdall.tracing.include")
     Optional<List<String>> include;
 
@@ -45,14 +42,11 @@ public class HeimdallInterceptor {
 
     @AroundInvoke
     public Object intercept(InvocationContext ctx) throws Exception {
-        // the target is the generated subclass; its superclass is the bean class itself
         Class<?> beanClass = ctx.getTarget().getClass().getSuperclass();
         if (!settings.isEnabled() || IS_INTERNAL.get(beanClass)) {
             return ctx.proceed();
         }
 
-        // stats are collected on every call — scheduler and messaging calls have no
-        // HTTP trace but still count. A span is only built when a trace is active.
         HeimdallSpan span = traceContext.hasActiveTrace() && shouldTrace(beanClass)
                 ? startSpan(beanClass, ctx)
                 : null;
@@ -64,13 +58,9 @@ public class HeimdallInterceptor {
         try {
             result = ctx.proceed();
         } catch (Throwable t) {
-            // Throwable, not Exception — an Error (StackOverflowError, AssertionError...)
-            // must also be recorded
             call.finish(System.nanoTime() - start, t);
             throw t;
         } finally {
-            // the span leaves the stack when the method returns, even for a reactive one:
-            // calls the caller makes afterwards are its siblings, not its children
             if (span != null) traceContext.popSpan(span);
         }
 
@@ -78,8 +68,6 @@ public class HeimdallInterceptor {
             span.getTags().put("returnType", result.getClass().getSimpleName());
         }
 
-        // a reactive method returns before its work runs — record the call when the
-        // pipeline really ends, otherwise it would take ~0 ms and never fail
         Object tracked = trackAsync(result, call, start);
         if (tracked != null && ctx.getMethod().getReturnType().isInstance(tracked)) {
             return tracked;
@@ -89,11 +77,6 @@ public class HeimdallInterceptor {
         return result;
     }
 
-    /**
-     * Wraps a Uni, Multi or CompletionStage so the call is recorded when it terminates;
-     * null for any other result. Only the first termination counts. Uni and Multi are
-     * lazy, so their timing starts at subscription, when their work starts.
-     */
     private Object trackAsync(Object result, Call call, long start) {
         if (result instanceof Uni<?> uni) {
             return Uni.createFrom().deferred(() -> {
@@ -116,12 +99,10 @@ public class HeimdallInterceptor {
         return null;
     }
 
-    // CompletableFuture reports failures wrapped in a CompletionException
     private static Throwable unwrap(Throwable t) {
         return t instanceof CompletionException && t.getCause() != null ? t.getCause() : t;
     }
 
-    /** One intercepted call: records its stats and closes its span exactly once. */
     final class Call {
         private final String className;
         private final String methodName;
@@ -165,10 +146,6 @@ public class HeimdallInterceptor {
         return span;
     }
 
-    // automatic tags — captures actual values for simple/printable argument types
-    // (String, numbers, booleans, enums) and just the class name for anything else,
-    // so we never dump arbitrary/potentially sensitive object graphs into a trace.
-    // App code can add richer, intentional context via Heimdall.tag(key, value).
     private void tagArguments(HeimdallSpan span, InvocationContext ctx) {
         Object[] values = ctx.getParameters();
         if (values == null || values.length == 0) return;
@@ -176,15 +153,14 @@ public class HeimdallInterceptor {
         Parameter[] params = ctx.getMethod().getParameters();
         for (int i = 0; i < values.length; i++) {
             String name = i < params.length ? params[i].getName() : "arg" + i;
-            // same rules as headers and bodies: checked before the raw value is ever kept
+
             span.getTags().put(name, Redactor.isSensitiveName(name) ? Redactor.MASK : describeArgument(values[i]));
         }
     }
 
     private String describeArgument(Object value) {
         if (value == null) return "null";
-        // instanceof Enum covers constant-specific class bodies too (e.g. enum X { A { ... } }),
-        // where getClass() returns the anonymous per-constant subclass, not the enum type itself.
+
         if (value instanceof CharSequence || value instanceof Number || value instanceof Boolean
                 || value instanceof Character || value instanceof Enum<?>) {
             String s = String.valueOf(value);
@@ -193,8 +169,6 @@ public class HeimdallInterceptor {
         return value.getClass().getSimpleName();
     }
 
-    // framework internals and Heimdall itself — neither traced nor counted.
-    // Cached per class: this runs on every intercepted call.
     private static final ClassValue<Boolean> IS_INTERNAL = new ClassValue<>() {
         @Override
         protected Boolean computeValue(Class<?> type) {
@@ -216,7 +190,6 @@ public class HeimdallInterceptor {
 
         if (included(beanClass)) return true;
 
-        // strategy B — configured packages
         if (tracingPackages.isPresent()) {
             String[] packages = tracingPackages.get().split(",");
             for (String pkg : packages) {
@@ -225,7 +198,6 @@ public class HeimdallInterceptor {
             return false;
         }
 
-        // strategy C — class name suffix convention
         return simpleName.endsWith("Resource")
                 || simpleName.endsWith("Controller")
                 || simpleName.endsWith("Service")

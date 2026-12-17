@@ -2,19 +2,12 @@ package com.fischer.heimdall.tracing;
 
 import java.lang.reflect.Method;
 
-/**
- * Reads the current OpenTelemetry trace id when the application uses OpenTelemetry
- * (quarkus-opentelemetry), without Heimdall depending on it: the API is looked up once,
- * by reflection, and everything here answers null when it isn't there.
- */
 public final class OtelBridge {
-
     private static final Method CURRENT;
     private static final Method SPAN_CONTEXT;
     private static final Method TRACE_ID;
     private static final Method IS_VALID;
-    // the API alone comes with many libraries (Micrometer pulls it in); only the SDK
-    // means something actually traces
+
     private static final boolean SDK = exists("io.opentelemetry.sdk.OpenTelemetrySdk");
 
     static {
@@ -37,7 +30,6 @@ public final class OtelBridge {
 
     private OtelBridge() {}
 
-    /** OpenTelemetry's SDK is there (quarkus-opentelemetry): spans are recorded and exported. */
     public static boolean present() {
         return SDK && CURRENT != null;
     }
@@ -51,7 +43,6 @@ public final class OtelBridge {
         }
     }
 
-    /** The trace id of the OpenTelemetry span active on this thread, or null. */
     public static String currentTraceId() {
         if (CURRENT == null) return null;
         try {

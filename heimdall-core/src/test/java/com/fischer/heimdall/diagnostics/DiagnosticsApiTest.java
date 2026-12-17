@@ -12,7 +12,6 @@ import static org.hamcrest.Matchers.*;
 
 @QuarkusTest
 class DiagnosticsApiTest {
-
     @Test
     void classHistogramCountsTheHeap() {
         given().post("/heimdall/api/diagnostics/histogram?top=50")
@@ -37,7 +36,7 @@ class DiagnosticsApiTest {
                 .body("flags.name", hasItem("MaxHeapSize"))
                 .body("garbageCollectors.size()", greaterThan(0))
                 .body("availableProcessors", greaterThan(0))
-                // the test profile turns config on
+
                 .body("inputArguments", notNullValue());
     }
 

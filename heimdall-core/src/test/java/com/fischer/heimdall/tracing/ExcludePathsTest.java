@@ -12,11 +12,9 @@ import java.util.Map;
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** heimdall.tracing.exclude-paths: no trace for those paths, endpoint stats still counted. */
 @QuarkusTest
 @TestProfile(ExcludePathsTest.Profile.class)
 class ExcludePathsTest {
-
     public static class Profile implements QuarkusTestProfile {
         @Override
         public Map<String, String> getConfigOverrides() {

@@ -21,9 +21,6 @@ import static org.hamcrest.Matchers.*;
 @QuarkusTest
 @WithKubernetesTestServer
 class KubernetesModuleTest {
-
-    // the application's client, pointed at the mock server (the mock's own class moved
-    // between Quarkus versions; this works on all of them)
     @jakarta.inject.Inject
     KubernetesClient client;
 

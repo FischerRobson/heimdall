@@ -13,7 +13,6 @@ import static org.hamcrest.Matchers.*;
 @QuarkusTest
 @TestProfile(ApplicationSecurityTest.ApplicationSecurity.class)
 class ApplicationSecurityTest {
-
     public static class ApplicationSecurity implements QuarkusTestProfile {
         @Override
         public Map<String, String> getConfigOverrides() {
@@ -21,7 +20,7 @@ class ApplicationSecurityTest {
                     "heimdall.auth.mode", "quarkus-security",
                     "heimdall.auth.roles.admin", "ops, sre",
                     "heimdall.auth.roles.read", "dev",
-                    // ignored in this mode
+
                     "heimdall.auth.token", "a-token-that-must-not-work-here");
         }
     }
@@ -32,7 +31,7 @@ class ApplicationSecurityTest {
                 .body("message", containsString("Sign in to the application"));
         given().header("Authorization", "Bearer a-token-that-must-not-work-here")
                 .get("/heimdall/api/metrics").then().statusCode(401);
-        // the dashboard's files stay public
+
         given().get("/heimdall/").then().statusCode(200);
         given().get("/heimdall/api/auth/status").then().statusCode(200)
                 .body("mode", is("quarkus-security"))
@@ -72,7 +71,6 @@ class ApplicationSecurityTest {
 
     @Test
     void aPostBodyStillArrivesAfterTheAsyncSignIn() {
-        // the request is paused while the identity is worked out: the body must not be lost
         given().header("X-Test-User", "sam:sre").contentType("application/json").body("{\"level\":\"DEBUG\"}")
                 .put("/heimdall/api/logs/loggers/com.example.async").then().statusCode(200).body("level", is("DEBUG"));
         given().header("X-Test-User", "sam:sre").get("/heimdall/api/logs/loggers").then()

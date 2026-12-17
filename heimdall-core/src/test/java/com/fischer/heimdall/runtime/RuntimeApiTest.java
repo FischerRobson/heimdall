@@ -14,7 +14,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @QuarkusTest
 class RuntimeApiTest {
-
     private static final Logger APP_LOG = Logger.getLogger("sample.app");
 
     @Test
@@ -86,7 +85,7 @@ class RuntimeApiTest {
                 .then().statusCode(200)
                 .body("canControl", is(true))
                 .body("jobs.id", hasItem("sample-job"))
-                // Heimdall's own jobs (metrics collection, log flush) are left out
+
                 .body("jobs.findAll { it.method.startsWith('com.fischer.heimdall.') }.size()", is(0));
 
         given().post("/heimdall/api/scheduler/jobs/sample-job/pause").then().statusCode(200);

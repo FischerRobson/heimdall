@@ -27,18 +27,9 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Detectors that fall back to configuration: RabbitMQ through its management API
- * (served here by a local HTTP server) or its AMQP port, and Redis from
- * quarkus.redis.hosts, checked with a PING (answered here by a fake server).
- */
 @QuarkusTest
 @TestProfile(ConfiguredDetectorsTest.Profile.class)
 class ConfiguredDetectorsTest {
-
-    // The profile is read by JUnit's class loader and the test runs in Quarkus' — this
-    // class is initialized twice, so the port is shared through a system property instead
-    // of a plain static (two random ports otherwise).
     static final int MANAGEMENT_PORT = sharedFreePort("heimdall.test.rabbitmq-management-port");
     static final int AMQP_PORT = sharedFreePort("heimdall.test.rabbitmq-port");
     static final int REDIS_PORT = sharedFreePort("heimdall.test.redis-port");
@@ -52,7 +43,7 @@ class ConfiguredDetectorsTest {
                     "rabbitmq-username", "heimdall",
                     "rabbitmq-password", "s3cret",
                     "rabbitmq-management-port", String.valueOf(MANAGEMENT_PORT),
-                    // a password in the setting must never reach the dashboard
+
                     "quarkus.redis.hosts", "redis://app:hunter2@localhost:" + REDIS_PORT + "/0");
         }
     }
@@ -109,7 +100,7 @@ class ConfiguredDetectorsTest {
         assertEquals("{\"connections\":1,\"channels\":2,\"queues\":3}", info.getStats().get("objectTotals"));
         assertEquals(AMQP_PORT, info.getStats().get("port"));
         assertEquals(MANAGEMENT_PORT, info.getStats().get("managementPort"));
-        // the whole overview document used to be shown in the UI as "rawJson"
+
         assertFalse(info.getStats().containsKey("rawJson"));
 
         String expected = "Basic " + Base64.getEncoder()
@@ -172,7 +163,6 @@ class ConfiguredDetectorsTest {
         return found.get(0);
     }
 
-    /** Answers the first command on REDIS_PORT with a fixed reply, then closes. */
     static final class FakeRedis implements AutoCloseable {
         private final ServerSocket server;
         private final Thread thread;
@@ -187,7 +177,6 @@ class ConfiguredDetectorsTest {
                     received.set(n > 0 ? new String(buf, 0, n, StandardCharsets.US_ASCII) : "");
                     client.getOutputStream().write(reply.getBytes(StandardCharsets.US_ASCII));
                 } catch (IOException ignored) {
-                    // closed by the test
                 }
             });
             thread.start();

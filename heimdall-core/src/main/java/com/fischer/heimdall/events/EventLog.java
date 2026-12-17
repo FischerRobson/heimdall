@@ -11,10 +11,8 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 
-/** The latest events, oldest first, for markers on the charts. */
 @ApplicationScoped
 public class EventLog {
-
     static final int CAPACITY = 500;
     private static final int MAX_MESSAGE = 300;
 
@@ -34,7 +32,6 @@ public class EventLog {
         events.addLast(new HeimdallEvent(++seq, System.currentTimeMillis(), type, text));
     }
 
-    /** @param since only events after this time (ms), 0 for all */
     public synchronized List<HeimdallEvent> since(long since) {
         List<HeimdallEvent> result = new ArrayList<>();
         for (HeimdallEvent e : events) {
@@ -47,7 +44,6 @@ public class EventLog {
         return seq;
     }
 
-    /** Events after the one numbered {@code cursor}, oldest first. */
     public synchronized List<HeimdallEvent> after(long cursor) {
         List<HeimdallEvent> result = new ArrayList<>();
         for (HeimdallEvent e : events) {

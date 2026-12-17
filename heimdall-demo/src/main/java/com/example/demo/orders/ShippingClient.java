@@ -9,14 +9,9 @@ import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
 
 import java.util.Map;
 
-/**
- * A "shipping service" the demo calls over HTTP; it is the demo itself
- * (quarkus.rest-client.shipping.url), so one request shows both sides sharing a trace id.
- */
 @RegisterRestClient(configKey = "shipping")
 @Path("/shipping")
 public interface ShippingClient {
-
     @GET
     @Path("/quote/{id}")
     @Produces(MediaType.APPLICATION_JSON)

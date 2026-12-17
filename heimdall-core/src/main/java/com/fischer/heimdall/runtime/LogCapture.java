@@ -22,17 +22,8 @@ import java.util.logging.Formatter;
 import java.util.logging.Handler;
 import java.util.logging.LogRecord;
 
-/**
- * Keeps the application's latest log records in memory (a handler on the root logger)
- * and pushes new ones to the dashboard in batches, once a second.
- *
- * Records from Heimdall itself and from the WebSocket layer are skipped: pushing a
- * batch must never log something that becomes the next batch. Messages and stack
- * traces are truncated; nothing here waits on a client.
- */
 @ApplicationScoped
 public class LogCapture {
-
     static final int CAPACITY = 1000;
     private static final int MAX_MESSAGE = 4000;
     private static final int MAX_STACK = 8000;
@@ -70,7 +61,6 @@ public class LogCapture {
         installed = false;
     }
 
-    /** Oldest first. */
     public synchronized List<LogEntry> recent() {
         return new ArrayList<>(entries);
     }
@@ -97,8 +87,7 @@ public class LogCapture {
                 record.getLevel() == null ? "INFO" : record.getLevel().getName(),
                 logger,
                 record instanceof ExtLogRecord ext ? ext.getThreadName() : String.valueOf(record.getLongThreadID()),
-                // the same masking as config values and error messages: a password in an
-                // exception message or a connection URL must not reach the dashboard
+
                 truncate(mask(message(record)), MAX_MESSAGE),
                 record.getThrown() == null ? null : truncate(mask(stackTrace(record.getThrown())), MAX_STACK));
         synchronized (this) {
@@ -141,7 +130,6 @@ public class LogCapture {
             try {
                 capture(record);
             } catch (RuntimeException ignored) {
-                // a log handler must never throw into the application's logging call
             }
         }
 

@@ -5,9 +5,7 @@ import com.fischer.heimdall.stats.RateWindow;
 
 import java.util.concurrent.atomic.AtomicLong;
 
-/** Live counters of one endpoint (HTTP method + route template). Lock-free. */
 public class EndpointStats {
-
     private final AtomicLong calls = new AtomicLong();
     private final AtomicLong clientErrors = new AtomicLong();
     private final AtomicLong serverErrors = new AtomicLong();

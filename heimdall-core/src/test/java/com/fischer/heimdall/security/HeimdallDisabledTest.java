@@ -15,11 +15,9 @@ import java.util.Map;
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** heimdall.enabled=false: as if the dependency weren't there. */
 @QuarkusTest
 @TestProfile(HeimdallDisabledTest.Profile.class)
 class HeimdallDisabledTest {
-
     public static class Profile implements QuarkusTestProfile {
         @Override
         public Map<String, String> getConfigOverrides() {

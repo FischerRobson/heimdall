@@ -14,18 +14,10 @@ import jakarta.ws.rs.core.Response;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Demo endpoints. Call them (curl, Swagger UI at /q/swagger-ui) and watch the
- * Traces page of the dashboard at /heimdall/.
- *
- * Classes need @HeimdallMonitor for their methods to become spans; the request
- * itself is traced either way.
- */
 @Path("/orders")
 @Produces(MediaType.APPLICATION_JSON)
 @HeimdallMonitor
 public class OrderResource {
-
     @Inject
     OrderService orderService;
 
@@ -33,7 +25,6 @@ public class OrderResource {
     @org.eclipse.microprofile.rest.client.inject.RestClient
     ShippingClient shipping;
 
-    /** An order with its shipping quote, fetched over HTTP: an outgoing call span. */
     @GET
     @Path("/{id}/shipping")
     public Map<String, Object> withShipping(@PathParam("id") long id) {

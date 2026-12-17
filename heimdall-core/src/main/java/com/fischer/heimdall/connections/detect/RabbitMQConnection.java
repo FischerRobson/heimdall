@@ -22,9 +22,6 @@ import java.util.*;
 @ApplicationScoped
 @HeimdallMonitor
 public class RabbitMQConnection {
-
-    // one shared client (each HttpClient owns its own thread pool), with timeouts so an
-    // unreachable management API can't hang /connections for minutes on every poll
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(2);
     private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(2))
@@ -49,33 +46,26 @@ public class RabbitMQConnection {
     int managementPort;
 
     public void detect(List<ConnectionInfo> connectionInfoList) {
-
-        // strategy 1 — JMX MBeans
         List<ConnectionInfo> fromJmx = detectViaJmx();
         if (!fromJmx.isEmpty()) {
             connectionInfoList.addAll(fromJmx);
             return;
         }
 
-        // strategy 2 — a RabbitMQ client bean, or at least the config
         boolean hasBeans = detectViaCdi();
-        if (!hasBeans && rabbitHost.isEmpty()) return; // RabbitMQ not used — skip silently
+        if (!hasBeans && rabbitHost.isEmpty()) return;
 
         if (rabbitHost.isEmpty()) {
-            // a client without a configured host — nothing to check against
             connectionInfoList.add(buildFromConfig(ConnectionStatus.UNKNOWN));
             return;
         }
 
-        // the management API gives the richest picture...
         List<ConnectionInfo> fromApi = detectViaManagementApi();
         if (!fromApi.isEmpty()) {
             connectionInfoList.addAll(fromApi);
             return;
         }
 
-        // ...without it (plugin off, wrong credentials), at least check that the broker
-        // answers on its AMQP port. A client bean alone used to be reported as UP.
         connectionInfoList.add(buildFromConfig(
                 Reachability.tcp(rabbitHost.get(), rabbitPort) ? ConnectionStatus.UP : ConnectionStatus.DOWN));
     }
@@ -111,7 +101,6 @@ public class RabbitMQConnection {
                 if (connections >= 0)          stats.put("connections",          (int) connections);
                 if (channels >= 0)             stats.put("channels",             (int) channels);
 
-                // the client registers several MBeans; only those with numbers are a card
                 if (stats.isEmpty()) continue;
 
                 if (rabbitHost.isPresent()) {
@@ -119,8 +108,6 @@ public class RabbitMQConnection {
                     stats.put("port", rabbitPort);
                 }
 
-                // use the raw double — the map stores it as Long, so casting the map
-                // value to double threw ClassCastException and silently dropped detection
                 ConnectionStatus status = failedToPublish > 0 ? ConnectionStatus.DEGRADED : ConnectionStatus.UP;
 
                 result.add(ConnectionInfo.builder()
@@ -133,7 +120,6 @@ public class RabbitMQConnection {
                         .checkedAt(Instant.now())
                         .build());
             }
-
         } catch (Exception ignored) {}
 
         return result;
@@ -178,7 +164,6 @@ public class RabbitMQConnection {
                         .checkedAt(Instant.now())
                         .build());
             }
-
         } catch (Exception ignored) {}
 
         return result;
@@ -187,7 +172,6 @@ public class RabbitMQConnection {
     private Map<String, Object> parseOverview(String json) {
         Map<String, Object> stats = new LinkedHashMap<>();
 
-        // basic parsing without pulling in extra deps
         stats.put("queueTotals",    extractJsonValue(json, "queue_totals"));
         stats.put("messageStats",   extractJsonValue(json, "message_stats"));
         stats.put("objectTotals",   extractJsonValue(json, "object_totals"));

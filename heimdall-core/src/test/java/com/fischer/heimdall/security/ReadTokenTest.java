@@ -13,11 +13,9 @@ import java.util.Map;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
 
-/** heimdall.auth.read-token: every page, no action. */
 @QuarkusTest
 @TestProfile(ReadTokenTest.Profile.class)
 class ReadTokenTest {
-
     static final String ADMIN = "admin-token-0123456789";
     static final String READ = "read-token-0123456789";
 
@@ -76,7 +74,6 @@ class ReadTokenTest {
                 .body("config", is(true));
         given().cookie(SessionTokens.COOKIE, session).post("/heimdall/api/metrics/gc").then().statusCode(403);
 
-        // the login itself is in the audit, without the session id
         as(ADMIN).get("/heimdall/api/audit").then()
                 .body("find { it.path == '/heimdall/api/auth/login' }.status", is(204))
                 .body("actor", not(hasItem(containsString(session))));

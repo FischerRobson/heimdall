@@ -16,7 +16,6 @@ import java.util.concurrent.atomic.AtomicLong;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SessionTokensTest {
-
     private final AtomicLong now = new AtomicLong(1_000_000);
 
     private SessionTokens tokens(Map<String, String> config) {

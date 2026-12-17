@@ -1,21 +1,14 @@
 package com.fischer.heimdall.metrics;
 
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Reads the container limits from the cgroup filesystem (v2, then v1). Limits rarely
- * change, so the result is kept for a minute; files that don't exist (not Linux, not
- * in a container, no limit) simply mean "no limit".
- */
 public class ContainerLimitsReader {
-
     private static final long CACHE_MS = 60_000;
-    // cgroup v1 writes a page-aligned Long.MAX_VALUE for "no limit"
+
     private static final long V1_UNLIMITED = 1L << 60;
 
     private final Path root;
@@ -28,7 +21,6 @@ public class ContainerLimitsReader {
         this(Path.of("/sys/fs/cgroup"), Path.of("/proc/self/cgroup"));
     }
 
-    // for tests: a fake cgroup tree
     public ContainerLimitsReader(Path root, Path selfCgroup) {
         this.root = root;
         this.selfCgroup = selfCgroup;
@@ -50,14 +42,13 @@ public class ContainerLimitsReader {
             if (Files.exists(root.resolve("cgroup.controllers"))) return readV2();
             if (Files.isDirectory(root.resolve("memory"))) return readV1();
         } catch (RuntimeException e) {
-            // an unexpected format must never break the metrics snapshot
         }
         return ContainerLimits.NONE;
     }
 
     private ContainerLimits readV2() {
         Path dir = root.resolve(v2Path());
-        if (!Files.exists(dir.resolve("memory.max"))) dir = root;   // namespaced: our cgroup is the root
+        if (!Files.exists(dir.resolve("memory.max"))) dir = root;
         Double memLimit = read(dir.resolve("memory.max")).filter(v -> !v.equals("max")).map(ContainerLimitsReader::toMb).orElse(null);
         Double memUsed = read(dir.resolve("memory.current")).map(ContainerLimitsReader::toMb).orElse(null);
         Double cpu = read(dir.resolve("cpu.max")).map(v -> {
@@ -82,12 +73,10 @@ public class ContainerLimitsReader {
     }
 
     private static ContainerLimits limits(String source, Double memLimit, Double memUsed, Double cpu) {
-        // a cgroup without any limit is just the machine: report nothing
         if (memLimit == null && cpu == null) return ContainerLimits.NONE;
         return new ContainerLimits(source, memLimit, memUsed, cpu);
     }
 
-    /** "0::/kubepods/pod1/abc" → "kubepods/pod1/abc" */
     private String v2Path() {
         try {
             List<String> lines = Files.readAllLines(selfCgroup);
@@ -95,7 +84,6 @@ public class ContainerLimitsReader {
                 if (line.startsWith("0::")) return line.substring(3).replaceFirst("^/+", "");
             }
         } catch (IOException | RuntimeException ignored) {
-            // no /proc: use the root
         }
         return "";
     }

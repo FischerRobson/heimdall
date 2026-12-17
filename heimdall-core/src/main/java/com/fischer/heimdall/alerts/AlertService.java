@@ -22,16 +22,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Checks the alert rules against every metrics collection. Rules are configured with
- * heimdall.alert.&lt;rule&gt;.threshold / .for / .enabled; all of them are on by default
- * with conservative thresholds, and heimdall.alert.enabled=false turns alerting off.
- */
 @ApplicationScoped
 public class AlertService {
-
     private static final Logger LOG = Logger.getLogger(AlertService.class);
-    // pools and consumers are read through their MBeans or a TCP probe: not every collection
+
     static final long CONNECTIONS_EVERY_MS = 30_000;
     static final long ENDPOINT_WINDOW_MS = 60_000;
     static final long MIN_CALLS_FOR_P95 = 10;
@@ -52,7 +46,6 @@ public class AlertService {
     @Inject
     com.fischer.heimdall.jvm.JvmSource source;
 
-    // rules fed by optional modules (heimdall-health)
     @Inject
     jakarta.enterprise.inject.Instance<AlertSource> sources;
 
@@ -104,7 +97,6 @@ public class AlertService {
         engine.clearHistory();
     }
 
-    /** Called with each collection; never throws into it. */
     public void evaluate(Metrics metrics) {
         if (!enabled || metrics == null) return;
         try {
@@ -149,14 +141,12 @@ public class AlertService {
     private void checkEndpoints(long now) {
         Map<String, Double> errorRates = new HashMap<>();
         for (EndpointStatsView e : endpoints.snapshot()) {
-            // a single failed call out of two is not a 50% error rate worth waking someone for
             if (e.requestsPerSecond() * 60 >= MIN_CALLS_FOR_ERROR_RATE) {
                 errorRates.put(e.httpMethod() + " " + e.route(), e.errorRatePct());
             }
         }
         check(AlertRule.ENDPOINT_ERRORS, errorRates, now);
 
-        // p95 of the last minute, from the histogram counts a minute ago and now
         Map<String, long[]> current = endpoints.histograms();
         endpointCounts.addLast(new TimedCounts(now, current));
         while (endpointCounts.size() > 1 && now - endpointCounts.peekFirst().at() > ENDPOINT_WINDOW_MS) {

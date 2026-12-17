@@ -10,7 +10,6 @@ import static org.hamcrest.Matchers.*;
 @QuarkusTest
 @QuarkusTestResource(JmxServer.class)
 class StandaloneTest {
-
     @Test
     void theSourceIsTheRemoteJvm() {
         given().get("/heimdall/api/source").then().statusCode(200)
@@ -55,7 +54,6 @@ class StandaloneTest {
 
     @Test
     void aJvmRunningHeimdallPointsToItsOwnDashboard() {
-        // the test JVM is "remote" here and runs Heimdall itself: its MBean is registered
         given().get("/heimdall/api/source").then().body("dashboardUrl", endsWith("/heimdall/"));
     }
 }

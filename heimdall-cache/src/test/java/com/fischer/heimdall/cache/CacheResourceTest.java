@@ -11,7 +11,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @QuarkusTest
 class CacheResourceTest {
-
     @Inject
     PriceService prices;
 

@@ -7,9 +7,7 @@ import com.fischer.heimdall.tracing.SpanAccess;
 import java.util.ArrayDeque;
 import java.util.Deque;
 
-/** The trace of the request on this thread (Spring MVC: one thread per request). */
 public class SpringTraceContext implements SpanAccess {
-
     private final ThreadLocal<HeimdallTrace> trace = new ThreadLocal<>();
     private final ThreadLocal<Deque<HeimdallSpan>> stack = new ThreadLocal<>();
 

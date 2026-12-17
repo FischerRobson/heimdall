@@ -15,7 +15,6 @@ import java.util.Map;
 @Produces(MediaType.APPLICATION_JSON)
 @RequiredArgsConstructor
 public class EndpointStatsResource {
-
     private final EndpointStatsRegistry registry;
 
     @GET

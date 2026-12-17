@@ -10,17 +10,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
 
-/**
- * Keeps the last N captured thread dumps in memory, so they can be compared
- * (e.g. before/after a slowdown) and re-opened after leaving the page.
- */
 @ApplicationScoped
 public class ThreadDumpHistory {
-
     @ConfigProperty(name = "heimdall.threaddump.history-limit", defaultValue = "10")
     int limit;
 
-    // newest first
     private final Deque<ThreadDump> dumps = new ArrayDeque<>();
 
     public synchronized void add(ThreadDump dump) {

@@ -10,10 +10,8 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** How Redis and RabbitMQ clients are found in the CDI container, without those libraries on the classpath. */
 @QuarkusTest
 class CdiBeansTest {
-
     @Inject
     BeanManager beanManager;
 

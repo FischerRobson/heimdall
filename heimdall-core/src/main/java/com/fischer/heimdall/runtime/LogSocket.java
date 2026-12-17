@@ -9,11 +9,9 @@ import lombok.RequiredArgsConstructor;
 
 import java.util.List;
 
-/** Live log: the stored records on connect, then batches of new ones. */
 @WebSocket(path = "/heimdall/ws/logs", endpointId = LogSocket.ENDPOINT_ID)
 @RequiredArgsConstructor
 public class LogSocket {
-
     public static final String ENDPOINT_ID = "heimdall-logs";
 
     private final LogCapture logCapture;

@@ -12,7 +12,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @QuarkusTest
 class MetricsApiTest {
-
     @Inject
     MetricsHistory metricsHistory;
 
@@ -43,9 +42,7 @@ class MetricsApiTest {
     @Test
     void heapDumpIsStreamedAsAttachment() throws Exception {
         java.util.Set<java.nio.file.Path> before = heapDumpDirs();
-        // streamed straight to a file with the JDK client: the dump is as big as the heap,
-        // and RestAssured keeps a copy of every response in memory to print it should a
-        // check fail (Quarkus turns that on) — enough to exhaust the test JVM
+
         java.nio.file.Path download = java.nio.file.Files.createTempFile("heapdump-test", ".hprof");
         try {
             var http = java.net.http.HttpClient.newHttpClient();
@@ -58,7 +55,7 @@ class MetricsApiTest {
             assertTrue(disposition.matches("attachment; filename=\"heimdall-heap-\\d+-\\d{8}-\\d{6}\\.hprof\""), disposition);
             long length = Long.parseLong(response.headers().firstValue("Content-Length").orElseThrow());
             assertEquals(length, java.nio.file.Files.size(download));
-            // .hprof files start with "JAVA PROFILE 1.0.x"
+
             byte[] head = new byte[12];
             try (var in = java.nio.file.Files.newInputStream(download)) {
                 assertEquals(12, in.readNBytes(head, 0, 12));
@@ -68,7 +65,6 @@ class MetricsApiTest {
             java.nio.file.Files.deleteIfExists(download);
         }
 
-        // nothing is left on disk once the download is done (a dump holds every secret)
         java.util.Set<java.nio.file.Path> left = heapDumpDirs();
         left.removeAll(before);
         assertTrue(left.isEmpty(), "leftover dumps: " + left);
@@ -108,7 +104,7 @@ class MetricsApiTest {
     @Test
     void gcEventsAfterACollection() throws InterruptedException {
         given().post("/heimdall/api/metrics/gc").then().statusCode(200);
-        // the notification comes in on the JVM's own thread
+
         for (int i = 0; i < 50; i++) {
             int size = given().get("/heimdall/api/metrics/gc/events").then().statusCode(200)
                     .extract().path("size()");

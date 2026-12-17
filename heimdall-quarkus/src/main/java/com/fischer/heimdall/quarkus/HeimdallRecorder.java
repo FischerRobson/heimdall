@@ -13,18 +13,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Hands what the build worked out to Heimdall's runtime. */
 @Recorder
 public class HeimdallRecorder {
-
     public void routeTemplates(Map<String, String> templates) {
         RouteTemplates.preset(templates);
     }
 
-    /**
-     * @param nodes id, simple name, scope, then the bean types
-     * @param edges "from" and "to" bean ids
-     */
     public void beanGraph(List<List<String>> nodes, List<List<String>> edges) {
         List<BeanNode> beanNodes = new ArrayList<>();
         for (List<String> n : nodes) {

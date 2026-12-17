@@ -12,23 +12,13 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.concurrent.ThreadLocalRandom;
 
-/**
- * Calls the demo's own endpoints over HTTP in a loop, so the dashboard has live traces,
- * endpoint stats and method stats without anyone sending requests by hand.
- *
- * Off by default; {@code %dev.demo.load.enabled=true} in application.properties turns it
- * on in dev mode. The mix is mostly fast reads, with some slow reports, 404s, 400s and
- * 500s so every state of the dashboard shows up.
- */
 @ApplicationScoped
 public class LoadGenerator {
-
     private static final Logger LOG = Logger.getLogger(LoadGenerator.class);
 
     @ConfigProperty(name = "demo.load.enabled", defaultValue = "false")
     boolean enabled;
 
-    // requests sent per tick (the tick is demo.load.interval)
     @ConfigProperty(name = "demo.load.requests-per-tick", defaultValue = "5")
     int requestsPerTick;
 
@@ -53,16 +43,16 @@ public class LoadGenerator {
         int roll = random.nextInt(100);
         if (roll < 28) return get("/orders");
         if (roll < 33) return get("/catalog");
-        if (roll < 35) return get("/catalog/slow");   // N+1 on purpose
-        if (roll < 40) return get("/orders/" + random.nextInt(1, 4) + "/shipping");   // calls /shipping
-        if (roll < 45) return get("/orders/summary/" + (char) ('a' + random.nextInt(4)));   // cached
-        if (roll < 75) return get("/orders/" + random.nextInt(1, 4));     // existing ids
-        if (roll < 82) return get("/orders/" + random.nextInt(900, 1000)); // 404
+        if (roll < 35) return get("/catalog/slow");
+        if (roll < 40) return get("/orders/" + random.nextInt(1, 4) + "/shipping");
+        if (roll < 45) return get("/orders/summary/" + (char) ('a' + random.nextInt(4)));
+        if (roll < 75) return get("/orders/" + random.nextInt(1, 4));
+        if (roll < 82) return get("/orders/" + random.nextInt(900, 1000));
         if (roll < 90) return post("{\"customer\":\"load-" + random.nextInt(1000)
                 + "\",\"total\":" + random.nextInt(10, 500) + ",\"password\":\"hunter2\"}");
-        if (roll < 93) return post("{\"customer\":\"\",\"total\":1}");     // 400
-        if (roll < 97) return get("/orders/report");                       // slow
-        return get("/orders/fail");                                        // 500
+        if (roll < 93) return post("{\"customer\":\"\",\"total\":1}");
+        if (roll < 97) return get("/orders/report");
+        return get("/orders/fail");
     }
 
     private HttpRequest get(String path) {

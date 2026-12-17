@@ -5,19 +5,13 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Native memory by category, from {@code VM.native_memory summary} — only when the JVM
- * runs with {@code -XX:NativeMemoryTracking=summary} (or {@code detail}).
- */
 public record NativeMemory(boolean enabled, long reservedBytes, long committedBytes, List<Category> categories) {
-
     public record Category(String name, long reservedBytes, long committedBytes) {}
 
     static final NativeMemory DISABLED = new NativeMemory(false, 0, 0, List.of());
 
-    // Total: reserved=5524736KB, committed=357244KB
     private static final Pattern TOTAL = Pattern.compile("^Total:\\s+reserved=(\\d+)KB,\\s+committed=(\\d+)KB.*");
-    // -                 Java Heap (reserved=3977216KB, committed=251904KB)
+
     private static final Pattern CATEGORY = Pattern.compile("^-\\s+(.+?)\\s+\\(reserved=(\\d+)KB,\\s+committed=(\\d+)KB\\)\\s*$");
 
     static NativeMemory parse(String output) {

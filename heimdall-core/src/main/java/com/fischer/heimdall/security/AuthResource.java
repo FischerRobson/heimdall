@@ -17,28 +17,20 @@ import lombok.RequiredArgsConstructor;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * Login for the dashboard: trades the access token for a session cookie (see
- * {@link SessionTokens}); logout ends the session on the server. Public by
- * design (HeimdallGuard lets /heimdall/api/auth/ through); failures are rate-limited.
- */
 @Path("/heimdall/api/auth")
 @Produces(MediaType.APPLICATION_JSON)
 @RequiredArgsConstructor
 public class AuthResource {
-
     private final SessionTokens sessionTokens;
     private final LoginThrottle throttle;
     private final com.fischer.heimdall.config.HeimdallSettings settings;
 
     public record LoginRequest(String token) {}
 
-    /** Whether a login is needed and whether this request already has a session. */
     @GET
     @Path("/status")
     public Map<String, Object> status(@Context HttpHeaders headers, @Context io.vertx.ext.web.RoutingContext rc) {
         if (settings.applicationSecurity()) {
-            // the guard worked out the user and their role, if any
             Object role = rc == null ? null : rc.get(Role.KEY);
             Map<String, Object> status = new java.util.LinkedHashMap<>();
             status.put("required", true);

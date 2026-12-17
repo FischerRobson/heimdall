@@ -9,11 +9,9 @@ import java.util.Map;
 
 import static io.restassured.RestAssured.given;
 
-/** An application with quarkus.http.root-path: the guard must still see Heimdall's paths. */
 @QuarkusTest
 @TestProfile(RootPathAuthTest.Profile.class)
 class RootPathAuthTest {
-
     public static class Profile implements QuarkusTestProfile {
         @Override
         public Map<String, String> getConfigOverrides() {

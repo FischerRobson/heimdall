@@ -11,7 +11,6 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 class LatencyHistogramTest {
-
     @Test
     void emptyHistogramReportsZeros() {
         assertEquals(new LatencyHistogram.Percentiles(0, 0, 0, 0), new LatencyHistogram().percentiles());
@@ -34,7 +33,7 @@ class LatencyHistogramTest {
     @Test
     void percentilesStayWithinBucketResolution() {
         LatencyHistogram histogram = new LatencyHistogram();
-        // uniform 1..1000 ms, in random order
+
         List<Integer> values = new ArrayList<>(IntStream.rangeClosed(1, 1000).boxed().toList());
         Collections.shuffle(values, new Random(42));
         values.forEach(ms -> histogram.record(ms * 1_000_000L));
@@ -58,7 +57,7 @@ class LatencyHistogramTest {
     @Test
     void valuesBeyondTheLastBucketAreCounted() {
         LatencyHistogram histogram = new LatencyHistogram();
-        histogram.record(120_000_000_000L);   // 2 minutes
+        histogram.record(120_000_000_000L);
         assertEquals(120_000.0, histogram.percentiles().p99Ms());
     }
 
@@ -69,8 +68,6 @@ class LatencyHistogramTest {
         assertEquals(10_000, histogram.percentiles().count());
     }
 
-    // the reported value is the bucket's upper bound: never below the true value, at
-    // most 15% above (one bucket)
     private static void assertWithin(double expected, double actual) {
         assertTrue(actual >= expected * 0.99 && actual <= expected * 1.16,
                 "expected ~" + expected + " but was " + actual);
@@ -79,9 +76,9 @@ class LatencyHistogramTest {
     @Test
     void percentileBetweenTwoSnapshotsOnlySeesTheCallsInBetween() {
         LatencyHistogram h = new LatencyHistogram();
-        for (int i = 0; i < 100; i++) h.record(5_000_000_000L);   // 5 s, before the window
+        for (int i = 0; i < 100; i++) h.record(5_000_000_000L);
         long[] before = h.counts();
-        for (int i = 0; i < 100; i++) h.record(10_000_000L);      // 10 ms, in the window
+        for (int i = 0; i < 100; i++) h.record(10_000_000L);
         double p95 = LatencyHistogram.percentileBetween(before, h.counts(), 0.95, 10);
         assertTrue(p95 >= 10 && p95 <= 11.5, "p95 " + p95);
         assertEquals(-1, LatencyHistogram.percentileBetween(h.counts(), h.counts(), 0.95, 1), "no calls in between");

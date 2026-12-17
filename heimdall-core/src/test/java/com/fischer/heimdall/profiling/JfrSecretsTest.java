@@ -11,7 +11,6 @@ import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.*;
 
 class JfrSecretsTest {
-
     @Test
     void recordingLeavesOutEnvironmentPropertiesAndJvmArguments() throws Exception {
         JfrRecorder recorder = new JfrRecorder();

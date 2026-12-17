@@ -23,31 +23,22 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 
-/**
- * Logger levels, read and changed at runtime. "ROOT" is the root logger. Levels set
- * here are remembered with the value they replaced, so DELETE puts it back. TRACE and
- * DEBUG only show what the build kept: quarkus.log.min-level (DEBUG by default) removes
- * anything below it at build time.
- */
 @Path("/heimdall/api/logs")
 @Produces(MediaType.APPLICATION_JSON)
 @RequiredArgsConstructor
 public class LoggersResource {
-
     static final String ROOT = "ROOT";
 
     private final LogCapture logCapture;
     private final HeimdallSettings settings;
     private final com.fischer.heimdall.events.EventLog events;
 
-    // logger -> level before Heimdall changed it (Optional.empty() = it had none)
     private final Map<String, Optional<String>> originals = new ConcurrentHashMap<>();
 
     public record LoggerView(String name, String level, String effectiveLevel, boolean changed) {}
 
     public record LevelRequest(String level) {}
 
-    /** The stored log records, oldest first (the live stream is /heimdall/ws/logs). */
     @GET
     @Path("/recent")
     public Response recent() {
@@ -94,7 +85,6 @@ public class LoggersResource {
         if (!settings.isOn(Feature.LOG_LEVELS)) return off(Feature.LOG_LEVELS);
         Optional<String> original = originals.remove(name);
         if (original == null) {
-            // not changed here: don't create a logger just to answer
             boolean exists = ROOT.equals(name) || LogContext.getLogContext().getLoggerIfExists(name) != null;
             return exists ? Response.ok(view(name)).build()
                     : Response.status(404).entity(Map.of("message", "no logger " + name)).build();

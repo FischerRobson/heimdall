@@ -15,19 +15,18 @@ import java.util.concurrent.CopyOnWriteArrayList;
 @Builder
 public class HeimdallTrace {
     private String id;
-    // W3C trace id (32 hex): OpenTelemetry's when the app uses it, the caller's from an
-    // incoming traceparent, or a new one — what outgoing calls propagate
+
     private String traceId;
-    // the caller's span id from an incoming traceparent, if any
+
     private String parentSpanId;
     private String httpMethod;
     private String path;
-    // route template of the matched resource method, e.g. /orders/{id}; null when unknown
+
     private String route;
     private int status;
     private long startTime;
     private long duration;
-    // System.nanoTime() at the start, for precise endpoint timings; not part of the JSON
+
     @JsonIgnore
     private long startNanos;
     private Instant timestamp;
@@ -37,11 +36,10 @@ public class HeimdallTrace {
     private String requestBody;
     private Map<String, String> responseHeaders;
     private String responseBody;
-    // copy-on-write: spans of reactive calls can be added from other threads, even while
-    // the trace is being serialized for /traces — and a trace only has a few dozen spans
+
     @Builder.Default
     private List<HeimdallSpan> spans = new CopyOnWriteArrayList<>();
-    // what looks wrong without being an error, e.g. "N+1: select ... ×12"
+
     @Builder.Default
     private List<String> warnings = new CopyOnWriteArrayList<>();
 
@@ -50,11 +48,6 @@ public class HeimdallTrace {
         if (!warnings.contains(warning)) warnings.add(warning);
     }
 
-    /**
-     * A rough size in memory (strings count twice: UTF-16), for the registry's byte cap.
-     * Precision doesn't matter, the order of magnitude does: one trace with a 4 KB body
-     * weighs more than fifty without.
-     */
     public long estimatedBytes() {
         long bytes = 600;
         bytes += 2L * (length(path) + length(route) + length(requestBody) + length(responseBody));

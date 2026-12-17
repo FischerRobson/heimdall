@@ -19,11 +19,9 @@ import java.util.List;
 @RequiredArgsConstructor
 @HeimdallMonitor
 public class ThreadDumpResource {
-
     private final ThreadDumpService threadDumpService;
     private final ThreadDumpHistory threadDumpHistory;
 
-    /** Captures a new dump (and stores it in the history) — POST: it changes state. */
     @POST
     @Path("/dump")
     @Produces(MediaType.APPLICATION_JSON)
@@ -31,7 +29,6 @@ public class ThreadDumpResource {
         return Response.ok(threadDumpService.captureAndStore()).build();
     }
 
-    /** Previously captured dumps, newest first, without stack traces. */
     @GET
     @Path("/dumps")
     @Produces(MediaType.APPLICATION_JSON)
@@ -46,7 +43,6 @@ public class ThreadDumpResource {
         return threadDumpHistory.get(id).orElseThrow(NotFoundException::new);
     }
 
-    // scoped to this resource only — see MetricsResource for rationale
     @ServerExceptionMapper
     public Response mapIllegalArgument(IllegalArgumentException e) {
         return ExceptionMappers.badRequest(e);

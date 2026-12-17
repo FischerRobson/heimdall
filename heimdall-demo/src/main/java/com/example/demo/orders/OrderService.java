@@ -13,11 +13,9 @@ import java.util.List;
 @ApplicationScoped
 @HeimdallMonitor
 public class OrderService {
-
     @Inject
     OrderRepository repository;
 
-    // the demo's own meters, for the app metrics page
     @Inject
     MeterRegistry registry;
 
@@ -26,7 +24,6 @@ public class OrderService {
     }
 
     public Order get(long id) {
-        // business context on the current span — shows up in the trace's tags
         Heimdall.tag("orderId", id);
         return repository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Order " + id + " not found"));
@@ -43,7 +40,6 @@ public class OrderService {
         return order;
     }
 
-    /** Cached (quarkus-cache, via heimdall-cache): shows up on the runtime page's cache tab. */
     @io.quarkus.cache.CacheResult(cacheName = "order-summary")
     public java.util.Map<String, Object> summary(String customerPrefix) {
         List<Order> matching = repository.findAll().stream()
@@ -53,7 +49,6 @@ public class OrderService {
                 "total", matching.stream().mapToDouble(Order::total).sum());
     }
 
-    /** Deliberately slow, to see a long span in the waterfall. */
     @Timed(value = "demo.orders.report", description = "Time to build the orders report")
     public List<Order> slowReport() {
         OrderRepository.simulateLatency(400, 900);
@@ -62,7 +57,6 @@ public class OrderService {
         return orders;
     }
 
-    /** Real CPU work (~50 ms), so the report shows up in the profiling page's flame graph. */
     long reconcile(List<Order> orders) {
         long hash = 17;
         long until = System.nanoTime() + 50_000_000L;
@@ -74,7 +68,6 @@ public class OrderService {
         return hash;
     }
 
-    /** Deliberately failing, to see an error span. */
     public void fail() {
         throw new IllegalStateException("payment provider unavailable (simulated)");
     }

@@ -13,17 +13,14 @@ import jakarta.ws.rs.core.MediaType;
 import java.util.List;
 import java.util.Map;
 
-/** The JVMs on this machine Heimdall could attach to: for picking a target. */
 @Path("/heimdall/api/standalone/jvms")
 @Produces(MediaType.APPLICATION_JSON)
 public class JvmsResource {
-
     @Inject
     RemoteJvmSource source;
 
     public record Choice(String pid) {}
 
-    /** Watch another JVM on this machine (an action: admin only). */
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
     public Response choose(Choice choice) {

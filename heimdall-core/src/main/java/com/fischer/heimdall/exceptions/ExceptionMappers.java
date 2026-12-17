@@ -4,11 +4,8 @@ import jakarta.ws.rs.core.Response;
 import org.jboss.logging.Logger;
 
 public final class ExceptionMappers {
-
     private static final Logger LOG = Logger.getLogger(ExceptionMappers.class);
 
-    // what a client sees for any unexpected failure — the exception message can carry
-    // internals (paths, class names, SQL, hosts), so it goes to the log, not the response
     private static final String INTERNAL_ERROR_MESSAGE = "An unexpected error occurred";
 
     private ExceptionMappers() {}

@@ -16,7 +16,6 @@ import java.util.List;
 @Path("/heimdall/api/traces")
 @RequiredArgsConstructor
 public class TraceResource {
-
     private final TraceRegistry traceRegistry;
 
     @GET
@@ -25,7 +24,6 @@ public class TraceResource {
         return traceRegistry.getAll();
     }
 
-    /** How traces are kept and where to open them in the tracing backend. */
     @GET
     @Path("/settings")
     @Produces(MediaType.APPLICATION_JSON)
@@ -33,7 +31,7 @@ public class TraceResource {
         var config = org.eclipse.microprofile.config.ConfigProvider.getConfig();
         java.util.Map<String, Object> view = new java.util.LinkedHashMap<>();
         view.put("sampleRate", config.getOptionalValue("heimdall.tracing.sample-rate", Double.class).orElse(1.0));
-        // e.g. https://jaeger.example/trace/{traceId}
+
         view.put("otelLink", config.getOptionalValue("heimdall.tracing.otel-link", String.class).orElse(null));
         view.put("openTelemetry", OtelBridge.present());
         view.put("bytes", traceRegistry.bytes());
@@ -54,7 +52,6 @@ public class TraceResource {
         return traceRegistry.getByMethod(method);
     }
 
-    // scoped to this resource only — see MetricsResource for rationale
     @ServerExceptionMapper
     public Response mapIllegalArgument(IllegalArgumentException e) {
         return ExceptionMappers.badRequest(e);

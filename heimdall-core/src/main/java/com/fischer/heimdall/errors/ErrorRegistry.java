@@ -25,20 +25,13 @@ import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
 
-/**
- * Failures grouped by exception type and the application frame that threw them. Fed by
- * monitored methods, HTTP 5xx traces and ERROR logs with a throwable; one exception seen
- * by several of them (a bean method, then the trace, then the log line) counts once.
- */
 @ApplicationScoped
 public class ErrorRegistry {
-
     static final int MAX_GROUPS = 200;
     static final int MAX_TRACES = 20;
     static final int MAX_FRAMES = 40;
     private static final int MAX_MESSAGE = 500;
 
-    // frames that are never "where the application failed"
     private static final String[] FRAMEWORK = {
             "java.", "javax.", "jakarta.", "jdk.", "sun.", "com.sun.", "io.quarkus.", "io.vertx.", "io.netty.",
             "io.smallrye.", "org.jboss.", "org.hibernate.", "org.eclipse.", "com.fasterxml.", "com.fischer.heimdall.",
@@ -52,12 +45,11 @@ public class ErrorRegistry {
     EventLog events;
 
     private final AtomicLong ids = new AtomicLong();
-    // changes with every occurrence: the live stream pushes the list only when it moved
+
     private final AtomicLong version = new AtomicLong();
-    // access order: when full, the group not seen for longest goes
+
     private final LinkedHashMap<String, Group> groups = new LinkedHashMap<>(64, 0.75f, true);
-    // exceptions already counted, by identity (Throwable doesn't override equals); weak, so
-    // nothing is kept alive
+
     private final Map<Throwable, Group> seen = Collections.synchronizedMap(new WeakHashMap<>());
     private final Handler logHandler = new ErrorLogHandler();
     private volatile boolean installed;
@@ -73,7 +65,6 @@ public class ErrorRegistry {
         if (installed) LogContext.getLogContext().getLogger("").removeHandler(logHandler);
     }
 
-    /** @param traceId the trace it failed, or null */
     public void record(Throwable failure, Source source, String traceId) {
         if (failure == null) return;
         Group group = seen.get(failure);
@@ -93,10 +84,6 @@ public class ErrorRegistry {
         return version.get();
     }
 
-    /**
-     * Something likely wrong that didn't fail, e.g. an N+1 query: grouped like errors
-     * (by type and location) but shown as a warning.
-     */
     public void recordWarning(String type, String location, String message, String traceId) {
         Group group = groupFor("warning", type, location == null ? "(unknown)" : location, null);
         group.occurred(message == null ? null : ConfigResource.maskInline(message));
@@ -104,7 +91,6 @@ public class ErrorRegistry {
         version.incrementAndGet();
     }
 
-    /** A 5xx with no exception to show (an exception mapper answered it). */
     public void recordStatus(int status, String route, String traceId) {
         Group group = groupFor("error", "HTTP " + status, route == null ? "(unknown route)" : route, null);
         group.occurred(null);
@@ -130,7 +116,6 @@ public class ErrorRegistry {
         return created;
     }
 
-    /** Most recent first. */
     public List<ErrorGroup> list() {
         List<Group> all;
         synchronized (groups) {
@@ -161,7 +146,7 @@ public class ErrorRegistry {
         for (String prefix : FRAMEWORK) {
             if (className.startsWith(prefix)) return true;
         }
-        // generated CDI subclasses and client proxies
+
         return className.contains("_Subclass") || className.contains("_ClientProxy");
     }
 
@@ -244,7 +229,6 @@ public class ErrorRegistry {
         }
     }
 
-    /** ERROR (SEVERE) records that carry a throwable, from anywhere but Heimdall itself. */
     private final class ErrorLogHandler extends Handler {
         @Override
         public void publish(LogRecord record) {
@@ -254,18 +238,15 @@ public class ErrorRegistry {
                 if (logger != null && logger.startsWith("com.fischer.heimdall.")) return;
                 record(record.getThrown(), Source.LOG, null);
             } catch (RuntimeException ignored) {
-                // never throw into the application's logging call
             }
         }
 
         @Override
         public void flush() {
-            // nothing buffered
         }
 
         @Override
         public void close() {
-            // nothing to release
         }
     }
 }

@@ -14,11 +14,9 @@ import org.hibernate.stat.Statistics;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** The Database page: Hibernate's statistics and the statements Heimdall saw. */
 @Path("/heimdall/api/database")
 @Produces(MediaType.APPLICATION_JSON)
 public class DatabaseResource {
-
     @Inject
     SessionFactory sessionFactory;
 

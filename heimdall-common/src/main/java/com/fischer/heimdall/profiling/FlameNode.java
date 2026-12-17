@@ -6,12 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * A node of the sampled call tree: a frame and how many samples passed through it.
- * Mutable while sampling (guarded by the session's lock); {@link #view} makes the JSON.
- */
 final class FlameNode {
-
     final String name;
     long value;
     private Map<String, FlameNode> children;
@@ -30,7 +25,6 @@ final class FlameNode {
         return children.computeIfAbsent(frame, FlameNode::new);
     }
 
-    /** A copy without the nodes under {@code minValue} samples, biggest first. */
     View view(long minValue) {
         List<View> kids = new ArrayList<>();
         if (children != null) {
@@ -42,6 +36,5 @@ final class FlameNode {
         return new View(name, value, kids);
     }
 
-    /** JSON shape: {@code {name, value, children}}. */
     public record View(String name, long value, List<View> children) {}
 }

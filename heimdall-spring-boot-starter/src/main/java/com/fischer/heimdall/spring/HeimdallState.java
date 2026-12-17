@@ -17,9 +17,7 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
 
-/** What Heimdall keeps in this application: heimdall-common's tables, configured. */
 public class HeimdallState {
-
     static final int DUMPS_KEPT = 10;
 
     final JvmMetricsReader metrics = new JvmMetricsReader(JvmSources.LOCAL, new ThreadCpuSampler(), new ContainerLimitsReader());

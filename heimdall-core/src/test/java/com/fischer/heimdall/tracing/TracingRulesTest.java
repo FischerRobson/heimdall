@@ -7,7 +7,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TracingRulesTest {
-
     private static HeimdallTrace trace(int status, long duration) {
         HeimdallTrace t = HeimdallTrace.builder().id("t").status(status).duration(duration).build();
         return t;
@@ -51,7 +50,7 @@ class TracingRulesTest {
         assertFalse(ClassMatcher.of(null).matches(TraceRegistry.class));
         assertTrue(ClassMatcher.glob("com.acme.*.Handler").matcher("com.acme.x.Handler").matches());
         assertFalse(ClassMatcher.glob("com.acme.*.Handler").matcher("com.acme.x.y.Handler").matches());
-        // ** spans any number of packages, none included
+
         assertTrue(ClassMatcher.glob("com.acme.**.*Handler").matcher("com.acme.PriceHandler").matches());
         assertTrue(ClassMatcher.glob("com.acme.**.*Handler").matcher("com.acme.a.b.PriceHandler").matches());
         assertFalse(ClassMatcher.glob("com.acme.**.*Handler").matcher("com.acmex.PriceHandler").matches());

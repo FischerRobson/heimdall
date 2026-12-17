@@ -25,24 +25,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * The JVM named by heimdall.standalone.target, over JMX:
- * <ul>
- *   <li>a pid ({@code 12345} or {@code pid:12345}): a JVM on this machine, run by the same
- *       user, reached through the Attach API (its local management agent is started if
- *       it isn't yet; nothing needs to be set on the target);</li>
- *   <li>{@code host:port}: a JVM started with {@code -Dcom.sun.management.jmxremote.port};</li>
- *   <li>a full {@code service:jmx:...} URL.</li>
- * </ul>
- * Credentials, when the target asks for them: heimdall.standalone.username / .password.
- * A lost connection is retried every few seconds; MXBean proxies are rebuilt then.
- */
 @ApplicationScoped
 public class RemoteJvmSource implements JvmSource {
-
     private static final Logger LOG = Logger.getLogger(RemoteJvmSource.class);
 
-    // optional: without it the dashboard starts with the list of local JVMs to pick from
     @ConfigProperty(name = "heimdall.standalone.target")
     Optional<String> configuredTarget;
 
@@ -92,11 +78,6 @@ public class RemoteJvmSource implements JvmSource {
         return target;
     }
 
-    /**
-     * Switches to a JVM on this machine, by pid. Only local pids: a host or JMX URL chosen
-     * through the API would let a caller make this process connect anywhere (and a JMX
-     * client deserializes what the server sends), so those come from configuration only.
-     */
     public synchronized void select(String pid) throws IOException {
         String p = pid == null ? "" : pid.trim();
         boolean local = VirtualMachine.list().stream().anyMatch(vm -> vm.id().equals(p));
@@ -127,7 +108,6 @@ public class RemoteJvmSource implements JvmSource {
         return connection;
     }
 
-    /** Checks the connection; reconnects and listens to GC again when it was lost. */
     @Scheduled(every = "5s", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void heartbeat() {
         if (target == null) return;
@@ -155,7 +135,6 @@ public class RemoteJvmSource implements JvmSource {
         try {
             if (connector != null) connector.close();
         } catch (IOException ignored) {
-            // it is gone anyway
         }
         connector = null;
         connection = null;

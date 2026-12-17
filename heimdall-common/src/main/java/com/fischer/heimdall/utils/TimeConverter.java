@@ -1,7 +1,6 @@
 package com.fischer.heimdall.utils;
 
 public class TimeConverter {
-
     private TimeConverter() {}
 
     public static String toTime(long milliseconds) {
@@ -17,5 +16,4 @@ public class TimeConverter {
                 seconds % 60
         );
     }
-
 }

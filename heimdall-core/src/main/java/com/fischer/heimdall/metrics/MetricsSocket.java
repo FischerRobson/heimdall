@@ -11,7 +11,6 @@ import java.util.List;
 @WebSocket(path = "/heimdall/ws/metrics", endpointId = MetricsSocket.ENDPOINT_ID)
 @RequiredArgsConstructor
 public class MetricsSocket {
-
     public static final String ENDPOINT_ID = "heimdall-metrics";
 
     private final MetricsHistory metricsHistory;

@@ -19,22 +19,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * The application's caches (quarkus-cache): name and current size, and invalidation of
- * one cache or all of them (heimdall.features.cache-control, off in prod by default).
- */
 @Path("/heimdall/api/cache")
 @Produces(MediaType.APPLICATION_JSON)
 @RequiredArgsConstructor
 public class CacheResource {
-
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
 
     private final CacheManager cacheManager;
     private final HeimdallSettings settings;
     private final com.fischer.heimdall.events.EventLog events;
 
-    /** {@code size} is null for a cache that isn't backed by Caffeine. */
     public record CacheView(String name, Long size) {}
 
     @GET
@@ -73,7 +67,7 @@ public class CacheResource {
         try {
             return (long) cache.as(CaffeineCache.class).keySet().size();
         } catch (IllegalStateException e) {
-            return null;   // not a Caffeine cache
+            return null;
         }
     }
 

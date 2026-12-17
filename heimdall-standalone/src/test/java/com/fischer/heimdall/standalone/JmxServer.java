@@ -10,12 +10,7 @@ import java.net.ServerSocket;
 import java.rmi.registry.LocateRegistry;
 import java.util.Map;
 
-/**
- * Exposes the test JVM's own MBeans over JMX/RMI on a free port, so the standalone app
- * reads "a remote JVM" through the real remote path (MXBean proxies over RMI).
- */
 public class JmxServer implements QuarkusTestResourceLifecycleManager {
-
     private JMXConnectorServer server;
 
     @Override
@@ -40,7 +35,6 @@ public class JmxServer implements QuarkusTestResourceLifecycleManager {
         try {
             if (server != null) server.stop();
         } catch (Exception ignored) {
-            // the test is over
         }
     }
 }

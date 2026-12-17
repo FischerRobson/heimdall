@@ -9,11 +9,9 @@ import jakarta.ws.rs.core.MediaType;
 import java.util.List;
 import java.util.Map;
 
-/** The instances this Heimdall watches, side by side (empty when it watches none). */
 @Path("/heimdall/api/hub")
 @Produces(MediaType.APPLICATION_JSON)
 public class HubResource {
-
     @Inject
     HubService hub;
 

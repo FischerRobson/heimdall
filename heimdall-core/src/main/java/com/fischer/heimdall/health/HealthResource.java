@@ -18,7 +18,6 @@ import java.util.Map;
 @HeimdallMonitor
 @Path("/heimdall/api/health")
 public class HealthResource {
-
     private final MetricsHistory metricsHistory;
 
     @GET
@@ -32,7 +31,6 @@ public class HealthResource {
         return Response.ok(map).build();
     }
 
-    // scoped to this resource only — see MetricsResource for rationale
     @ServerExceptionMapper
     public Response mapIllegalArgument(IllegalArgumentException e) {
         return ExceptionMappers.badRequest(e);

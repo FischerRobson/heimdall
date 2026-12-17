@@ -31,12 +31,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** The dashboard's API on Spring MVC: the same paths and JSON as the Quarkus resources. */
 @RestController
 @RequestMapping("/heimdall/api")
 public class HeimdallApiController {
-
-    /** Pages the Spring starter has no data for: the dashboard hides them (page.X=false). */
     static final List<String> UNSUPPORTED_PAGES = List.of("conns", "runtime", "metrics", "errors", "alerts", "docker", "database");
 
     private final HeimdallState state;
@@ -53,8 +50,6 @@ public class HeimdallApiController {
         this.beans = beans;
         this.packages = packages.stream().map(p -> p.endsWith(".") ? p : p + ".").toList();
     }
-
-    // --- auth -----------------------------------------------------------------------------
 
     public record LoginRequest(String token) {}
 
@@ -104,13 +99,11 @@ public class HeimdallApiController {
         return cookie;
     }
 
-    // --- features, health -------------------------------------------------------------------
-
     @GetMapping("/features")
     public Map<String, Boolean> features(HttpServletRequest request) {
         boolean admin = "admin".equals(request.getAttribute(HeimdallGuardFilter.ROLE_ATTRIBUTE)) || !guard.required();
         Map<String, Boolean> features = new LinkedHashMap<>();
-        // what the Spring starter does not implement (yet) is off, whatever the configuration says
+
         for (Feature feature : Feature.values()) features.put(feature.key(), false);
         features.put(Feature.CAPTURE_BODIES.key(), false);
         features.put("admin", admin);
@@ -124,8 +117,6 @@ public class HeimdallApiController {
         return Map.of("status", "UP", "snapshots", state.history.getAll().size(), "version", HeimdallVersion.get());
     }
 
-    // --- metrics, history -----------------------------------------------------------------
-
     @GetMapping("/metrics")
     public Object metrics() {
         return state.metrics.getMetrics();
@@ -135,8 +126,6 @@ public class HeimdallApiController {
     public Object metricsHistory(@RequestParam(defaultValue = "3m") String range) {
         return range.equals("1h") ? state.history.getPerMinute() : state.history.getAll();
     }
-
-    // --- traces ---------------------------------------------------------------------------
 
     @GetMapping("/traces")
     public Object traces() {
@@ -163,8 +152,6 @@ public class HeimdallApiController {
         return view;
     }
 
-    // --- endpoints, methods ---------------------------------------------------------------
-
     @GetMapping("/endpoints/stats")
     public Map<String, Object> endpointStats() {
         return Map.of("endpoints", state.endpoints.snapshot());
@@ -186,8 +173,6 @@ public class HeimdallApiController {
         state.methods.reset();
         return ResponseEntity.noContent().build();
     }
-
-    // --- bean graph, from the ApplicationContext --------------------------------------------
 
     @GetMapping("/beans/graph")
     public BeanGraph beanGraph() {
@@ -218,8 +203,6 @@ public class HeimdallApiController {
         for (String p : packages) if (className.startsWith(p)) return true;
         return false;
     }
-
-    // --- threads --------------------------------------------------------------------------
 
     @PostMapping("/threads/dump")
     public ThreadDump dump() {

@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SqlNormalizerTest {
-
     @Test
     void literalsInListsAndWhitespaceFold() {
         assertEquals("select b1_0.id from Book b1_0 where b1_0.title=? and b1_0.price>? and b1_0.id in (?, …)",

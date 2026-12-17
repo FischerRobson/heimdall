@@ -14,10 +14,8 @@ import org.jboss.logging.Logger;
 import javax.management.ObjectName;
 import java.lang.management.ManagementFactory;
 
-/** Registers {@code com.fischer.heimdall:type=Dashboard} while Heimdall is on. */
 @ApplicationScoped
 public class Dashboard implements DashboardMBean {
-
     public static final String NAME = "com.fischer.heimdall:type=Dashboard";
     private static final Logger LOG = Logger.getLogger(Dashboard.class);
 
@@ -48,7 +46,6 @@ public class Dashboard implements DashboardMBean {
             ObjectName name = new ObjectName(NAME);
             if (server.isRegistered(name)) server.unregisterMBean(name);
         } catch (Exception ignored) {
-            // shutting down anyway
         }
     }
 
@@ -67,7 +64,6 @@ public class Dashboard implements DashboardMBean {
         return settings.applicationSecurity() || settings.authToken().isPresent() || settings.readToken().isPresent();
     }
 
-    /** The registered object: a plain class (the CDI bean itself is a proxy). */
     public static final class View implements DashboardMBean {
         private final String url;
         private final String version;

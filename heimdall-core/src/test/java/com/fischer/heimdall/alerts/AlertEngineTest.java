@@ -8,7 +8,6 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AlertEngineTest {
-
     private final AlertEngine engine = new AlertEngine();
 
     private List<Alert> heap(double value, long now) {
@@ -25,7 +24,7 @@ class AlertEngineTest {
         assertEquals("firing", fired.get(0).status());
         assertEquals(97, fired.get(0).value());
         assertEquals("heap used is 97% (threshold 90%)", fired.get(0).message());
-        // firing stays firing without firing again
+
         assertTrue(heap(98, 90_000).isEmpty());
         assertEquals("firing", engine.active().get(0).status());
     }
@@ -68,7 +67,7 @@ class AlertEngineTest {
         assertEquals("GET /b", changed.get(0).subject());
         assertEquals("resolved", changed.get(0).status());
         assertEquals("p95 over the last minute of GET /b no longer reported", changed.get(0).message());
-        // other rules' alerts are untouched by this rule's readings
+
         heap(95, 0);
         engine.evaluate(AlertRule.ENDPOINT_P95, 1000, 0, Map.of(), 2);
         assertEquals(1, engine.active().size());

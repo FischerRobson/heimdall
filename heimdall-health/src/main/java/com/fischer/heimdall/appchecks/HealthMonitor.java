@@ -22,14 +22,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
-/**
- * Reads the application's health checks on a schedule (heimdall.health.interval, 10s by
- * default) and keeps their state and the changes. A change is an event (a marker on the
- * dashboard chart), and a DOWN check feeds the health-down alert.
- */
 @ApplicationScoped
 public class HealthMonitor implements AlertSource {
-
     private static final Logger LOG = Logger.getLogger(HealthMonitor.class);
     static final int HISTORY = 200;
 
@@ -52,7 +46,6 @@ public class HealthMonitor implements AlertSource {
         if (settings.isEnabled()) refresh();
     }
 
-    /** Reads every check now. */
     public void refresh() {
         Map<String, List<String>> kinds = new LinkedHashMap<>();
         Map<String, JsonObject> read = new LinkedHashMap<>();
@@ -90,7 +83,7 @@ public class HealthMonitor implements AlertSource {
                 change(now, name, previous == null ? null : previous.status(), status);
             }
         });
-        // a check that is no longer registered
+
         for (String gone : checks.keySet()) {
             if (!next.containsKey(gone)) change(now, gone, checks.get(gone).status(), "GONE");
         }
@@ -99,7 +92,6 @@ public class HealthMonitor implements AlertSource {
     }
 
     private void change(long now, String check, String from, String to) {
-        // the first reading of a healthy check is no news
         if (from == null && "UP".equals(to)) return;
         history.addFirst(new HealthChange(now, check, from, to));
         while (history.size() > HISTORY) history.removeLast();
@@ -107,7 +99,6 @@ public class HealthMonitor implements AlertSource {
         if ("DOWN".equals(to)) LOG.warnv("Heimdall: health check {0} is DOWN", check);
     }
 
-    /** Check data as written by the check, secrets masked like on the config page. */
     private static Map<String, Object> data(JsonObject check) {
         JsonObject data = check.getJsonObject("data");
         if (data == null) return Map.of();
@@ -122,7 +113,7 @@ public class HealthMonitor implements AlertSource {
                 default -> value.toString();
             };
             if (ConfigResource.isSecretName(key)) plain = "****";
-            else if (plain instanceof String text) plain = ConfigResource.maskInline(text);   // a URL with a password
+            else if (plain instanceof String text) plain = ConfigResource.maskInline(text);
             view.put(key, plain);
         });
         return view;

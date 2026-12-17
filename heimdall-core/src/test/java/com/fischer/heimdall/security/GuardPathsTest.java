@@ -8,7 +8,6 @@ import static com.fischer.heimdall.security.HeimdallGuard.isHeimdall;
 import static org.junit.jupiter.api.Assertions.*;
 
 class GuardPathsTest {
-
     @Test
     void pathIsTakenAsRoutesMatchIt() {
         assertEquals("/heimdall/api/metrics", canonicalPath("/heimdall/api/metrics", null));

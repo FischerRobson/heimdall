@@ -15,7 +15,6 @@ import com.fischer.heimdall.tracing.HeimdallMonitor;
 @RequiredArgsConstructor
 @HeimdallMonitor
 public class MetricsCollector {
-
     private final MetricsService metricsService;
     private final MetricsHistory metricsHistory;
     private final MetricsBroadcaster metricsBroadcaster;
@@ -39,7 +38,6 @@ public class MetricsCollector {
         try {
             metrics = metricsService.getMetrics();
         } catch (RuntimeException e) {
-            // a remote JVM (heimdall-standalone) that went away: say so once, not every tick
             if (!failing) org.jboss.logging.Logger.getLogger(MetricsCollector.class)
                     .warnv("Heimdall could not read the JVM''s metrics: {0}", rootMessage(e));
             failing = true;
@@ -53,5 +51,4 @@ public class MetricsCollector {
         alerts.evaluate(metrics);
         live.collected(metricsSnapshot);
     }
-
 }

@@ -13,14 +13,9 @@ import java.util.List;
 @Path("/library")
 @Produces(MediaType.APPLICATION_JSON)
 public class LibraryResource {
-
     @Inject
     EntityManager em;
 
-    /**
-     * N+1: one query per book for its author. (A lazy association alone wouldn't do it
-     * here: Quarkus turns on batch fetching, which loads the authors with one IN query.)
-     */
     @GET
     @Path("/n-plus-one")
     @Transactional
@@ -31,7 +26,6 @@ public class LibraryResource {
                 .toList();
     }
 
-    /** The fix: one query with a join. */
     @GET
     @Path("/joined")
     @Transactional
@@ -45,7 +39,6 @@ public class LibraryResource {
     @Path("/by-title")
     @Transactional
     public long byTitle() {
-        // a literal in the SQL: normalized away
         return em.createNativeQuery("select count(*) from Book where title = 'Secret Title 42'").getSingleResult() instanceof Number n
                 ? n.longValue() : -1;
     }

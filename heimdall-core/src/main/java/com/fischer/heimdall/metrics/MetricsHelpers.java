@@ -4,10 +4,8 @@ import com.fischer.heimdall.jvm.JvmSource;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Produces;
 
-/** heimdall-common's plain helpers, as beans. */
 @ApplicationScoped
 public class MetricsHelpers {
-
     @Produces
     @ApplicationScoped
     ThreadCpuSampler threadCpuSampler(JvmSource source) {

@@ -19,17 +19,8 @@ import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
 
-/**
- * CPU sampling without an agent: a JFR stream of execution samples (every 20 ms per
- * running thread) folded into a call tree for a flame graph, plus virtual thread
- * pinning events (20 ms or longer).
- *
- * Started from the dashboard and stopped by it — or on its own after 5 minutes without
- * anyone reading the results, so a forgotten tab doesn't keep sampling forever.
- */
 @ApplicationScoped
 public class ProfilingSession {
-
     private static final Logger LOG = Logger.getLogger(ProfilingSession.class);
 
     static final Duration SAMPLE_PERIOD = Duration.ofMillis(20);
@@ -60,7 +51,7 @@ public class ProfilingSession {
         RecordingStream rs = new RecordingStream();
         rs.enable("jdk.ExecutionSample").withPeriod(SAMPLE_PERIOD);
         rs.enable("jdk.VirtualThreadPinned").withThreshold(PINNED_THRESHOLD).withStackTrace();
-        // events are folded as they arrive: keep the stream's own buffer short
+
         rs.setMaxAge(Duration.ofSeconds(10));
         rs.onEvent("jdk.ExecutionSample", this::onSample);
         rs.onEvent("jdk.VirtualThreadPinned", this::onPinned);
@@ -77,7 +68,7 @@ public class ProfilingSession {
             stream = null;
         }
         if (closing == null) return;
-        // outside the lock: the stream's thread may be waiting on it in onSample
+
         try {
             closing.close();
         } catch (RuntimeException e) {
@@ -91,14 +82,12 @@ public class ProfilingSession {
         pinned.clear();
     }
 
-    /** The call tree; nodes under 0.1% of the samples are left out to keep it small. */
     public synchronized FlameNode.View flameGraph() {
         touch();
         long min = Math.max(1, root.value / 1000);
         return root.view(min);
     }
 
-    /** Most recent first. */
     public synchronized List<PinnedEvent> pinned() {
         touch();
         List<PinnedEvent> copy = new ArrayList<>(pinned);
@@ -133,13 +122,13 @@ public class ProfilingSession {
         synchronized (this) {
             root.value++;
             FlameNode node = root;
-            // frames come leaf first; the flame graph grows from the outermost call
+
             int from = Math.min(frames.size(), MAX_DEPTH) - 1;
             for (int i = from; i >= 0; i--) {
                 String name = frameName(frames.get(i));
                 FlameNode next = node.child(name);
                 if (next == null) {
-                    if (nodes >= MAX_NODES) break;   // tree full: count the sample at this depth
+                    if (nodes >= MAX_NODES) break;
                     next = node.addChild(name);
                     nodes++;
                 }

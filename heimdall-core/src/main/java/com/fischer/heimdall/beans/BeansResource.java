@@ -18,7 +18,6 @@ import java.util.Map;
 @RequiredArgsConstructor
 @HeimdallMonitor
 public class BeansResource {
-
     private final BeansService beansService;
     private final MethodStatsRegistry statsRegistry;
 
@@ -46,7 +45,6 @@ public class BeansResource {
         return Response.noContent().build();
     }
 
-    // scoped to this resource only — see MetricsResource for rationale
     @ServerExceptionMapper
     public Response mapIllegalArgument(IllegalArgumentException e) {
         return ExceptionMappers.badRequest(e);

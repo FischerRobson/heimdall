@@ -6,7 +6,6 @@ import lombok.Getter;
 import java.time.Instant;
 import java.util.Map;
 
-/** Lightweight view of a stored dump, without stack traces — for the history list. */
 @Getter
 @Builder
 public class ThreadDumpSummary {

@@ -13,7 +13,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @QuarkusTest
 class ErrorsApiTest {
-
     @BeforeEach
     void clear() {
         given().delete("/heimdall/api/errors").then().statusCode(204);
@@ -26,8 +25,7 @@ class ErrorsApiTest {
 
         List<Map<String, Object>> groups = given().get("/heimdall/api/errors").then().statusCode(200)
                 .extract().jsonPath().getList("");
-        // the exception crosses SampleService, SampleResource, the trace and Quarkus' log
-        // line: one group, counted once per request
+
         Map<String, Object> boom = groups.stream()
                 .filter(g -> String.valueOf(g.get("location")).startsWith("sample.SampleService.fail"))
                 .findFirst().orElseThrow(() -> new AssertionError("no group at SampleService.fail: " + groups));
