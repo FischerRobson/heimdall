@@ -8,6 +8,7 @@ import com.fischer.heimdall.tracing.TraceContext;
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
+
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;

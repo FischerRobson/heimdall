@@ -12,6 +12,7 @@ import com.fischer.heimdall.errors.ErrorRegistry;
 import com.fischer.heimdall.events.EventLog;
 import com.fischer.heimdall.health.HeimdallVersion;
 import com.fischer.heimdall.history.MetricsHistory;
+import com.fischer.heimdall.jvm.JvmSource;
 import com.fischer.heimdall.runtime.ConfigResource;
 import com.fischer.heimdall.runtime.LogCapture;
 import com.fischer.heimdall.threads.ThreadDumpService;
@@ -23,7 +24,8 @@ import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.StreamingOutput;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.jbosslog.JBossLog;
-import org.eclipse.microprofile.config.ConfigProvider;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -32,6 +34,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -40,6 +43,12 @@ import java.util.zip.ZipOutputStream;
 @RequiredArgsConstructor
 @JBossLog
 public class IncidentResource {
+    @ConfigProperty(name = "quarkus.application.name")
+    Optional<String> applicationName;
+
+    @ConfigProperty(name = "quarkus.application.version")
+    Optional<String> applicationVersion;
+
     private final HeimdallSettings settings;
     private final MetricsHistory history;
     private final ThreadDumpService threads;
@@ -53,7 +62,7 @@ public class IncidentResource {
     private final ConfigResource config;
     private final DiagnosticsService diagnostics;
     private final ObjectMapper objectMapper;
-    private final com.fischer.heimdall.jvm.JvmSource source;
+    private final JvmSource source;
 
     @GET
     @Produces("application/zip")
@@ -105,12 +114,11 @@ public class IncidentResource {
     }
 
     private Map<String, Object> summary() {
-        var config = ConfigProvider.getConfig();
         var runtime = source.runtime();
         Map<String, Object> summary = new LinkedHashMap<>();
         summary.put("createdAt", Instant.now().toString());
-        summary.put("application", config.getOptionalValue("quarkus.application.name", String.class).orElse(null));
-        summary.put("applicationVersion", config.getOptionalValue("quarkus.application.version", String.class).orElse(null));
+        summary.put("application", applicationName.orElse(null));
+        summary.put("applicationVersion", applicationVersion.orElse(null));
         summary.put("heimdallVersion", HeimdallVersion.get());
         summary.put("jvm", source.name());
         summary.put("pid", runtime.getPid());

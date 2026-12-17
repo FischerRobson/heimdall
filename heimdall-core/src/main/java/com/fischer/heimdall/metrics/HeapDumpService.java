@@ -1,7 +1,9 @@
 package com.fischer.heimdall.metrics;
 
+import com.fischer.heimdall.jvm.JvmSource;
 import com.sun.management.HotSpotDiagnosticMXBean;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
@@ -11,8 +13,8 @@ import java.util.concurrent.locks.ReentrantLock;
 
 @ApplicationScoped
 public class HeapDumpService {
-    @jakarta.inject.Inject
-    com.fischer.heimdall.jvm.JvmSource source;
+    @Inject
+    JvmSource source;
 
     private final ReentrantLock lock = new ReentrantLock();
 

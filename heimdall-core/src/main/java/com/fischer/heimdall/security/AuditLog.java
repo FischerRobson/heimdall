@@ -2,6 +2,7 @@ package com.fischer.heimdall.security;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.extern.jbosslog.JBossLog;
+
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;

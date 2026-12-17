@@ -1,8 +1,11 @@
 package com.fischer.heimdall.diagnostics;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fischer.heimdall.jvm.JvmSource;
+import com.fischer.heimdall.jvm.JvmSources;
 import com.sun.management.HotSpotDiagnosticMXBean;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 
 import java.io.IOException;
 import java.lang.management.GarbageCollectorMXBean;
@@ -11,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.locks.ReentrantLock;
+import javax.management.MBeanServerConnection;
 
 @ApplicationScoped
 public class DiagnosticsService {
@@ -21,14 +25,14 @@ public class DiagnosticsService {
 
     private final ReentrantLock histogramLock = new ReentrantLock();
 
-    @jakarta.inject.Inject
-    com.fischer.heimdall.jvm.JvmSource source;
+    @Inject
+    JvmSource source;
 
-    private com.fischer.heimdall.jvm.JvmSource jvm() {
-        return source != null ? source : com.fischer.heimdall.jvm.JvmSources.LOCAL;
+    private JvmSource jvm() {
+        return source != null ? source : JvmSources.LOCAL;
     }
 
-    private javax.management.MBeanServerConnection server() {
+    private MBeanServerConnection server() {
         try {
             return jvm().connection();
         } catch (IOException e) {

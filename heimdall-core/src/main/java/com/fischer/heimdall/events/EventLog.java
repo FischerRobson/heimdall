@@ -4,12 +4,13 @@ import com.fischer.heimdall.health.HeimdallVersion;
 import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
-import org.eclipse.microprofile.config.ConfigProvider;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Optional;
 
 @ApplicationScoped
 public class EventLog {
@@ -19,10 +20,15 @@ public class EventLog {
     private final Deque<HeimdallEvent> events = new ArrayDeque<>();
     private long seq;
 
+    @ConfigProperty(name = "quarkus.application.name")
+    Optional<String> applicationName;
+
+    @ConfigProperty(name = "quarkus.application.version")
+    Optional<String> applicationVersion;
+
     void onStart(@Observes StartupEvent event) {
-        var config = ConfigProvider.getConfig();
-        String app = config.getOptionalValue("quarkus.application.name", String.class).orElse("application");
-        String version = config.getOptionalValue("quarkus.application.version", String.class).orElse(null);
+        String app = applicationName.orElse("application");
+        String version = applicationVersion.orElse(null);
         record("startup", app + (version == null ? "" : " " + version) + " started (Heimdall " + HeimdallVersion.get() + ")");
     }
 

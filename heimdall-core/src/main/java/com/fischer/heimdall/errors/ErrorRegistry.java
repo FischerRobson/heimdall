@@ -10,6 +10,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import lombok.RequiredArgsConstructor;
 import org.jboss.logmanager.LogContext;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;

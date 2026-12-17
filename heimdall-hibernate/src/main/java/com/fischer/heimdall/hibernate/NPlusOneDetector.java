@@ -7,6 +7,7 @@ import com.fischer.heimdall.tracing.TraceListener;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
+
 import java.util.HashMap;
 import java.util.Map;
 

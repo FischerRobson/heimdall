@@ -5,7 +5,6 @@ import com.sun.management.OperatingSystemMXBean;
 import com.sun.management.ThreadMXBean;
 import com.sun.management.UnixOperatingSystemMXBean;
 
-import javax.management.MBeanServerConnection;
 import java.io.IOException;
 import java.lang.management.BufferPoolMXBean;
 import java.lang.management.ClassLoadingMXBean;
@@ -16,6 +15,7 @@ import java.lang.management.PlatformManagedObject;
 import java.lang.management.RuntimeMXBean;
 import java.util.List;
 import java.util.Optional;
+import javax.management.MBeanServerConnection;
 
 public interface JvmSource {
     boolean local();

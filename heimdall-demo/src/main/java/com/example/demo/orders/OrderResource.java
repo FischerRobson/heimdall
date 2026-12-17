@@ -10,6 +10,7 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import org.eclipse.microprofile.rest.client.inject.RestClient;
 
 import java.util.List;
 import java.util.Map;
@@ -22,7 +23,7 @@ public class OrderResource {
     OrderService orderService;
 
     @Inject
-    @org.eclipse.microprofile.rest.client.inject.RestClient
+    @RestClient
     ShippingClient shipping;
 
     @GET
@@ -54,7 +55,7 @@ public class OrderResource {
 
     @GET
     @Path("/summary/{prefix}")
-    public java.util.Map<String, Object> summary(@PathParam("prefix") String prefix) {
+    public Map<String, Object> summary(@PathParam("prefix") String prefix) {
         return orderService.summary(prefix);
     }
 

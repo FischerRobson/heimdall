@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.jbosslog.JBossLog;
 import org.eclipse.microprofile.config.Config;
 import org.eclipse.microprofile.config.ConfigProvider;
+
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.EnumMap;

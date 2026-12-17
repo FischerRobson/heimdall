@@ -4,11 +4,13 @@ import com.fischer.heimdall.tracing.Heimdall;
 import com.fischer.heimdall.tracing.HeimdallMonitor;
 import io.micrometer.core.annotation.Timed;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.quarkus.cache.CacheResult;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.NotFoundException;
 
 import java.util.List;
+import java.util.Map;
 
 @ApplicationScoped
 @HeimdallMonitor
@@ -40,12 +42,12 @@ public class OrderService {
         return order;
     }
 
-    @io.quarkus.cache.CacheResult(cacheName = "order-summary")
-    public java.util.Map<String, Object> summary(String customerPrefix) {
+    @CacheResult(cacheName = "order-summary")
+    public Map<String, Object> summary(String customerPrefix) {
         List<Order> matching = repository.findAll().stream()
                 .filter(o -> o.customer().startsWith(customerPrefix))
                 .toList();
-        return java.util.Map.of("prefix", customerPrefix, "orders", matching.size(),
+        return Map.of("prefix", customerPrefix, "orders", matching.size(),
                 "total", matching.stream().mapToDouble(Order::total).sum());
     }
 

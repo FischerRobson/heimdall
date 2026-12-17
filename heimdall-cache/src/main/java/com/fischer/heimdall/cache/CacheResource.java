@@ -2,6 +2,7 @@ package com.fischer.heimdall.cache;
 
 import com.fischer.heimdall.config.Feature;
 import com.fischer.heimdall.config.HeimdallSettings;
+import com.fischer.heimdall.events.EventLog;
 import io.quarkus.cache.Cache;
 import io.quarkus.cache.CacheManager;
 import io.quarkus.cache.CaffeineCache;
@@ -27,7 +28,7 @@ public class CacheResource {
 
     private final CacheManager cacheManager;
     private final HeimdallSettings settings;
-    private final com.fischer.heimdall.events.EventLog events;
+    private final EventLog events;
 
     public record CacheView(String name, Long size) {}
 

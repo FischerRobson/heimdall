@@ -30,6 +30,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 @RestController
 @RequestMapping("/heimdall/api")
@@ -215,7 +216,7 @@ public class HeimdallApiController {
     }
 
     private static ThreadDumpSummary summarize(ThreadDump dump) {
-        Map<String, Integer> stateCounts = new java.util.TreeMap<>();
+        Map<String, Integer> stateCounts = new TreeMap<>();
         for (var entry : dump.getThreads()) stateCounts.merge(entry.getState(), 1, Integer::sum);
         return ThreadDumpSummary.builder().id(dump.getId()).timestamp(dump.getTimestamp())
                 .threadCount(dump.getThreadCount()).deadlockedThreadCount(dump.getDeadlockedThreadCount())

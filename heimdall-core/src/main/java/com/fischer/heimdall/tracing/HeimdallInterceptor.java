@@ -1,7 +1,9 @@
 package com.fischer.heimdall.tracing;
 
+import com.fischer.heimdall.beans.MethodStats;
 import com.fischer.heimdall.beans.MethodStatsRegistry;
 import com.fischer.heimdall.config.HeimdallSettings;
+import com.fischer.heimdall.errors.ErrorRegistry;
 import io.smallrye.mutiny.Multi;
 import io.smallrye.mutiny.Uni;
 import jakarta.annotation.Priority;
@@ -28,7 +30,7 @@ public class HeimdallInterceptor {
 
     private final TraceContext traceContext;
     private final MethodStatsRegistry statsRegistry;
-    private final com.fischer.heimdall.errors.ErrorRegistry errors;
+    private final ErrorRegistry errors;
 
     @ConfigProperty(name = "heimdall.tracing.packages")
     Optional<String> tracingPackages;
@@ -120,8 +122,8 @@ public class HeimdallInterceptor {
         void finish(long elapsedNanos, Throwable failure) {
             if (!finished.compareAndSet(false, true)) return;
             statsRegistry.record(className, methodName, elapsedNanos, failure);
-            if (failure != null && !com.fischer.heimdall.beans.MethodStats.isClientError(failure)) {
-                errors.record(failure, com.fischer.heimdall.errors.ErrorRegistry.Source.METHOD, traceId);
+            if (failure != null && !MethodStats.isClientError(failure)) {
+                errors.record(failure, ErrorRegistry.Source.METHOD, traceId);
             }
             if (span != null) {
                 span.setDuration(elapsedNanos / 1_000_000);

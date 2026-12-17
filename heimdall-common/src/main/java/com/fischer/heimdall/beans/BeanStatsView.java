@@ -1,5 +1,11 @@
 package com.fischer.heimdall.beans;
 
+
+
+
+
+
+
 import java.util.List;
 
 public record BeanStatsView(

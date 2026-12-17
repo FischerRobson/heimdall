@@ -15,6 +15,7 @@ import org.eclipse.microprofile.config.ConfigValue;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URI;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -99,7 +100,7 @@ public class ConfigResource {
 
     private static String yamlName(URL propertiesUrl) {
         String yaml = propertiesUrl.toString().replace("quarkus-extension.properties", "quarkus-extension.yaml");
-        try (InputStream in = java.net.URI.create(yaml).toURL().openStream()) {
+        try (InputStream in = URI.create(yaml).toURL().openStream()) {
             for (String line : new String(in.readAllBytes()).split("\n")) {
                 if (line.startsWith("name:")) return line.substring(5).trim().replaceAll("^\"|\"$", "");
             }

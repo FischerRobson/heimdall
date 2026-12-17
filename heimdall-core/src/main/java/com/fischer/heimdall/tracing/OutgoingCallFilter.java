@@ -7,6 +7,7 @@ import jakarta.ws.rs.client.ClientResponseContext;
 import jakarta.ws.rs.client.ClientResponseFilter;
 import jakarta.ws.rs.ext.Provider;
 import lombok.RequiredArgsConstructor;
+
 import java.net.URI;
 import java.util.UUID;
 

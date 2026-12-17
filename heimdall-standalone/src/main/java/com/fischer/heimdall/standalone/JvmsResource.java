@@ -9,6 +9,8 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
+
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
@@ -28,7 +30,7 @@ public class JvmsResource {
             return Response.ok(Map.of("name", source.name())).build();
         } catch (IllegalArgumentException e) {
             return Response.status(400).entity(Map.of("message", e.getMessage())).build();
-        } catch (java.io.IOException e) {
+        } catch (IOException e) {
             return Response.status(502).entity(Map.of("message", "can't attach: " + e.getMessage())).build();
         }
     }

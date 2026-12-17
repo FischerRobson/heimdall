@@ -2,13 +2,13 @@ package com.fischer.heimdall.standalone;
 
 import io.quarkus.test.common.QuarkusTestResourceLifecycleManager;
 
-import javax.management.remote.JMXConnectorServer;
-import javax.management.remote.JMXConnectorServerFactory;
-import javax.management.remote.JMXServiceURL;
 import java.lang.management.ManagementFactory;
 import java.net.ServerSocket;
 import java.rmi.registry.LocateRegistry;
 import java.util.Map;
+import javax.management.remote.JMXConnectorServer;
+import javax.management.remote.JMXConnectorServerFactory;
+import javax.management.remote.JMXServiceURL;
 
 public class JmxServer implements QuarkusTestResourceLifecycleManager {
     private JMXConnectorServer server;

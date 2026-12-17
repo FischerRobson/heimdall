@@ -2,14 +2,14 @@ package com.fischer.heimdall.connections.detect;
 
 import com.fischer.heimdall.connections.ConnectionInfo;
 import com.fischer.heimdall.connections.ConnectionStatus;
-import jakarta.enterprise.context.ApplicationScoped;
 import com.fischer.heimdall.tracing.HeimdallMonitor;
+import jakarta.enterprise.context.ApplicationScoped;
 
-import javax.management.MBeanServer;
-import javax.management.ObjectName;
 import java.lang.management.ManagementFactory;
 import java.time.Instant;
 import java.util.*;
+import javax.management.MBeanServer;
+import javax.management.ObjectName;
 
 @ApplicationScoped
 @HeimdallMonitor

@@ -1,11 +1,15 @@
 package com.fischer.heimdall.config;
 
+import com.fischer.heimdall.jvm.JvmSource;
+import com.fischer.heimdall.security.Role;
+import io.quarkus.vertx.http.runtime.CurrentVertxRequest;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import lombok.RequiredArgsConstructor;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 @Path("/heimdall/api/features")
@@ -13,13 +17,13 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class FeaturesResource {
     private final HeimdallSettings settings;
-    private final io.quarkus.vertx.http.runtime.CurrentVertxRequest request;
-    private final com.fischer.heimdall.jvm.JvmSource source;
+    private final CurrentVertxRequest request;
+    private final JvmSource source;
 
     @GET
     public Map<String, Boolean> features() {
-        Map<String, Boolean> features = new java.util.LinkedHashMap<>(settings.features());
-        boolean admin = com.fischer.heimdall.security.Role.of(request.getCurrent()) == com.fischer.heimdall.security.Role.ADMIN;
+        Map<String, Boolean> features = new LinkedHashMap<>(settings.features());
+        boolean admin = Role.of(request.getCurrent()) == Role.ADMIN;
         features.put("admin", admin);
 
         boolean agent = source.local();

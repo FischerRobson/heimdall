@@ -2,6 +2,7 @@ package com.fischer.heimdall.runtime;
 
 import com.fischer.heimdall.config.Feature;
 import com.fischer.heimdall.config.HeimdallSettings;
+import com.fischer.heimdall.events.EventLog;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -31,7 +32,7 @@ public class LoggersResource {
 
     private final LogCapture logCapture;
     private final HeimdallSettings settings;
-    private final com.fischer.heimdall.events.EventLog events;
+    private final EventLog events;
 
     private final Map<String, Optional<String>> originals = new ConcurrentHashMap<>();
 

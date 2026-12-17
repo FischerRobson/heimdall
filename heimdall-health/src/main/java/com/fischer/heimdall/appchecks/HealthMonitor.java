@@ -9,16 +9,20 @@ import io.quarkus.scheduler.Scheduled;
 import io.smallrye.health.SmallRyeHealth;
 import io.smallrye.health.SmallRyeHealthReporter;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.json.JsonNumber;
 import jakarta.json.JsonObject;
+import jakarta.json.JsonString;
 import jakarta.json.JsonValue;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.jbosslog.JBossLog;
+
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
 @ApplicationScoped
@@ -37,7 +41,7 @@ public class HealthMonitor implements AlertSource {
     private final Deque<HealthChange> history = new ArrayDeque<>();
     private long readAt;
 
-    @Scheduled(every = "${heimdall.health.interval:10s}", delay = 2, delayUnit = java.util.concurrent.TimeUnit.SECONDS,
+    @Scheduled(every = "${heimdall.health.interval:10s}", delay = 2, delayUnit = TimeUnit.SECONDS,
             concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void scheduled() {
         if (settings.isEnabled()) refresh();
@@ -102,8 +106,8 @@ public class HealthMonitor implements AlertSource {
         Map<String, Object> view = new LinkedHashMap<>();
         data.forEach((key, value) -> {
             Object plain = switch (value.getValueType()) {
-                case STRING -> ((jakarta.json.JsonString) value).getString();
-                case NUMBER -> ((jakarta.json.JsonNumber) value).numberValue();
+                case STRING -> ((JsonString) value).getString();
+                case NUMBER -> ((JsonNumber) value).numberValue();
                 case TRUE -> true;
                 case FALSE -> false;
                 case NULL -> null;

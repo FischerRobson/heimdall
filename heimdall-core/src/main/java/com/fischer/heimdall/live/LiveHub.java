@@ -1,6 +1,7 @@
 package com.fischer.heimdall.live;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fischer.heimdall.alerts.Alert;
 import com.fischer.heimdall.alerts.AlertsResource;
 import com.fischer.heimdall.beans.MethodStatsRegistry;
 import com.fischer.heimdall.config.HeimdallSettings;
@@ -16,6 +17,7 @@ import io.quarkus.websockets.next.WebSocketConnection;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.jbosslog.JBossLog;
+
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -180,7 +182,7 @@ public class LiveHub {
     private static String signature(Map<String, Object> view) {
         StringBuilder sb = new StringBuilder();
         for (Object a : (List<Object>) view.getOrDefault("active", List.of())) {
-            if (a instanceof com.fischer.heimdall.alerts.Alert alert) {
+            if (a instanceof Alert alert) {
                 sb.append(alert.id()).append(alert.status()).append(';');
             }
         }

@@ -1,5 +1,7 @@
 package sample;
 
+import com.fischer.heimdall.tracing.Heimdall;
+import com.fischer.heimdall.tracing.HeimdallMonitor;
 import io.smallrye.mutiny.Multi;
 import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -7,8 +9,6 @@ import jakarta.enterprise.context.ApplicationScoped;
 import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
-import com.fischer.heimdall.tracing.Heimdall;
-import com.fischer.heimdall.tracing.HeimdallMonitor;
 
 @ApplicationScoped
 @HeimdallMonitor

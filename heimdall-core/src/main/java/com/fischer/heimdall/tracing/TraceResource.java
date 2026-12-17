@@ -4,18 +4,28 @@ import com.fischer.heimdall.exceptions.ExceptionMappers;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.Path;
-import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 @Path("/heimdall/api/traces")
 @RequiredArgsConstructor
 public class TraceResource {
+    @ConfigProperty(name = "heimdall.tracing.sample-rate", defaultValue = "1.0")
+    double sampleRate;
+
+    @ConfigProperty(name = "heimdall.tracing.otel-link")
+    Optional<String> otelLink;
+
     private final TraceRegistry traceRegistry;
 
     @GET
@@ -27,12 +37,11 @@ public class TraceResource {
     @GET
     @Path("/settings")
     @Produces(MediaType.APPLICATION_JSON)
-    public java.util.Map<String, Object> settings() {
-        var config = org.eclipse.microprofile.config.ConfigProvider.getConfig();
-        java.util.Map<String, Object> view = new java.util.LinkedHashMap<>();
-        view.put("sampleRate", config.getOptionalValue("heimdall.tracing.sample-rate", Double.class).orElse(1.0));
+    public Map<String, Object> settings() {
+        Map<String, Object> view = new LinkedHashMap<>();
+        view.put("sampleRate", sampleRate);
 
-        view.put("otelLink", config.getOptionalValue("heimdall.tracing.otel-link", String.class).orElse(null));
+        view.put("otelLink", otelLink.orElse(null));
         view.put("openTelemetry", OtelBridge.present());
         view.put("bytes", traceRegistry.bytes());
         return view;

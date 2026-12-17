@@ -1,6 +1,7 @@
 package com.fischer.heimdall.beans;
 
 import com.fischer.heimdall.exceptions.ExceptionMappers;
+import com.fischer.heimdall.tracing.HeimdallMonitor;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.NotFoundException;
@@ -10,7 +11,6 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
-import com.fischer.heimdall.tracing.HeimdallMonitor;
 
 import java.util.Map;
 

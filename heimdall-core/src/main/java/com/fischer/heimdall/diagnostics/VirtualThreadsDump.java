@@ -3,6 +3,7 @@ package com.fischer.heimdall.diagnostics;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -18,7 +19,7 @@ public record VirtualThreadsDump(String time, int totalThreads, int virtualThrea
     static final int MAX_GROUPS = 100;
     static final int MAX_FRAMES = 40;
 
-    static VirtualThreadsDump parse(String json, ObjectMapper mapper) throws java.io.IOException {
+    static VirtualThreadsDump parse(String json, ObjectMapper mapper) throws IOException {
         JsonNode dump = mapper.readTree(json).path("threadDump");
         List<Container> containers = new ArrayList<>();
         Map<List<String>, List<String>> namesByStack = new LinkedHashMap<>();

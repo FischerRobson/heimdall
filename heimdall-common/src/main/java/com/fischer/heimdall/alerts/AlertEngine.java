@@ -1,7 +1,14 @@
 package com.fischer.heimdall.alerts;
 
+
+
+
+
+
+
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -64,7 +71,7 @@ public final class AlertEngine {
 
     public synchronized List<Alert> history() {
         List<Alert> result = new ArrayList<>(history);
-        java.util.Collections.reverse(result);
+        Collections.reverse(result);
         return result;
     }
 

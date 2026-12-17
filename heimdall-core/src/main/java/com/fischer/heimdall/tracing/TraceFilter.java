@@ -1,20 +1,22 @@
 package com.fischer.heimdall.tracing;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fischer.heimdall.config.Feature;
+import com.fischer.heimdall.config.HeimdallSettings;
+import com.fischer.heimdall.endpoints.EndpointStatsRegistry;
+import com.fischer.heimdall.endpoints.RouteTemplates;
+import com.fischer.heimdall.errors.ErrorRegistry;
 import io.quarkus.vertx.http.runtime.CurrentVertxRequest;
 import io.vertx.core.http.HttpServerResponse;
 import io.vertx.ext.web.RoutingContext;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
+import jakarta.inject.Inject;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ContainerResponseContext;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.ext.Provider;
 import lombok.RequiredArgsConstructor;
-import com.fischer.heimdall.config.Feature;
-import com.fischer.heimdall.errors.ErrorRegistry;
-import com.fischer.heimdall.endpoints.EndpointStatsRegistry;
-import com.fischer.heimdall.endpoints.RouteTemplates;
-import com.fischer.heimdall.config.HeimdallSettings;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.resteasy.reactive.server.ServerRequestFilter;
 import org.jboss.resteasy.reactive.server.ServerResponseFilter;
@@ -30,10 +32,11 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Optional;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.Collectors;
 
 @Provider
 @ApplicationScoped
@@ -66,8 +69,8 @@ public class TraceFilter {
 
     private volatile PathPatterns excluded;
 
-    @jakarta.inject.Inject
-    jakarta.enterprise.inject.Instance<TraceListener> listeners;
+    @Inject
+    Instance<TraceListener> listeners;
 
     @ConfigProperty(name = "heimdall.tracing.sample-rate", defaultValue = "1")
     double sampleRate;
@@ -276,7 +279,7 @@ public class TraceFilter {
         ctx.getHeaders().forEach((k, v) -> {
             String value = v.stream()
                     .map(o -> Redactor.header(k, String.valueOf(o)))
-                    .collect(java.util.stream.Collectors.joining(", "));
+                    .collect(Collectors.joining(", "));
             headers.put(k.toLowerCase(), value);
         });
         return headers;

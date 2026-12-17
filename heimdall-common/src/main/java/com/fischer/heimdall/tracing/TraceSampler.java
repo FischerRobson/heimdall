@@ -1,5 +1,11 @@
 package com.fischer.heimdall.tracing;
 
+
+
+
+
+
+
 import java.util.function.DoubleSupplier;
 
 public final class TraceSampler {

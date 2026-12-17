@@ -6,8 +6,10 @@ import jakarta.inject.Inject;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Duration;
+import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.Map;
 import java.util.Optional;
@@ -88,7 +90,7 @@ public class SessionTokens {
             sessions.values().removeIf(s -> s.expiresAt() <= now);
             while (sessions.size() >= MAX_SESSIONS) {
                 sessions.entrySet().stream()
-                        .min(Map.Entry.comparingByValue(java.util.Comparator.comparingLong(Session::expiresAt)))
+                        .min(Map.Entry.comparingByValue(Comparator.comparingLong(Session::expiresAt)))
                         .ifPresent(oldest -> sessions.remove(oldest.getKey()));
             }
         }
@@ -107,7 +109,7 @@ public class SessionTokens {
         try {
             byte[] hash = MessageDigest.getInstance("SHA-256").digest(id.getBytes(StandardCharsets.UTF_8));
             return "session " + HexFormat.of().formatHex(hash, 0, 4);
-        } catch (java.security.NoSuchAlgorithmException e) {
+        } catch (NoSuchAlgorithmException e) {
             return "session";
         }
     }

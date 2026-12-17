@@ -1,13 +1,17 @@
 package com.fischer.heimdall.config;
 
+import com.fischer.heimdall.profiling.JfrSupport;
 import io.quarkus.runtime.LaunchMode;
 import io.quarkus.runtime.StartupEvent;
+import io.quarkus.runtime.configuration.DurationConverter;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import lombok.extern.jbosslog.JBossLog;
 import org.eclipse.microprofile.config.Config;
 import org.eclipse.microprofile.config.ConfigProvider;
+
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -48,7 +52,7 @@ public class HeimdallSettings {
         this.adminRoles = roles(config, "heimdall.auth.roles.admin", "heimdall-admin");
         this.readRoles = roles(config, "heimdall.auth.roles.read", "heimdall-read");
         this.sessionTtl = config.getOptionalValue("heimdall.auth.session-ttl", String.class)
-                .map(io.quarkus.runtime.configuration.DurationConverter::parseDuration)
+                .map(DurationConverter::parseDuration)
                 .filter(d -> !d.isNegative() && !d.isZero())
                 .orElse(Duration.ofHours(12));
         for (Feature feature : Feature.values()) {
@@ -61,7 +65,7 @@ public class HeimdallSettings {
 
     private static List<String> roles(Config config, String key, String byDefault) {
         return config.getOptionalValue(key, String.class)
-                .map(v -> java.util.Arrays.stream(v.split(",")).map(String::trim).filter(r -> !r.isEmpty()).toList())
+                .map(v -> Arrays.stream(v.split(",")).map(String::trim).filter(r -> !r.isEmpty()).toList())
                 .orElse(List.of(byDefault));
     }
 
@@ -127,7 +131,7 @@ public class HeimdallSettings {
         for (Feature feature : Feature.values()) {
             boolean on = isOn(feature);
 
-            if (feature == Feature.JFR) on = on && com.fischer.heimdall.profiling.JfrSupport.available();
+            if (feature == Feature.JFR) on = on && JfrSupport.available();
             view.put(feature.key(), on);
         }
         return view;

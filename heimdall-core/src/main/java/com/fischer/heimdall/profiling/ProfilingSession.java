@@ -11,6 +11,7 @@ import jdk.jfr.consumer.RecordedStackTrace;
 import jdk.jfr.consumer.RecordedThread;
 import jdk.jfr.consumer.RecordingStream;
 import lombok.extern.jbosslog.JBossLog;
+
 import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.ArrayList;

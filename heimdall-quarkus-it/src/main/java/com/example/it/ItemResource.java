@@ -5,6 +5,7 @@ import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 
 import java.util.Map;
@@ -26,7 +27,7 @@ public class ItemResource {
 
     @GET
     @Path("/search")
-    public Map<String, Object> search(@jakarta.ws.rs.QueryParam("q") String[] terms) {
+    public Map<String, Object> search(@QueryParam("q") String[] terms) {
         return Map.of("terms", terms == null ? 0 : terms.length);
     }
 }

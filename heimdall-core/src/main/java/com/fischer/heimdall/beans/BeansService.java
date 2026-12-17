@@ -1,5 +1,6 @@
 package com.fischer.heimdall.beans;
 
+import com.fischer.heimdall.tracing.HeimdallMonitor;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.AmbiguousResolutionException;
 import jakarta.enterprise.inject.Any;
@@ -10,7 +11,6 @@ import jakarta.enterprise.inject.spi.InjectionPoint;
 import jakarta.enterprise.util.AnnotationLiteral;
 import jakarta.inject.Inject;
 import lombok.RequiredArgsConstructor;
-import com.fischer.heimdall.tracing.HeimdallMonitor;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Constructor;

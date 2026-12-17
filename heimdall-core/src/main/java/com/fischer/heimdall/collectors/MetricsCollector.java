@@ -1,15 +1,18 @@
 package com.fischer.heimdall.collectors;
 
+import com.fischer.heimdall.alerts.AlertService;
+import com.fischer.heimdall.config.HeimdallSettings;
 import com.fischer.heimdall.history.MetricsHistory;
 import com.fischer.heimdall.history.MetricsSnapshot;
-import io.quarkus.scheduler.Scheduled;
-import jakarta.enterprise.context.ApplicationScoped;
-import lombok.RequiredArgsConstructor;
-import com.fischer.heimdall.config.HeimdallSettings;
+import com.fischer.heimdall.live.LiveHub;
 import com.fischer.heimdall.metrics.Metrics;
 import com.fischer.heimdall.metrics.MetricsBroadcaster;
 import com.fischer.heimdall.metrics.MetricsService;
 import com.fischer.heimdall.tracing.HeimdallMonitor;
+import io.quarkus.scheduler.Scheduled;
+import jakarta.enterprise.context.ApplicationScoped;
+import lombok.RequiredArgsConstructor;
+import org.jboss.logging.Logger;
 
 @ApplicationScoped
 @RequiredArgsConstructor
@@ -20,8 +23,8 @@ public class MetricsCollector {
     private final MetricsBroadcaster metricsBroadcaster;
 
     private final HeimdallSettings settings;
-    private final com.fischer.heimdall.alerts.AlertService alerts;
-    private final com.fischer.heimdall.live.LiveHub live;
+    private final AlertService alerts;
+    private final LiveHub live;
 
     private volatile boolean failing;
 
@@ -38,12 +41,12 @@ public class MetricsCollector {
         try {
             metrics = metricsService.getMetrics();
         } catch (RuntimeException e) {
-            if (!failing) org.jboss.logging.Logger.getLogger(MetricsCollector.class)
+            if (!failing) Logger.getLogger(MetricsCollector.class)
                     .warnv("Heimdall could not read the JVM''s metrics: {0}", rootMessage(e));
             failing = true;
             return;
         }
-        if (failing) org.jboss.logging.Logger.getLogger(MetricsCollector.class).info("Heimdall reads the JVM's metrics again");
+        if (failing) Logger.getLogger(MetricsCollector.class).info("Heimdall reads the JVM's metrics again");
         failing = false;
         MetricsSnapshot metricsSnapshot = new MetricsSnapshot(metrics);
         metricsHistory.add(metricsSnapshot);

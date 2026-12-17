@@ -2,6 +2,7 @@ package com.fischer.heimdall.runtime;
 
 import com.fischer.heimdall.config.Feature;
 import com.fischer.heimdall.config.HeimdallSettings;
+import com.fischer.heimdall.events.EventLog;
 import io.quarkus.scheduler.Scheduler;
 import io.quarkus.scheduler.Trigger;
 import jakarta.ws.rs.GET;
@@ -26,7 +27,7 @@ public class SchedulerResource {
 
     private final Scheduler scheduler;
     private final HeimdallSettings settings;
-    private final com.fischer.heimdall.events.EventLog events;
+    private final EventLog events;
 
     public record Job(String id, String method, Instant previousFireTime, Instant nextFireTime,
                       boolean overdue, boolean paused) {}

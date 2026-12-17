@@ -10,8 +10,10 @@ import jakarta.enterprise.event.Observes;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.jbosslog.JBossLog;
 import org.eclipse.microprofile.config.ConfigProvider;
+
 import java.lang.management.ManagementFactory;
 import javax.management.ObjectName;
+import javax.management.StandardMBean;
 
 @ApplicationScoped
 @RequiredArgsConstructor
@@ -32,7 +34,7 @@ public class Dashboard implements DashboardMBean {
         try {
             ObjectName name = new ObjectName(NAME);
             var server = ManagementFactory.getPlatformMBeanServer();
-            if (!server.isRegistered(name)) server.registerMBean(new javax.management.StandardMBean(new Dashboard.View(this), DashboardMBean.class), name);
+            if (!server.isRegistered(name)) server.registerMBean(new StandardMBean(new Dashboard.View(this), DashboardMBean.class), name);
         } catch (Exception e) {
             log.debugv("could not register {0}: {1}", NAME, e.toString());
         }

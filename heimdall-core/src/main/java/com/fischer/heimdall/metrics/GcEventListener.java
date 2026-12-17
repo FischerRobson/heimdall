@@ -1,6 +1,9 @@
 package com.fischer.heimdall.metrics;
 
 import com.fischer.heimdall.config.HeimdallSettings;
+import com.fischer.heimdall.events.EventLog;
+import com.fischer.heimdall.jvm.JvmSource;
+import com.fischer.heimdall.jvm.JvmSources;
 import com.sun.management.GarbageCollectionNotificationInfo;
 import io.quarkus.runtime.ShutdownEvent;
 import io.quarkus.runtime.StartupEvent;
@@ -8,17 +11,24 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 import lombok.extern.jbosslog.JBossLog;
+
 import java.lang.management.GarbageCollectorMXBean;
+import java.lang.management.MemoryType;
 import java.lang.management.MemoryUsage;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import javax.management.ListenerNotFoundException;
+import javax.management.MBeanServerConnection;
 import javax.management.Notification;
 import javax.management.NotificationEmitter;
 import javax.management.NotificationListener;
+import javax.management.ObjectName;
 import javax.management.openmbean.CompositeData;
 
 @ApplicationScoped
@@ -30,7 +40,7 @@ public class GcEventListener {
     static final long LONG_PAUSE_MS = 250;
 
     @Inject
-    com.fischer.heimdall.events.EventLog eventLog;
+    EventLog eventLog;
 
     @Inject
     HeimdallSettings settings;
@@ -38,11 +48,11 @@ public class GcEventListener {
     private final Deque<GcEvent> events = new ArrayDeque<>();
 
     @Inject
-    com.fischer.heimdall.jvm.JvmSource source;
+    JvmSource source;
 
-    private final List<javax.management.ObjectName> registered = new ArrayList<>();
-    private javax.management.MBeanServerConnection registeredOn;
-    private volatile java.util.Set<String> heapPools = java.util.Set.of();
+    private final List<ObjectName> registered = new ArrayList<>();
+    private MBeanServerConnection registeredOn;
+    private volatile Set<String> heapPools = Set.of();
     private final NotificationListener listener = this::onNotification;
 
     void onStart(@Observes StartupEvent event) {
@@ -54,19 +64,19 @@ public class GcEventListener {
         stop();
     }
 
-    private com.fischer.heimdall.jvm.JvmSource jvm() {
-        return source != null ? source : com.fischer.heimdall.jvm.JvmSources.LOCAL;
+    private JvmSource jvm() {
+        return source != null ? source : JvmSources.LOCAL;
     }
 
     public synchronized void start() {
         if (!registered.isEmpty()) return;
         try {
-            javax.management.MBeanServerConnection connection = jvm().connection();
-            java.util.Set<String> heap = new java.util.HashSet<>();
+            MBeanServerConnection connection = jvm().connection();
+            Set<String> heap = new HashSet<>();
             for (var pool : jvm().memoryPools()) {
-                if (pool.getType() == java.lang.management.MemoryType.HEAP) heap.add(pool.getName());
+                if (pool.getType() == MemoryType.HEAP) heap.add(pool.getName());
             }
-            heapPools = java.util.Set.copyOf(heap);
+            heapPools = Set.copyOf(heap);
             for (GarbageCollectorMXBean gc : jvm().garbageCollectors()) {
                 connection.addNotificationListener(gc.getObjectName(), listener, null, null);
                 registered.add(gc.getObjectName());
@@ -79,7 +89,7 @@ public class GcEventListener {
     }
 
     public synchronized void stop() {
-        for (javax.management.ObjectName name : registered) {
+        for (ObjectName name : registered) {
             try {
                 registeredOn.removeNotificationListener(name, listener);
             } catch (Exception ignored) {
@@ -117,7 +127,7 @@ public class GcEventListener {
 
     public synchronized List<GcEvent> recent() {
         List<GcEvent> copy = new ArrayList<>(events);
-        java.util.Collections.reverse(copy);
+        Collections.reverse(copy);
         return copy;
     }
 

@@ -1,6 +1,13 @@
 package com.fischer.heimdall.tracing;
 
+
+
+
+
+
+
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -46,7 +53,7 @@ public class TraceStore {
     public synchronized List<HeimdallTrace> since(long cursor) {
         int fresh = (int) Math.min(traces.size(), Math.max(0, added - cursor));
         List<HeimdallTrace> result = new ArrayList<>(traces.subList(0, fresh));
-        java.util.Collections.reverse(result);
+        Collections.reverse(result);
         return result;
     }
 

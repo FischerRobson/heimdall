@@ -1,5 +1,12 @@
 package com.fischer.heimdall.threads;
 
+
+
+
+
+import com.fischer.heimdall.jvm.JvmSource;
+import com.fischer.heimdall.jvm.JvmSources;
+
 import java.lang.management.ThreadInfo;
 import java.lang.management.ThreadMXBean;
 import java.time.Instant;
@@ -11,10 +18,10 @@ import java.util.Set;
 import java.util.UUID;
 
 public class ThreadDumps {
-    protected com.fischer.heimdall.jvm.JvmSource source;
+    protected JvmSource source;
 
-    protected com.fischer.heimdall.jvm.JvmSource jvm() {
-        return source != null ? source : com.fischer.heimdall.jvm.JvmSources.LOCAL;
+    protected JvmSource jvm() {
+        return source != null ? source : JvmSources.LOCAL;
     }
 
     protected int maxStackDepth = 100;

@@ -6,7 +6,8 @@ import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import lombok.extern.jbosslog.JBossLog;
-import org.eclipse.microprofile.config.ConfigProvider;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -15,6 +16,7 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -26,6 +28,15 @@ public class AlertNotifier {
     static final int MAX_QUEUED = 100;
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
+    @ConfigProperty(name = "heimdall.alert.webhook.url")
+    Optional<String> webhookUrl;
+
+    @ConfigProperty(name = "heimdall.alert.webhook.format", defaultValue = "json")
+    String webhookFormat;
+
+    @ConfigProperty(name = "quarkus.application.name", defaultValue = "application")
+    String applicationName;
+
     private URI url;
     private boolean slack;
     private String application;
@@ -36,10 +47,7 @@ public class AlertNotifier {
 
     @PostConstruct
     void configure() {
-        var config = ConfigProvider.getConfig();
-        configure(config.getOptionalValue("heimdall.alert.webhook.url", String.class).orElse(null),
-                config.getOptionalValue("heimdall.alert.webhook.format", String.class).orElse("json"),
-                config.getOptionalValue("quarkus.application.name", String.class).orElse("application"));
+        configure(webhookUrl.orElse(null), webhookFormat, applicationName);
     }
 
     void configure(String webhookUrl, String format, String applicationName, long... retryDelays) {

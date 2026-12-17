@@ -10,6 +10,7 @@ import jakarta.enterprise.event.Observes;
 import lombok.RequiredArgsConstructor;
 import org.jboss.logmanager.ExtLogRecord;
 import org.jboss.logmanager.LogContext;
+
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.ArrayDeque;

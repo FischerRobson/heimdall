@@ -5,8 +5,10 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import lombok.RequiredArgsConstructor;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
+import javax.management.ObjectName;
 
 @Path("/heimdall/api/source")
 @Produces(MediaType.APPLICATION_JSON)
@@ -38,7 +40,7 @@ public class SourceResource {
                 view.put("pid", runtime.getPid());
                 view.put("startTime", runtime.getStartTime());
                 if (!source.local()) {
-                    var name = new javax.management.ObjectName(Dashboard.NAME);
+                    var name = new ObjectName(Dashboard.NAME);
                     if (source.connection().isRegistered(name)) {
                         view.put("dashboardUrl", source.connection().getAttribute(name, "Url"));
                     }

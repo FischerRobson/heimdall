@@ -1,6 +1,7 @@
 package com.fischer.heimdall.security;
 
 import com.fischer.heimdall.config.HeimdallSettings;
+import io.quarkus.runtime.StartupEvent;
 import io.quarkus.security.identity.SecurityIdentity;
 import io.quarkus.vertx.http.runtime.security.HttpAuthenticator;
 import io.quarkus.vertx.http.runtime.security.QuarkusHttpUser;
@@ -13,6 +14,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.enterprise.inject.Instance;
 import lombok.RequiredArgsConstructor;
+import org.jboss.logging.Logger;
 
 import java.net.URI;
 import java.util.List;
@@ -42,9 +44,9 @@ public class HeimdallGuard {
 
     static final String USER_KEY = "heimdall.user";
 
-    void checkMode(@Observes io.quarkus.runtime.StartupEvent event) {
+    void checkMode(@Observes StartupEvent event) {
         if (settings.isEnabled() && settings.applicationSecurity() && !authenticator.isResolvable()) {
-            org.jboss.logging.Logger.getLogger(HeimdallGuard.class).error("heimdall.auth.mode=quarkus-security, but the "
+            Logger.getLogger(HeimdallGuard.class).error("heimdall.auth.mode=quarkus-security, but the "
                     + "application has no HTTP authentication (quarkus-oidc, quarkus-elytron-security-*, ...): "
                     + "the dashboard's API will answer 500.");
         }

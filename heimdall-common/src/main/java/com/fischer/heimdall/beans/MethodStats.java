@@ -3,6 +3,7 @@ package com.fischer.heimdall.beans;
 import com.fischer.heimdall.stats.LatencyHistogram;
 import com.fischer.heimdall.stats.RateWindow;
 
+import java.lang.reflect.Method;
 import java.util.concurrent.atomic.AtomicLong;
 
 public class MethodStats {
@@ -57,7 +58,7 @@ public class MethodStats {
     }
 
     private static Object call(Object target, String method) throws ReflectiveOperationException {
-        java.lang.reflect.Method m;
+        Method m;
         try {
             m = target.getClass().getMethod(method);
         } catch (NoSuchMethodException e) {

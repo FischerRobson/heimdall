@@ -1,5 +1,12 @@
 package com.fischer.heimdall.metrics;
 
+
+
+
+
+import com.fischer.heimdall.jvm.JvmSource;
+import com.fischer.heimdall.jvm.JvmSources;
+
 import java.lang.management.ThreadInfo;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -10,16 +17,16 @@ import java.util.Map;
 public class ThreadCpuSampler {
     public static final int TOP = 10;
 
-    private volatile com.fischer.heimdall.jvm.JvmSource source;
+    private volatile JvmSource source;
 
     public ThreadCpuSampler() {}
 
-    public ThreadCpuSampler(com.fischer.heimdall.jvm.JvmSource source) {
+    public ThreadCpuSampler(JvmSource source) {
         this.source = source;
     }
 
     private com.sun.management.ThreadMXBean threads() {
-        return (source != null ? source : com.fischer.heimdall.jvm.JvmSources.LOCAL).threads();
+        return (source != null ? source : JvmSources.LOCAL).threads();
     }
 
     private Map<Long, Long> previousCpu = Map.of();

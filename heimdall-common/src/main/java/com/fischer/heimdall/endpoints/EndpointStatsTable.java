@@ -1,6 +1,13 @@
 package com.fischer.heimdall.endpoints;
 
+
+
+
+
+
+
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -26,8 +33,8 @@ public class EndpointStatsTable {
                 .toList();
     }
 
-    public java.util.Map<String, long[]> histograms() {
-        java.util.Map<String, long[]> result = new java.util.HashMap<>();
+    public Map<String, long[]> histograms() {
+        Map<String, long[]> result = new HashMap<>();
         stats.forEach((key, s) -> result.put(key, s.histogramCounts()));
         return result;
     }

@@ -5,6 +5,7 @@ import com.fischer.heimdall.config.HeimdallSettings;
 import com.fischer.heimdall.exceptions.ErrorResponse;
 import com.fischer.heimdall.exceptions.ExceptionMappers;
 import com.fischer.heimdall.history.MetricsHistory;
+import com.fischer.heimdall.tracing.HeimdallMonitor;
 import io.quarkus.vertx.http.runtime.CurrentVertxRequest;
 import io.vertx.ext.web.RoutingContext;
 import jakarta.ws.rs.DefaultValue;
@@ -19,7 +20,6 @@ import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.StreamingOutput;
 import lombok.RequiredArgsConstructor;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
-import com.fischer.heimdall.tracing.HeimdallMonitor;
 
 import java.io.IOException;
 import java.nio.file.Files;

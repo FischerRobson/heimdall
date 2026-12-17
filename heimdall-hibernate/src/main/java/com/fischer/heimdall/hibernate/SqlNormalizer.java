@@ -1,5 +1,11 @@
 package com.fischer.heimdall.hibernate;
 
+
+
+
+
+
+
 import java.util.regex.Pattern;
 
 public final class SqlNormalizer {

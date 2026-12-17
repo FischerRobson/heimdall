@@ -1,5 +1,8 @@
 package com.fischer.heimdall.security;
 
+import com.fischer.heimdall.config.HeimdallSettings;
+import io.vertx.core.http.HttpServerRequest;
+import io.vertx.ext.web.RoutingContext;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
@@ -11,9 +14,9 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.NewCookie;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
-import io.vertx.core.http.HttpServerRequest;
 import lombok.RequiredArgsConstructor;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 
@@ -23,16 +26,16 @@ import java.util.Optional;
 public class AuthResource {
     private final SessionTokens sessionTokens;
     private final LoginThrottle throttle;
-    private final com.fischer.heimdall.config.HeimdallSettings settings;
+    private final HeimdallSettings settings;
 
     public record LoginRequest(String token) {}
 
     @GET
     @Path("/status")
-    public Map<String, Object> status(@Context HttpHeaders headers, @Context io.vertx.ext.web.RoutingContext rc) {
+    public Map<String, Object> status(@Context HttpHeaders headers, @Context RoutingContext rc) {
         if (settings.applicationSecurity()) {
             Object role = rc == null ? null : rc.get(Role.KEY);
-            Map<String, Object> status = new java.util.LinkedHashMap<>();
+            Map<String, Object> status = new LinkedHashMap<>();
             status.put("required", true);
             status.put("mode", "quarkus-security");
             status.put("authenticated", role instanceof Role);
@@ -45,7 +48,7 @@ public class AuthResource {
         }
         var cookie = headers.getCookies().get(SessionTokens.COOKIE);
         Optional<Role> role = cookie == null ? Optional.empty() : sessionTokens.sessionRole(cookie.getValue());
-        Map<String, Object> status = new java.util.LinkedHashMap<>();
+        Map<String, Object> status = new LinkedHashMap<>();
         status.put("required", true);
         status.put("mode", "token");
         status.put("authenticated", role.isPresent());

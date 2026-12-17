@@ -1,5 +1,11 @@
 package com.fischer.heimdall.profiling;
 
+
+
+
+
+
+
 import java.util.function.BooleanSupplier;
 
 public final class Poll {
