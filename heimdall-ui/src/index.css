@@ -9,6 +9,56 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 [tabindex]:focus-visible {
-  outline: 2px solid #00e5a0;
+  outline: 2px solid var(--hm-accent);
   outline-offset: 2px;
 }
+
+/* theme: dark is the default; html.light flips the gray scale and darkens the accents */
+:root {
+  --hm-surface: #13161e;
+  --hm-line: #1e2433;
+  --hm-accent: #00e5a0;
+  --hm-text: #e2e8f0;
+}
+html.light {
+  --hm-surface: #ffffff;
+  --hm-line: #e2e8f0;
+  --hm-accent: #047857;
+  --hm-text: #0f172a;
+  color-scheme: light;
+  --color-gray-950: #f1f5f9;
+  --color-gray-900: #ffffff;
+  --color-gray-800: #e2e8f0;
+  --color-gray-700: #94a3b8;
+  --color-gray-600: #64748b;
+  --color-gray-500: #475569;
+  --color-gray-400: #334155;
+  --color-gray-300: #1e293b;
+  --color-gray-200: #0f172a;
+  --color-white: #0f172a;
+  --color-green-400: #047857;
+  --color-amber-400: #b45309;
+  --color-rose-400: #be123c;
+  --color-red-400: #b91c1c;
+  --color-sky-400: #0369a1;
+  --color-sky-300: #0369a1;
+  --color-blue-400: #1d4ed8;
+}
+html.light .bg-white\/5 {
+  background-color: rgba(15, 23, 42, 0.05);
+}
+html.light button:focus-visible,
+html.light a:focus-visible,
+html.light input:focus-visible,
+html.light select:focus-visible,
+html.light [tabindex]:focus-visible {
+  outline-color: #047857;
+}
+
+/* contrast (WCAG AA, 4.5:1): the dimmest grays were fine for borders but too faint as text */
+.text-gray-500 { color: #8b95a5; }
+.text-gray-600,
+.text-gray-700 { color: #7b8494; }
+html.light .text-gray-500 { color: #475569; }
+html.light .text-gray-600,
+html.light .text-gray-700 { color: #526074; }

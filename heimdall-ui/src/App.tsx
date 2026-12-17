@@ -1,4 +1,5 @@
 import { useState, useEffect, useContext, lazy, Suspense } from 'react'
+import { useTheme } from './hooks/useTheme'
 import { useLiveMetrics } from './hooks/useLiveMetrics'
 import type { BeanGraphData } from './pages/beans/BeansPage'
 import { useHashPage } from './hooks/useHashPage'
@@ -56,6 +57,7 @@ export function App() {
   const admin = useFeature('admin')
   // a backend can switch a whole page off (the Spring starter has no connections page, say)
   const featureFlags = useContext(FeaturesContext)
+  const [theme, toggleTheme] = useTheme()
   // false in heimdall-standalone: Heimdall reads another JVM over JMX, so what can only be
   // seen from inside (requests, beans, logs, the app's metrics) is not there
   const agent = useFeature('agent')
@@ -180,6 +182,14 @@ export function App() {
               incident bundle
             </a>
           )}
+          <button
+            onClick={toggleTheme}
+            aria-label={theme === 'light' ? 'switch to the dark theme' : 'switch to the light theme'}
+            title={theme === 'light' ? 'dark theme' : 'light theme'}
+            className="font-mono text-xs tracking-normal px-2 py-0.5 rounded border border-gray-700 text-gray-400 hover:border-green-400 hover:text-green-400"
+          >
+            {theme === 'light' ? 'dark' : 'light'}
+          </button>
           {metrics && <JvmInfo data={metrics.jvmInfo} />}
         </h1>
         <nav className="flex flex-wrap items-end gap-x-4 gap-y-2 mb-2">
@@ -196,9 +206,9 @@ export function App() {
                     aria-current={page === p ? 'page' : undefined}
                     className="font-mono text-xs tracking-widest uppercase px-3 py-1.5 rounded border transition-all"
                     style={{
-                      borderColor: page === p ? '#00e5a0' : hoveredPage === p ? '#334155' : '#1e2433',
-                      color: page === p ? '#00e5a0' : hoveredPage === p ? '#94a3b8' : '#64748b',
-                      background: page === p ? 'rgba(0,229,160,0.06)' : hoveredPage === p ? 'rgba(255,255,255,0.05)' : 'transparent'
+                      borderColor: page === p ? 'var(--hm-accent)' : hoveredPage === p ? '#334155' : 'var(--hm-line)',
+                      color: page === p ? 'var(--hm-accent)' : hoveredPage === p ? '#94a3b8' : '#64748b',
+                      background: page === p ? 'color-mix(in srgb, var(--hm-accent) 7%, transparent)' : hoveredPage === p ? 'color-mix(in srgb, var(--hm-accent) 4%, transparent)' : 'transparent'
                     }}
                   >
                     {p}

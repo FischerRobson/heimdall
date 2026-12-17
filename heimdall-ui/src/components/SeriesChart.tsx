@@ -26,7 +26,7 @@ export function SeriesChart({ data, color, id, name, showMax = false, height = 1
   const gradient = `grad-${id.replace(/[^a-zA-Z0-9_-]/g, '_')}`
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <ComposedChart data={data} margin={{ top: 5, right: 0, left: 0, bottom: 0 }}>
+      <ComposedChart accessibilityLayer role="img" aria-label={`${name} over time; arrow keys move through the values`} data={data} margin={{ top: 5, right: 0, left: 0, bottom: 0 }}>
         <defs>
           <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={color} stopOpacity={0.2} />
@@ -37,12 +37,12 @@ export function SeriesChart({ data, color, id, name, showMax = false, height = 1
         <YAxis hide domain={['auto', 'auto']} />
         <Tooltip
           contentStyle={{
-            background: '#13161e',
-            border: '1px solid #1e2433',
+            background: 'var(--hm-surface)',
+            border: '1px solid var(--hm-line)',
             borderRadius: '8px',
             fontFamily: 'monospace',
             fontSize: '11px',
-            color: '#e2e8f0'
+            color: 'var(--hm-text)'
           }}
           itemStyle={{ color }}
           formatter={format ? (v: unknown) => (typeof v === 'number' ? format(v) : String(v)) : undefined}

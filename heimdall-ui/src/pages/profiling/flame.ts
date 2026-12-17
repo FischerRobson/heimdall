@@ -57,3 +57,24 @@ export function frameColor(frame: string): string {
   const hue = jdk ? 200 + (Math.abs(hash) % 30) : framework ? 260 + (Math.abs(hash) % 30) : 10 + (Math.abs(hash) % 40)
   return `hsl(${hue} 55% ${42 + (Math.abs(hash >> 3) % 12)}%)`
 }
+
+/**
+ * The frame to focus after an arrow key, or null when there is nowhere to go.
+ * {@code rects} is in the depth-first order {@link layout} produces: up = parent,
+ * down = first child, left/right = previous/next sibling.
+ */
+export function neighbour(rects: FlameRect[], index: number, key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): number | null {
+  const cur = rects[index]
+  if (!cur) return null
+  if (key === 'ArrowDown') return rects[index + 1]?.depth === cur.depth + 1 ? index + 1 : null
+  if (key === 'ArrowUp') {
+    for (let i = index - 1; i >= 0; i--) if (rects[i].depth === cur.depth - 1) return i
+    return null
+  }
+  const step = key === 'ArrowRight' ? 1 : -1
+  for (let i = index + step; i >= 0 && i < rects.length; i += step) {
+    if (rects[i].depth < cur.depth) return null
+    if (rects[i].depth === cur.depth) return i
+  }
+  return null
+}

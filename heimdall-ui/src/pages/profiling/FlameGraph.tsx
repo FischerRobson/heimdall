@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, KeyboardEvent } from 'react'
 import { FlameNode } from '../../types/profiling'
-import { findByPath, frameColor, layout, shortName } from './flame'
+import { findByPath, frameColor, layout, neighbour, shortName } from './flame'
 
 const ROW = 18
 const CHAR_PX = 6.6   // monospace 11px
@@ -14,6 +14,7 @@ interface Props {
 export function FlameGraph({ root, search }: Props) {
   const [zoomPath, setZoomPath] = useState<string>(root.name)
   const [hover, setHover] = useState<string | null>(null)
+  const [focusPath, setFocusPath] = useState<string | null>(null)
   const [width, setWidth] = useState(1000)
 
   const zoomed = findByPath(root, zoomPath) ?? root
@@ -22,7 +23,27 @@ export function FlameGraph({ root, search }: Props) {
   const needle = search.trim().toLowerCase()
   const matched = needle ? rects.filter(r => r.node.name.toLowerCase().includes(needle)) : []
   const depth = rects.reduce((max, r) => Math.max(max, r.depth), 0) + 1
-  const hovered = rects.find(r => r.path === hover)
+  const active = hover ?? focusPath
+  const hovered = rects.find(r => r.path === active)
+
+  const zoomTo = (r: { depth: number; path: string }) =>
+    setZoomPath(r.depth === 0 && zoomed !== root ? parentPath(zoomPath) : r.path)
+
+  // one tab stop for the whole graph; arrows move between frames, Enter zooms, Escape resets
+  const onKeyDown = (e: KeyboardEvent<SVGSVGElement>) => {
+    const index = Math.max(0, rects.findIndex(r => r.path === focusPath))
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      if (rects[index]) zoomTo(rects[index])
+    } else if (e.key === 'Escape') {
+      setZoomPath(root.name)
+      setFocusPath(null)
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault()
+      const next = focusPath === null ? 0 : neighbour(rects, index, e.key)
+      if (next !== null) setFocusPath(rects[next].path)
+    }
+  }
 
   return (
     <div>
@@ -43,7 +64,17 @@ export function FlameGraph({ root, search }: Props) {
           if (el && Math.abs(el.clientWidth - width) > 1) setWidth(el.clientWidth)
         }}
       >
-        <svg width={width} height={depth * ROW} role="img" aria-label="flame graph" className="block">
+        <svg
+          width={width}
+          height={depth * ROW}
+          role="application"
+          tabIndex={0}
+          aria-label="flame graph: arrow keys move between frames, enter zooms, escape resets"
+          aria-description={hovered ? `${hovered.node.name}, ${hovered.node.value} samples` : undefined}
+          onKeyDown={onKeyDown}
+          onBlur={() => setFocusPath(null)}
+          className="block"
+        >
           {rects.map(r => {
             const x = r.x * width
             const w = r.width * width
@@ -54,7 +85,7 @@ export function FlameGraph({ root, search }: Props) {
               <g
                 key={r.path}
                 transform={`translate(${x},${r.depth * ROW})`}
-                onClick={() => setZoomPath(r.depth === 0 && zoomed !== root ? parentPath(zoomPath) : r.path)}
+                onClick={() => zoomTo(r)}
                 onMouseEnter={() => setHover(r.path)}
                 onMouseLeave={() => setHover(null)}
                 className="cursor-pointer"
@@ -65,6 +96,8 @@ export function FlameGraph({ root, search }: Props) {
                   fill={r.depth === 0 ? '#374151' : frameColor(r.node.name)}
                   opacity={dim ? 0.25 : 1}
                   rx={1.5}
+                  stroke={r.path === focusPath ? 'var(--hm-accent)' : undefined}
+                  strokeWidth={r.path === focusPath ? 2 : 0}
                 />
                 {label && maxChars > 2 && (
                   <text x={3} y={12.5} fontSize={11} fontFamily="ui-monospace, monospace" fill="#f9fafb" opacity={dim ? 0.4 : 1}>

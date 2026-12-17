@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findByPath, layout, shortName } from './flame'
+import { findByPath, layout, neighbour, shortName } from './flame'
 import { FlameNode } from '../../types/profiling'
 
 const tree: FlameNode = {
@@ -42,5 +42,27 @@ describe('shortName', () => {
   it('keeps class and method', () => {
     expect(shortName('com.example.OrderService.report')).toBe('OrderService.report')
     expect(shortName('all')).toBe('all')
+  })
+})
+
+describe('neighbour (keyboard navigation)', () => {
+  const rects = layout(tree, 0.001)
+  const idx = (name: string) => rects.findIndex(r => r.node.name === name)
+
+  it('goes down to the first child and up to the parent', () => {
+    expect(neighbour(rects, idx('all'), 'ArrowDown')).toBe(idx('a.Main.run'))
+    expect(neighbour(rects, idx('a.Service.slow'), 'ArrowUp')).toBe(idx('a.Main.run'))
+    expect(neighbour(rects, idx('all'), 'ArrowUp')).toBeNull()
+  })
+
+  it('moves between siblings but never out of the parent', () => {
+    expect(neighbour(rects, idx('a.Main.run'), 'ArrowRight')).toBe(idx('java.lang.Thread.run'))
+    expect(neighbour(rects, idx('java.lang.Thread.run'), 'ArrowLeft')).toBe(idx('a.Main.run'))
+    expect(neighbour(rects, idx('a.Service.slow'), 'ArrowLeft')).toBeNull()
+    expect(neighbour(rects, idx('java.lang.Thread.run'), 'ArrowRight')).toBeNull()
+  })
+
+  it('has no child to go down to on a leaf', () => {
+    expect(neighbour(rects, idx('java.lang.Thread.run'), 'ArrowDown')).toBeNull()
   })
 })
