@@ -161,3 +161,9 @@ test('health checks page lists the demo checks', async ({ authed: page }) => {
   await expect(page.getByText('warehouse')).toBeVisible()
   await expect(page.getByText('Database connections health check')).toBeVisible()
 })
+
+test('instances page compares the hub instances', async ({ authed: page }) => {
+  await page.getByRole('button', { name: 'instances' }).click()
+  await expect(page.getByRole('link', { name: 'self' })).toBeVisible()
+  await expect(page.getByText('up', { exact: true })).toBeVisible({ timeout: 15_000 })
+})

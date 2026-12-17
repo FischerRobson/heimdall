@@ -163,7 +163,7 @@ Status: ☐ a fazer · ◐ em andamento · ☑ feito
   Attach API, ou remota) e serve o mesmo dashboard. Sem o agente na JVM-alvo não há
   traces, stats por método nem o grafo de beans, e a UI esconde essas páginas.
 
-### Fase 21 — Multi-instância e Kubernetes (P6) ☐
+### Fase 21 — Multi-instância e Kubernetes (P6) ☑
 - **Agregador**: um Heimdall "hub" lista instâncias (configuradas, ou descobertas pelo
   Kubernetes) e consulta a API de cada uma. A UI ganha seletor de instância e uma visão
   comparativa (heap, CPU, p95 e erros lado a lado).

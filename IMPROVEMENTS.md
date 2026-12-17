@@ -135,6 +135,31 @@ Primeira fase do plano de execução dos itens P8–P13 e "Qualidade e projeto".
 - Página de traces: filtro "> X ms" e chips 2xx/3xx/4xx/5xx, combináveis com a busca, os filtros antigos e o filtro por endpoint; o export respeita todos.
 - Testes: `PathPatternsTest` e `ExcludePathsTest` (perfil com exclusões: sem trace, mas contado).
 
+### Fase 21 — Multi-instância (hub) e `heimdall-kubernetes` (PLANO.md)
+
+- **Hub no core** (`com.fischer.heimdall.hub`):
+  - `InstanceProvider` é plugável; `ConfiguredInstances` lê `heimdall.hub.instances` (`nome=url`, só http/https, barra final removida) com `heimdall.hub.token`;
+  - `HubService` consulta em paralelo `metrics`, `endpoints/stats`, `alerts` e `health` de cada instância, com timeout de 3 s, sem seguir redirects e com cache de 2 s, e monta o `InstanceSummary` (heap, CPU, threads, uptime, versão, req/s, pior p95 e endpoint, 5xx%, alertas disparando);
+  - status `up`, `unauthorized` (401/403) ou `down`;
+  - não há proxy genérico de caminhos, então não há SSRF além dessas leituras fixas.
+- **`heimdall-kubernetes`**:
+  - `KubernetesService` é um `InstanceProvider`: pods por `heimdall.kubernetes.selector`, `Running` e com IP viram instâncias em `scheme://ip:port` (IPv6 entre colchetes), com namespace e node nos labels e cache de 10 s;
+  - sem selector, só o próprio pod (`HOSTNAME`);
+  - `/heimdall/api/kubernetes/pods` traz fase, node, IP, restarts, e por container requests e limits, estado, a última terminação (`OOMKilled (exit 137)`) e os probes legíveis, além dos 10 eventos mais recentes do pod (listados no namespace e filtrados no cliente; sem permissão para eventos, a lista vem vazia);
+  - fora do cluster, `available:false` com o erro.
+- **Achado**: os campos de `@ConfigProperty` de um bean lidos por outro bean vêm nulos, porque o acesso passa pelo client proxy. `KubernetesSettings` ganhou accessors.
+- **UI**:
+  - página Instances (aparece com hub ativo) com a tabela comparativa e o pior valor de cada coluna destacado;
+  - seletor no header que abre o dashboard da instância;
+  - página Kubernetes (aparece com o módulo) com cards por pod;
+  - helpers `dashboardUrl` e `worstIndex` com Vitest.
+- **Testes**:
+  - `HubTest`: o app vigia a si mesmo, um endereço morto e entradas inválidas;
+  - `KubernetesModuleTest`, com o mock server (`@WithKubernetesTestServer` e o `KubernetesClient` injetado, para funcionar em toda a matriz): pods, limites, OOMKilled, probe, evento, e o hub alimentado pelo Kubernetes lendo os "pods" (o próprio app) como `up`;
+  - e2e da página Instances, com o hub apontando para o próprio demo no CI.
+- **Validado no demo**: `self` up com números reais e `ghost` down.
+- **Pendente**: WebSocket e dados ao vivo da instância selecionada dentro do hub. Por ora, o seletor abre o dashboard dela.
+
 ### Fase 20 — Fonte de dados remota e `heimdall-standalone` (PLANO.md)
 
 - **`JvmSource`** (`com.fischer.heimdall.jvm`): `local()`, `name()`, `connection()`, `mxBean`/`mxBeans` e atalhos (memory, threads como `com.sun.management.ThreadMXBean`, runtime, os, unixOs, classLoading, GCs, pools, buffers, hotspot).

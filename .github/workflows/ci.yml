@@ -50,7 +50,7 @@ jobs:
         run: |
           JUNIT=quarkus-junit
           case "${{ matrix.quarkus }}" in 3.20.*|3.27.*) JUNIT=quarkus-junit5 ;; esac
-          ./mvnw -B verify -pl heimdall-core,heimdall-docker,heimdall-cache,heimdall-hibernate,heimdall-health,heimdall-quarkus,heimdall-quarkus-deployment,heimdall-quarkus-it,heimdall-standalone -am \
+          ./mvnw -B verify -pl heimdall-core,heimdall-docker,heimdall-cache,heimdall-hibernate,heimdall-health,heimdall-kubernetes,heimdall-quarkus,heimdall-quarkus-deployment,heimdall-quarkus-it,heimdall-standalone -am \
             -Dskip.npm -Dskip.installnodenpm \
             -Dquarkus.platform.version=${{ matrix.quarkus }} \
             -Dquarkus-junit.artifact=$JUNIT
@@ -102,6 +102,7 @@ jobs:
           java -Dheimdall.enabled=true -Dheimdall.auth.token=$HEIMDALL_TOKEN -Ddemo.load.enabled=true \
                -Dheimdall.features.logs=true -Dheimdall.features.log-levels=true -Dheimdall.features.config=true \
                -Dheimdall.features.cache-control=true -Dheimdall.features.jfr=true -Dheimdall.features.heap-histogram=true \
+               -Dheimdall.hub.instances=self=http://localhost:8080 -Dheimdall.hub.token=$HEIMDALL_TOKEN \
                -jar heimdall-demo/target/quarkus-app/quarkus-run.jar > demo.log 2>&1 &
           for i in $(seq 1 60); do
             curl -sf http://localhost:8080/heimdall/ > /dev/null && exit 0

@@ -40,6 +40,7 @@ heimdall/
 ├── heimdall-cache/       ← optional library — the application's caches (quarkus-cache)
 ├── heimdall-hibernate/   ← optional library — SQL in traces, N+1, Database page (Hibernate ORM)
 ├── heimdall-health/      ← optional library — the application's health checks (SmallRye Health)
+├── heimdall-kubernetes/  ← optional library — instance discovery by label and pod details
 ├── heimdall-standalone/  ← the dashboard for any JVM, over JMX (an application, not a library)
 ├── heimdall-ui/          ← React + Vite dashboard (packaged into the heimdall-core jar)
 └── heimdall-demo/        ← example host application, used to develop and try Heimdall
@@ -83,6 +84,38 @@ It turns on `quarkus.hibernate-orm.statistics` and times each JDBC execution wit
 ### heimdall-health
 
 An optional library that shows the application's SmallRye Health checks (liveness, readiness, startup, wellness) on a **Checks** page: status, the data each check reports (secrets masked like on the config page) and the history of status changes. A change is a marker on the dashboard chart, and a DOWN check fires the `health-down` alert (`heimdall.alert.health-down.*`). Checks are read every `heimdall.health.interval` (10s). It brings `quarkus-smallrye-health`, and with it `/q/health`.
+
+### Several instances: the hub
+
+Any Heimdall can watch other instances and put them side by side on an **Instances** page (heap, CPU, req/s, the slowest endpoint's p95, 5xx rate, firing alerts, uptime, version; the worst of each column highlighted). The header gets a selector that opens each instance's own dashboard.
+
+```properties
+heimdall.hub.instances=orders=http://orders:8080,billing=http://billing:8080
+# sent as a Bearer token to each of them; a read token is enough, the hub only reads
+heimdall.hub.token=their-read-token
+```
+
+The hub only reads a fixed set of endpoints (`metrics`, `endpoints/stats`, `alerts`, `health`) from each instance; it never forwards arbitrary requests. An instance that refuses the token shows as `unauthorized`, one that can't be reached as `down`.
+
+### heimdall-kubernetes
+
+An optional library for applications on Kubernetes (it brings `quarkus-kubernetes-client`):
+
+- `heimdall.kubernetes.selector` (e.g. `app.kubernetes.io/part-of=shop`) makes the matching running pods hub instances, at `heimdall.kubernetes.scheme://<pod ip>:heimdall.kubernetes.port` (http, 8080), with `heimdall.hub.token`;
+- a **Kubernetes** page shows those pods (or just this application's own pod, without a selector): phase, node, restarts, each container's requests and limits, how its previous run ended (`OOMKilled (exit 137)`), its probes, and the pod's recent events;
+- `heimdall.kubernetes.namespace` when not the pod's own.
+
+The service account needs `get` and `list` on `pods` (and on `events` for the events) in that namespace:
+
+```yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: heimdall }
+rules:
+  - apiGroups: [""]
+    resources: [pods, events]
+    verbs: [get, list]
+```
 
 ### heimdall-standalone
 
@@ -470,6 +503,8 @@ heimdall.alert.webhook.format=slack
 | GET | `/heimdall/api/profiling/recording/download` | The recording as `.jfr` (stopped and discarded once downloaded) |
 | GET | `/heimdall/api/features` | Which features are on |
 | GET | `/heimdall/api/connections` | Detected connection pools |
+| GET | `/heimdall/api/hub` | The watched instances side by side (`heimdall.hub.instances`, `heimdall-kubernetes`) |
+| GET | `/heimdall/api/kubernetes/pods` | The watched pods: limits, restarts, last termination, probes, events (`heimdall-kubernetes`) |
 | GET | `/heimdall/api/source` | The JVM being shown: `local`, name, whether it can be reached, pid, VM |
 | GET | `/heimdall/api/traces/settings` | Sample rate, the OpenTelemetry link template, whether OpenTelemetry is there, bytes held |
 | GET | `/heimdall/api/traces` | Recent request traces (Heimdall's own requests excluded) |
@@ -506,20 +541,6 @@ public class OrderService {
 ```
 
 Bean nodes in the dependency graph will be color-coded by health — green if healthy, amber if slow, red if errors detected.
-
-### Phase 6 — Kubernetes monitoring (`heimdall-kubernetes`)
-
-A new optional module that connects to the Kubernetes API to monitor pods, deployments, and services. Auto-detects whether running in-cluster or locally via kubeconfig.
-
-```xml
-<dependency>heimdall-kubernetes</dependency>
-```
-
-Dashboard additions:
-- Pod list with CPU and memory per pod via metrics-server
-- Deployment health — replica counts and rollout status
-- Service discovery — all services in the namespace
-- Automatic detection of k3d, minikube, and production clusters
 
 ### Phase 8 — Spring Boot starter (`heimdall-spring`)
 

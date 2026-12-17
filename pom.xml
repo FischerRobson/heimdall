@@ -48,6 +48,7 @@
         <module>heimdall-cache</module>
         <module>heimdall-hibernate</module>
         <module>heimdall-health</module>
+        <module>heimdall-kubernetes</module>
         <module>heimdall-quarkus</module>
         <module>heimdall-quarkus-deployment</module>
         <module>heimdall-standalone</module>
@@ -106,6 +107,11 @@
             <dependency>
                 <groupId>io.github.fischerrobson</groupId>
                 <artifactId>heimdall-health</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.fischerrobson</groupId>
+                <artifactId>heimdall-kubernetes</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
@@ -187,7 +193,7 @@
         <!--
             Everything Maven Central needs on top of the normal build: javadoc jars, GPG
             signatures and the upload to the Central Portal. Only heimdall (this parent),
-            heimdall-core, heimdall-docker, heimdall-cache, heimdall-hibernate, heimdall-health, heimdall-quarkus and heimdall-quarkus-deployment are published: the release
+            heimdall-core, heimdall-docker, heimdall-cache, heimdall-hibernate, heimdall-health, heimdall-kubernetes, heimdall-quarkus and heimdall-quarkus-deployment are published: the release
             workflow builds just those (-pl ... -am), and the demo skips deploy anyway.
         -->
         <profile>

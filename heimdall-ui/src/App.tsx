@@ -7,6 +7,7 @@ import { JvmInfo } from './components/JvmInfo'
 import { BifrostLoader } from './components/BifrostLoader'
 import { DashboardPage } from './pages/dashboard/DashboardPage'
 import { apiUrl } from './utils/api'
+import { HubInfo, InstanceSummary, dashboardUrl } from './types/hub'
 import { useAlerts } from './hooks/useAlerts'
 import { useFeature } from './hooks/useFeatures'
 
@@ -20,6 +21,8 @@ const EndpointsPage   = lazy(() => import('./pages/endpoints/EndpointsPage').the
 const MemoryPage      = lazy(() => import('./pages/memory/MemoryPage').then(m => ({ default: m.MemoryPage })))
 const RuntimePage     = lazy(() => import('./pages/runtime/RuntimePage').then(m => ({ default: m.RuntimePage })))
 const DiagnosticsPage = lazy(() => import('./pages/diagnostics/DiagnosticsPage').then(m => ({ default: m.DiagnosticsPage })))
+const InstancesPage   = lazy(() => import('./pages/instances/InstancesPage').then(m => ({ default: m.InstancesPage })))
+const KubernetesPage  = lazy(() => import('./pages/kubernetes/KubernetesPage').then(m => ({ default: m.KubernetesPage })))
 const ChecksPage      = lazy(() => import('./pages/checks/ChecksPage').then(m => ({ default: m.ChecksPage })))
 const DatabasePage    = lazy(() => import('./pages/database/DatabasePage').then(m => ({ default: m.DatabasePage })))
 const ErrorsPage      = lazy(() => import('./pages/errors/ErrorsPage').then(m => ({ default: m.ErrorsPage })))
@@ -28,14 +31,14 @@ const AppMetricsPage  = lazy(() => import('./pages/appmetrics/AppMetricsPage').t
 const ProfilingPage   = lazy(() => import('./pages/profiling/ProfilingPage').then(m => ({ default: m.ProfilingPage })))
 const ThreadDumpPage  = lazy(() => import('./pages/threads/ThreadDumpPage').then(m => ({ default: m.ThreadDumpPage })))
 
-type Page = 'dashboard' | 'alerts' | 'runtime' | 'profiling' | 'metrics' | 'diagnostics' | 'errors' | 'database' | 'checks' | 'memory' | 'docker' | 'beans' | 'trace' | 'endpoints' | 'conns' | 'threads'
+type Page = 'dashboard' | 'alerts' | 'runtime' | 'profiling' | 'metrics' | 'diagnostics' | 'errors' | 'database' | 'checks' | 'instances' | 'kubernetes' | 'memory' | 'docker' | 'beans' | 'trace' | 'endpoints' | 'conns' | 'threads'
 
 // navigation, grouped so it still scans once more pages arrive
 const NAV: readonly { group: string, pages: readonly Page[] }[] = [
   { group: 'overview', pages: ['dashboard', 'alerts'] },
   { group: 'jvm', pages: ['memory', 'threads', 'diagnostics', 'profiling'] },
   { group: 'app', pages: ['endpoints', 'trace', 'errors', 'database', 'checks', 'beans', 'conns', 'metrics', 'runtime'] },
-  { group: 'infra', pages: ['docker'] },
+  { group: 'infra', pages: ['instances', 'kubernetes', 'docker'] },
 ]
 const PAGES: readonly Page[] = NAV.flatMap(g => g.pages)
 // pages that need Heimdall inside the JVM (hidden in heimdall-standalone)
@@ -64,9 +67,16 @@ export function App() {
   const [hasDatabase, setHasDatabase] = useState(false)
   // and the health checks page, heimdall-health
   const [hasChecks, setHasChecks] = useState(false)
+  // the hub (heimdall.hub.instances / heimdall-kubernetes) and the Kubernetes page
+  const [hasKubernetes, setHasKubernetes] = useState(false)
+  const [instances, setInstances] = useState<InstanceSummary[]>([])
   useEffect(() => {
     fetch(apiUrl('api/database')).then(res => setHasDatabase(res.ok)).catch(() => setHasDatabase(false))
     fetch(apiUrl('api/checks')).then(res => setHasChecks(res.ok)).catch(() => setHasChecks(false))
+    fetch(apiUrl('api/kubernetes/pods')).then(res => setHasKubernetes(res.ok)).catch(() => setHasKubernetes(false))
+    fetch(apiUrl('api/hub')).then(res => (res.ok ? res.json() : null))
+      .then((hub: HubInfo | null) => setInstances(hub?.enabled ? hub.instances : []))
+      .catch(() => setInstances([]))
   }, [])
   const firing = alerts?.active.filter(a => a.status === 'firing').length ?? 0
 
@@ -124,6 +134,21 @@ export function App() {
               {firing} alert{firing > 1 ? 's' : ''} firing
             </button>
           )}
+          {instances.length > 0 && (
+            // another instance's own dashboard, in a new tab
+            <select
+              aria-label="open another instance"
+              value=""
+              onChange={e => {
+                const target = instances.find(i => i.name === e.target.value)
+                if (target) window.open(dashboardUrl(target), '_blank', 'noopener,noreferrer')
+              }}
+              className="font-mono text-xs tracking-normal bg-gray-900 border border-gray-700 text-gray-400 rounded px-1 py-0.5"
+            >
+              <option value="">instances ({instances.length})…</option>
+              {instances.map(i => <option key={i.name} value={i.name}>{i.name} · {i.status}</option>)}
+            </select>
+          )}
           {!agent && sourceName && (
             <span className="font-mono text-xs tracking-normal px-2 py-0.5 rounded border border-sky-700 text-sky-300" title="heimdall-standalone: this JVM is read over JMX">
               remote · {sourceName}
@@ -153,7 +178,7 @@ export function App() {
             <div key={group} className="flex flex-col gap-1">
               <span className="font-mono text-gray-700 tracking-widest uppercase" style={{ fontSize: '9px' }}>{group}</span>
               <div className="flex gap-2">
-                {pages.filter(p => (p !== 'profiling' || jfr) && (p !== 'database' || hasDatabase) && (p !== 'checks' || hasChecks) && (agent || !AGENT_PAGES.includes(p))).map(p => (
+                {pages.filter(p => (p !== 'profiling' || jfr) && (p !== 'database' || hasDatabase) && (p !== 'checks' || hasChecks) && (p !== 'instances' || instances.length > 0) && (p !== 'kubernetes' || hasKubernetes) && (agent || !AGENT_PAGES.includes(p))).map(p => (
                   <button
                     key={p}
                     onClick={() => setPage(p)}
@@ -189,6 +214,8 @@ export function App() {
           {page === 'errors' && <ErrorsPage />}
           {page === 'database' && <DatabasePage />}
           {page === 'checks' && <ChecksPage />}
+          {page === 'instances' && <InstancesPage />}
+          {page === 'kubernetes' && <KubernetesPage />}
           {page === 'alerts' && <AlertsPage data={alerts} />}
           {page === 'conns' && <ConnectionsPage />}
           {page === 'threads' && <ThreadDumpPage topThreads={metrics?.topThreads} />}
