@@ -50,6 +50,10 @@ public class AlertService {
     @Inject
     AlertNotifier notifier;
 
+    // rules fed by optional modules (heimdall-health)
+    @Inject
+    jakarta.enterprise.inject.Instance<AlertSource> sources;
+
     private final AlertEngine engine = new AlertEngine();
     private final Map<AlertRule, RuleConfig> rules = new EnumMap<>(AlertRule.class);
     private final Deque<TimedCounts> endpointCounts = new ArrayDeque<>();
@@ -126,6 +130,18 @@ public class AlertService {
         }
         check(AlertRule.POOL, poolUsage, now);
         check(AlertRule.KAFKA_LAG, kafkaLag, now);
+        if (sources != null) {
+            for (AlertSource source : sources) {
+                Map<String, Double> readings;
+                try {
+                    readings = source.readings();
+                } catch (RuntimeException e) {
+                    LOG.debug("an alert source failed", e);
+                    continue;
+                }
+                check(source.rule(), readings == null ? Map.of() : readings, now);
+            }
+        }
     }
 
     private void checkEndpoints(long now) {

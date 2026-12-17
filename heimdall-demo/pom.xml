@@ -42,6 +42,10 @@
             <artifactId>heimdall-hibernate</artifactId>
         </dependency>
         <dependency>
+            <groupId>io.github.fischerrobson</groupId>
+            <artifactId>heimdall-health</artifactId>
+        </dependency>
+        <dependency>
             <!-- an in-memory database for the catalog: SQL spans, N+1 and the Database page -->
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-jdbc-h2</artifactId>

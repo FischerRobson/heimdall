@@ -135,6 +135,18 @@ Primeira fase do plano de execução dos itens P8–P13 e "Qualidade e projeto".
 - Página de traces: filtro "> X ms" e chips 2xx/3xx/4xx/5xx, combináveis com a busca, os filtros antigos e o filtro por endpoint; o export respeita todos.
 - Testes: `PathPatternsTest` e `ExcludePathsTest` (perfil com exclusões: sem trace, mas contado).
 
+### Fase 17 — Módulo `heimdall-health` (PLANO.md)
+
+- **Módulo novo `heimdall-health`**, com o pacote `com.fischer.heimdall.appchecks` e a rota `/heimdall/api/checks`. O `/heimdall/api/health` do core é a saúde do próprio Heimdall, e um `HealthResource` no mesmo pacote colidia com o do core. Já está no CI, na matriz, no release e no RELEASING.
+- **`HealthMonitor`**:
+  - lê `SmallRyeHealthReporter` (liveness, readiness, startup, wellness) a cada `heimdall.health.interval` (10s), ou na hora com `?refresh=true`, que continua GET para o papel de leitura poder usar;
+  - guarda o estado e há quanto tempo está assim, e um histórico de 200 mudanças. Um check que some vira `GONE`, e o primeiro UP de um check não é notícia;
+  - os dados do check passam pelo mesmo mascaramento da página de config, por nome e por URL com senha.
+- **Alertas plugáveis**: o core ganhou `AlertSource`, que um módulo implementa para alimentar uma regra, e a regra `HEALTH_DOWN` (`health-down`, limiar 0, imediata). O `AlertService` lê as fontes a cada coleta.
+- **Página Checks**: só aparece com o módulo. Tem cards por check e a tabela de mudanças; o tipo de evento `health` ganhou cor no gráfico.
+- **Demo**: o check "warehouse" fica DOWN 20 s a cada 2 min quando o gerador de carga está ligado, e o Agroal já traz o próprio check. Validado no demo: DOWN, histórico, evento e alerta `health-down` disparando.
+- **Testes:** `HealthModuleTest` (tipos, dados mascarados, mudança, evento, leituras e alerta) e e2e da página.
+
 ### Fase 16 — Módulo `heimdall-hibernate` (PLANO.md)
 
 - **Módulo novo `heimdall-hibernate`**, no mesmo padrão do `heimdall-cache`. Já está no CI, na matriz de compatibilidade, no `release.yml` e no RELEASING.

@@ -36,6 +36,7 @@ heimdall/
 ├── heimdall-docker/      ← optional library — Docker container monitoring
 ├── heimdall-cache/       ← optional library — the application's caches (quarkus-cache)
 ├── heimdall-hibernate/   ← optional library — SQL in traces, N+1, Database page (Hibernate ORM)
+├── heimdall-health/      ← optional library — the application's health checks (SmallRye Health)
 ├── heimdall-ui/          ← React + Vite dashboard (packaged into the heimdall-core jar)
 └── heimdall-demo/        ← example host application, used to develop and try Heimdall
 ```
@@ -63,6 +64,10 @@ An optional library for applications on Hibernate ORM (`quarkus-hibernate-orm`):
 - the **Database** page shows Hibernate's statistics (queries, entities loaded and fetched, second-level cache, transactions) and the statements that took the most time, the slowest and the most frequent.
 
 It turns on `quarkus.hibernate-orm.statistics` and times each JDBC execution with a session event listener. Quarkus has no supported key for that listener, so at start it logs that the persistence unit "sets unsupported properties": that warning is expected. The default persistence unit only.
+
+### heimdall-health
+
+An optional library that shows the application's SmallRye Health checks (liveness, readiness, startup, wellness) on a **Checks** page: status, the data each check reports (secrets masked like on the config page) and the history of status changes. A change is a marker on the dashboard chart, and a DOWN check fires the `health-down` alert (`heimdall.alert.health-down.*`). Checks are read every `heimdall.health.interval` (10s). It brings `quarkus-smallrye-health`, and with it `/q/health`.
 
 ### heimdall-ui
 
@@ -243,6 +248,13 @@ Heimdall is on Maven Central — add it to your application's `pom.xml` (the lat
     <version>X.Y.Z</version>
 </dependency>
 
+<!-- optional: the application's health checks, their history and an alert (SmallRye Health) -->
+<dependency>
+    <groupId>io.github.fischerrobson</groupId>
+    <artifactId>heimdall-health</artifactId>
+    <version>X.Y.Z</version>
+</dependency>
+
 <!-- optional: SQL in traces, N+1 detection and the Database page (Hibernate ORM) -->
 <dependency>
     <groupId>io.github.fischerrobson</groupId>
@@ -394,6 +406,7 @@ heimdall.alert.webhook.format=slack
 | GET | `/heimdall/api/scheduler/jobs` | Scheduled jobs with last/next run and paused state |
 | POST | `/heimdall/api/scheduler/jobs/{id}/pause` · `/resume` | Pause or resume a job |
 | GET | `/heimdall/api/cache` | Caches and their size (`heimdall-cache`) |
+| GET | `/heimdall/api/checks` | The application's health checks and their changes; `?refresh=true` reads them now (`heimdall-health`) |
 | GET / DELETE | `/heimdall/api/database` | Hibernate statistics and the top statements (`?top=20`); DELETE clears both (`heimdall-hibernate`) |
 | DELETE | `/heimdall/api/cache/{name}` · `/heimdall/api/cache` | Invalidate one cache / all of them |
 | GET | `/heimdall/api/audit` | Actions, logins and refused attempts, newest first (admin) |
@@ -506,7 +519,7 @@ heimdall-core/src/main/java/com/fischer/heimdall/
 ├── beans/         BeansService — CDI bean dependency graph
 ├── connections/   ConnectionsService + detect/ (Agroal, HikariCP, Kafka, Redis, RabbitMQ)
 ├── threads/       ThreadDumpService, ThreadDumpHistory
-├── health/        SmallRye readiness check + /heimdall/api/health
+├── health/        /heimdall/api/health — Heimdall's own status and version
 └── exceptions/, utils/
 
 heimdall-docker/src/main/java/com/fischer/heimdall/docker/

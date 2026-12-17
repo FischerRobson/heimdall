@@ -14,7 +14,9 @@ public enum AlertRule {
     KAFKA_LAG("kafka-lag", "Kafka consumer lag", " records", 1000, "2m"),
     ENDPOINT_P95("endpoint-p95", "p95 over the last minute", " ms", 1000, "2m"),
     ENDPOINT_ERRORS("endpoint-errors", "5xx rate over the last minute", "%", 5, "1m"),
-    GC_TIME("gc-time", "time in GC over the last minute", "%", 10, "1m");
+    GC_TIME("gc-time", "time in GC over the last minute", "%", 10, "1m"),
+    // with heimdall-health: 1 while a check is DOWN
+    HEALTH_DOWN("health-down", "health check DOWN", "", 0, "0s");
 
     private final String key;
     private final String description;

@@ -16,6 +16,7 @@ export const MARKER_COLORS: Record<string, string> = {
   'log-level': '#38bdf8',
   scheduler: '#a78bfa',
   cache: '#a78bfa',
+  health: '#22d3ee',
 }
 
 /**

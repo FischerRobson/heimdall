@@ -155,3 +155,9 @@ test('database page shows the catalog statements and the N+1 warning', async ({ 
   await page.getByRole('button', { name: 'errors' }).click()
   await expect(page.getByText('N+1 query').first()).toBeVisible({ timeout: 30_000 })
 })
+
+test('health checks page lists the demo checks', async ({ authed: page }) => {
+  await page.getByRole('button', { name: 'checks' }).click()
+  await expect(page.getByText('warehouse')).toBeVisible()
+  await expect(page.getByText('Database connections health check')).toBeVisible()
+})

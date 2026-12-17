@@ -132,7 +132,7 @@ Status: ☐ a fazer · ◐ em andamento · ☑ feito
   trace e aparece na página de erros/avisos.
 - Página **Database** (só aparece com o módulo).
 
-### Fase 17 — Módulo `heimdall-health` ☐
+### Fase 17 — Módulo `heimdall-health` ☑
 - Lê os checks da SmallRye Health da aplicação (liveness, readiness, startup), com estado,
   dados e histórico de mudanças.
 - Uma regra de alerta para check DOWN e um marcador no gráfico.
