@@ -137,7 +137,7 @@ Status: ☐ a fazer · ◐ em andamento · ☑ feito
   dados e histórico de mudanças.
 - Uma regra de alerta para check DOWN e um marcador no gráfico.
 
-### Fase 18 — Integração com `quarkus-security` (P4) ☐
+### Fase 18 — Integração com `quarkus-security` (P4) ☑
 - Modo alternativo ao token: `heimdall.auth.mode=quarkus-security`. Usa a identidade da
   aplicação (OIDC, form, basic) e mapeia os papéis `heimdall.auth.roles.read` e `.admin`.
 - A auditoria passa a registrar o usuário.

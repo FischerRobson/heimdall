@@ -11,6 +11,7 @@ import org.jboss.logging.Logger;
 import java.time.Duration;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -35,6 +36,9 @@ public class HeimdallSettings {
     private final boolean enabled;
     private final Optional<String> authToken;
     private final Optional<String> readToken;
+    private final boolean applicationSecurity;
+    private final List<String> adminRoles;
+    private final List<String> readRoles;
     private final Duration sessionTtl;
     private final Map<Feature, Boolean> features = new EnumMap<>(Feature.class);
 
@@ -52,6 +56,13 @@ public class HeimdallSettings {
         this.readToken = config.getOptionalValue("heimdall.auth.read-token", String.class)
                 .map(String::trim)
                 .filter(t -> !t.isEmpty());
+        String authMode = config.getOptionalValue("heimdall.auth.mode", String.class).orElse("token").trim();
+        if (!authMode.equals("token") && !authMode.equals("quarkus-security")) {
+            throw new IllegalArgumentException("heimdall.auth.mode must be token or quarkus-security, not " + authMode);
+        }
+        this.applicationSecurity = authMode.equals("quarkus-security");
+        this.adminRoles = roles(config, "heimdall.auth.roles.admin", "heimdall-admin");
+        this.readRoles = roles(config, "heimdall.auth.roles.read", "heimdall-read");
         this.sessionTtl = config.getOptionalValue("heimdall.auth.session-ttl", String.class)
                 .map(io.quarkus.runtime.configuration.DurationConverter::parseDuration)
                 .filter(d -> !d.isNegative() && !d.isZero())
@@ -64,8 +75,18 @@ public class HeimdallSettings {
         }
     }
 
+    private static List<String> roles(Config config, String key, String byDefault) {
+        return config.getOptionalValue(key, String.class)
+                .map(v -> java.util.Arrays.stream(v.split(",")).map(String::trim).filter(r -> !r.isEmpty()).toList())
+                .orElse(List.of(byDefault));
+    }
+
     void onStart(@Observes StartupEvent event) {
-        if (enabled && prod && authToken.isEmpty()) {
+        if (enabled && applicationSecurity && (authToken.isPresent() || readToken.isPresent())) {
+            LOG.warn("heimdall.auth.mode=quarkus-security: heimdall.auth.token and read-token are ignored, "
+                    + "access goes by the application's roles (heimdall.auth.roles.admin / .read).");
+        }
+        if (enabled && prod && authToken.isEmpty() && !applicationSecurity) {
             LOG.warn("Heimdall is enabled in prod without heimdall.auth.token: anyone who can reach "
                     + "/heimdall can read the dashboard. Set a token, or heimdall.enabled=false.");
         }
@@ -87,12 +108,32 @@ public class HeimdallSettings {
         return enabled;
     }
 
+    /**
+     * heimdall.auth.mode=quarkus-security: the application's own sign-in (OIDC, form, basic...)
+     * decides who is who, and its roles map to Heimdall's (heimdall.auth.roles.*).
+     */
+    public boolean applicationSecurity() {
+        return applicationSecurity;
+    }
+
+    /** Application roles that make a caller Heimdall admin (heimdall.auth.roles.admin, heimdall-admin by default). */
+    public List<String> adminRoles() {
+        return adminRoles;
+    }
+
+    /** Application roles for read-only access (heimdall.auth.roles.read, heimdall-read by default). */
+    public List<String> readRoles() {
+        return readRoles;
+    }
+
     public Optional<String> authToken() {
+        if (applicationSecurity) return Optional.empty();
         return authToken;
     }
 
     /** Grants read-only access: the dashboard, but no actions. */
     public Optional<String> readToken() {
+        if (applicationSecurity) return Optional.empty();
         return readToken;
     }
 

@@ -3,7 +3,16 @@ import { apiUrl } from '../utils/api'
 import { Features, FeaturesContext } from '../hooks/useFeatures'
 import { BifrostLoader } from './BifrostLoader'
 
-type State = 'checking' | 'login' | 'ready'
+type State = 'checking' | 'login' | 'app-sign-in' | 'ready'
+
+interface AuthStatus {
+  required: boolean
+  authenticated: boolean
+  /** token (heimdall.auth.token) or quarkus-security (the application's own sign-in) */
+  mode?: 'token' | 'quarkus-security'
+  role?: string | null
+  user?: string | null
+}
 
 /** Fired (on window) by anything that finds out the session is gone, e.g. the live socket. */
 export const UNAUTHORIZED_EVENT = 'heimdall:unauthorized'
@@ -17,13 +26,15 @@ export const UNAUTHORIZED_EVENT = 'heimdall:unauthorized'
 export function AuthGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>('checking')
   const [features, setFeatures] = useState<Features>({})
+  const [user, setUser] = useState<string | null>(null)
 
   const check = useCallback(() => {
     fetch(apiUrl('api/auth/status'))
       .then(res => (res.ok ? res.json() : null))
-      .then((status: { required: boolean, authenticated: boolean } | null) => {
+      .then((status: AuthStatus | null) => {
         if (status && status.required && !status.authenticated) {
-          setState('login')
+          setUser(status.user ?? null)
+          setState(status.mode === 'quarkus-security' ? 'app-sign-in' : 'login')
           return
         }
         setState('ready')
@@ -37,14 +48,44 @@ export function AuthGate({ children }: { children: ReactNode }) {
   useEffect(check, [check])
 
   useEffect(() => {
-    const onUnauthorized = () => setState('login')
+    // the session or the sign-in is gone: ask the backend which screen to show
+    const onUnauthorized = () => check()
     window.addEventListener(UNAUTHORIZED_EVENT, onUnauthorized)
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized)
-  }, [])
+  }, [check])
 
   if (state === 'checking') return <BifrostLoader />
   if (state === 'login') return <LoginScreen onSuccess={check} />
+  if (state === 'app-sign-in') return <ApplicationSignIn user={user} onRetry={check} />
   return <FeaturesContext.Provider value={features}>{children}</FeaturesContext.Provider>
+}
+
+/**
+ * heimdall.auth.mode=quarkus-security: the application signs people in, not Heimdall.
+ * Either nobody is signed in, or the user has none of the Heimdall roles.
+ */
+function ApplicationSignIn({ user, onRetry }: { user: string | null, onRetry: () => void }) {
+  return (
+    <div className="min-h-screen bg-gray-950 flex items-center justify-center p-6">
+      <div className="w-full max-w-sm bg-gray-900 border border-gray-700 rounded-xl p-6 flex flex-col gap-4">
+        <h1 className="text-white font-mono text-xl tracking-widest">HEIMDALL</h1>
+        {user
+          ? <p className="font-mono text-sm text-gray-300">Signed in as <span className="text-white">{user}</span>, without a Heimdall role.</p>
+          : <p className="font-mono text-sm text-gray-300">Sign in to the application first.</p>}
+        <p className="font-mono text-xs text-gray-600">
+          This dashboard uses the application&apos;s own sign-in; access goes by the roles in
+          heimdall.auth.roles.admin and heimdall.auth.roles.read.
+        </p>
+        <button
+          type="button"
+          onClick={onRetry}
+          className="font-mono text-xs tracking-widest uppercase px-3 py-2 rounded border border-green-400 text-green-400 hover:bg-green-400/5 transition-colors"
+        >
+          try again
+        </button>
+      </div>
+    </div>
+  )
 }
 
 function LoginScreen({ onSuccess }: { onSuccess: () => void }) {

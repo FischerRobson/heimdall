@@ -288,6 +288,8 @@ Every HTTP request to your application is traced either way, with a W3C trace id
 **What comes with the dependency:** Quarkus REST + Jackson, WebSockets Next, Scheduler and the Micrometer API. No endpoint is added outside `/heimdall` (no `/q/metrics`, no `/q/health`). Agroal pool stats need `quarkus.datasource.metrics.enabled=true` and a Micrometer registry in your application (e.g. `quarkus-micrometer-registry-prometheus`).
 
 > **Off in prod by default.** Heimdall runs in dev and test mode; in prod (a packaged jar) `/heimdall` answers 404 and nothing is collected unless you set `heimdall.enabled=true`. When you do, also set `heimdall.auth.token` to a long random value (`openssl rand -hex 32`): the dashboard then asks for it once and keeps an HttpOnly session cookie, and scripts send `Authorization: Bearer <token>`. A session lasts `heimdall.auth.session-ttl` (12h by default), ends on logout, and all of them end when the application restarts. Sensitive features (heap dumps, request/response bodies and headers in traces, logs, configuration, JFR, runtime controls) stay off in prod until turned on one by one under `heimdall.features.*`. Wrong tokens are limited to 20 a minute per client address (behind a reverse proxy, enable `quarkus.http.proxy.proxy-address-forwarding` so the real address is used). JFR recordings leave out environment variables, system properties and JVM arguments; a heap dump, though, holds everything in memory — treat the file as a secret.
+
+> **Using the application's sign-in.** With `heimdall.auth.mode=quarkus-security`, Heimdall uses whatever authentication the application already has (`quarkus-oidc`, form or basic auth with `quarkus-elytron-security-*`, ...) instead of tokens. A user with a role from `heimdall.auth.roles.admin` (`heimdall-admin` by default; a comma-separated list) is admin, one with a role from `heimdall.auth.roles.read` is read-only, anyone else gets 403, and the audit log records the user's name. The dashboard's page itself stays public, so to send browsers to the application's login (an OIDC redirect, a login form), protect it too, e.g. `quarkus.http.auth.permission.heimdall.paths=/heimdall/*` with `quarkus.http.auth.permission.heimdall.policy=authenticated`. Without any authentication mechanism in the application, Heimdall logs an error at start and its API answers 500.
 >
 > What it does protect: secrets are masked before anything is stored (the `Authorization` scheme only, cookie values, and any header, query parameter, argument or JSON/form/XML field whose name looks like a secret, e.g. `password`, `access_token`, `X-Api-Key`), and browsers can't reach `/heimdall` on behalf of another site (`Sec-Fetch-Site` must be `same-origin` or absent), so a web page can't trigger a heap dump or read the metrics stream.
 
@@ -317,6 +319,11 @@ heimdall.auth.session-ttl=12h
 # optional second token: every page, but no action (heap dump, GC, thread dump, log levels,
 # jobs, caches, profiling, clearing stats, the incident bundle and the audit log need the token above)
 heimdall.auth.read-token=another-long-random-value
+# or: the application's own sign-in (OIDC, form, basic...) instead of tokens; its roles
+# map to Heimdall's, and the audit log names the user
+heimdall.auth.mode=quarkus-security
+heimdall.auth.roles.admin=heimdall-admin
+heimdall.auth.roles.read=heimdall-read
 # sensitive features: on in dev/test, off in prod when not set
 heimdall.features.heap-dump=true
 heimdall.features.capture-bodies=true

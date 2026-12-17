@@ -1,11 +1,17 @@
 package com.fischer.heimdall.security;
 
 import com.fischer.heimdall.config.HeimdallSettings;
+import io.quarkus.security.identity.SecurityIdentity;
+import io.quarkus.vertx.http.runtime.security.HttpAuthenticator;
+import io.quarkus.vertx.http.runtime.security.QuarkusHttpUser;
+import io.vertx.core.Context;
+import io.vertx.core.Vertx;
 import io.vertx.core.http.Cookie;
 import io.vertx.ext.web.Router;
 import io.vertx.ext.web.RoutingContext;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
+import jakarta.enterprise.inject.Instance;
 import lombok.RequiredArgsConstructor;
 
 import java.net.URI;
@@ -28,6 +34,10 @@ import java.util.Set;
  *       cookie the dashboard's login sets (the browser can't add headers to a
  *       WebSocket). The dashboard's static files stay public so it can show the login;
  *       they hold no data.</li>
+ *   <li>With {@code heimdall.auth.mode=quarkus-security}, the application's own sign-in
+ *       (OIDC, form, basic...) is used instead: the caller's roles map to Heimdall's
+ *       ({@code heimdall.auth.roles.admin} and {@code .read}); a caller with neither gets
+ *       403. The audit then names the user.</li>
  * </ul>
  *
  * The browser check uses Fetch Metadata ({@code Sec-Fetch-Site}), which every current
@@ -61,6 +71,19 @@ public class HeimdallGuard {
     private final SessionTokens sessionTokens;
     private final LoginThrottle throttle;
     private final AuditLog audit;
+    // the application's authentication (heimdall.auth.mode=quarkus-security)
+    private final Instance<HttpAuthenticator> authenticator;
+
+    /** The application user behind this request, in quarkus-security mode (null otherwise). */
+    static final String USER_KEY = "heimdall.user";
+
+    void checkMode(@Observes io.quarkus.runtime.StartupEvent event) {
+        if (settings.isEnabled() && settings.applicationSecurity() && !authenticator.isResolvable()) {
+            org.jboss.logging.Logger.getLogger(HeimdallGuard.class).error("heimdall.auth.mode=quarkus-security, but the "
+                    + "application has no HTTP authentication (quarkus-oidc, quarkus-elytron-security-*, ...): "
+                    + "the dashboard's API will answer 500.");
+        }
+    }
 
     void register(@Observes Router router) {
         // every request: runs before the dashboard's static files, the REST resources and
@@ -111,6 +134,14 @@ public class HeimdallGuard {
         }
 
         boolean action = isAction(rc.request().method().name(), path);
+        if (settings.applicationSecurity()) {
+            if (needsAuth(path) || path.equals(AUTH_PATHS + "status")) {
+                authenticateWithApplication(rc, path, action);
+            } else {
+                rc.next();
+            }
+            return;
+        }
         Caller caller = new Caller(Role.ADMIN, "anonymous");
         if (sessionTokens.required() && needsAuth(path)) {
             Auth auth = authenticate(rc);
@@ -124,17 +155,79 @@ public class HeimdallGuard {
             }
             caller = auth.caller;
         }
+        proceed(rc, path, action, caller);
+    }
+
+    private void proceed(RoutingContext rc, String path, boolean action, Caller caller) {
         rc.put(Role.KEY, caller.role);
 
         if (action || path.startsWith(AUTH_PATHS) && !"GET".equals(rc.request().method().name())) {
             audit(rc, caller, path);
         }
         if (action && caller.role != Role.ADMIN) {
-            refuse(rc, 403, "This needs the admin token (heimdall.auth.token); this session is read-only");
+            refuse(rc, 403, settings.applicationSecurity()
+                    ? "This needs a Heimdall admin role (heimdall.auth.roles.admin); this user is read-only"
+                    : "This needs the admin token (heimdall.auth.token); this session is read-only");
             return;
         }
 
         rc.next();
+    }
+
+    /**
+     * quarkus-security mode: authenticates with the application's mechanisms. The guard
+     * runs before Quarkus's own authentication, so it asks for the identity itself (and
+     * hands it on, so it isn't worked out twice). The request is paused meanwhile: the
+     * body must not flow before the body handler is there.
+     */
+    private void authenticateWithApplication(RoutingContext rc, String path, boolean action) {
+        if (!authenticator.isResolvable()) {
+            refuse(rc, 500, "heimdall.auth.mode=quarkus-security needs an authentication mechanism in the application");
+            return;
+        }
+        boolean statusOnly = !needsAuth(path);
+        Context context = Vertx.currentContext();
+        rc.request().pause();
+        authenticator.get().attemptAuthentication(rc).subscribe().with(
+                identity -> continueOn(context, () -> {
+                    rc.request().resume();
+                    if (identity != null) QuarkusHttpUser.setIdentity(identity, rc);
+                    if (identity == null || identity.isAnonymous()) {
+                        if (statusOnly) rc.next();
+                        else refuse(rc, 401, "Sign in to the application first");
+                        return;
+                    }
+                    String user = identity.getPrincipal().getName();
+                    rc.put(USER_KEY, user);
+                    Role role = roleOf(identity);
+                    if (role == null) {
+                        if (statusOnly) rc.next();
+                        else refuse(rc, 403, "This user has no Heimdall role (heimdall.auth.roles.admin or .read)");
+                        return;
+                    }
+                    proceed(rc, path, action, new Caller(role, user));
+                }),
+                failure -> continueOn(context, () -> {
+                    rc.request().resume();
+                    if (statusOnly) rc.next();
+                    else refuse(rc, 401, "Sign in to the application first");
+                }));
+    }
+
+    private static void continueOn(Context context, Runnable step) {
+        if (context == null || Vertx.currentContext() == context) step.run();
+        else context.runOnContext(ignored -> step.run());
+    }
+
+    Role roleOf(SecurityIdentity identity) {
+        for (String r : settings.adminRoles()) if (identity.hasRole(r)) return Role.ADMIN;
+        for (String r : settings.readRoles()) if (identity.hasRole(r)) return Role.READ;
+        return null;
+    }
+
+    /** The application user of a request, in quarkus-security mode. */
+    public static String user(RoutingContext rc) {
+        return rc == null ? null : rc.get(USER_KEY);
     }
 
     /** Anything that changes the application or pauses the JVM: every write, and a few reads. */

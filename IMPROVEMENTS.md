@@ -135,6 +135,23 @@ Primeira fase do plano de execução dos itens P8–P13 e "Qualidade e projeto".
 - Página de traces: filtro "> X ms" e chips 2xx/3xx/4xx/5xx, combináveis com a busca, os filtros antigos e o filtro por endpoint; o export respeita todos.
 - Testes: `PathPatternsTest` e `ExcludePathsTest` (perfil com exclusões: sem trace, mas contado).
 
+### Fase 18 — Integração com `quarkus-security` (PLANO.md)
+
+- **Configuração**:
+  - `heimdall.auth.mode` aceita `token` (padrão) ou `quarkus-security`; outro valor falha no start;
+  - `heimdall.auth.roles.admin` e `.read` aceitam listas separadas por vírgula, com padrões `heimdall-admin` e `heimdall-read`;
+  - nesse modo os tokens são ignorados, com aviso no start.
+- **Guard**:
+  - roda antes da autenticação do Quarkus (ordem `MIN_VALUE`), por isso chama ele mesmo o `HttpAuthenticator` da aplicação e repassa a identidade com `QuarkusHttpUser.setIdentity`;
+  - o request fica pausado durante o `Uni` e é retomado no contexto Vert.x original, para o corpo de um PUT ou POST não se perder (há teste para isso);
+  - sem identidade: 401 "Sign in to the application first"; identidade sem papel Heimdall: 403;
+  - o ator da auditoria é o nome do usuário.
+- **`/auth/status`**: informa `mode`, `user` e `role`. O `/auth/login` responde 409 nesse modo.
+- **Falha fechada**: sem mecanismo de autenticação na aplicação (`HttpAuthenticator` não resolvível), o start loga um erro e a API responde 500. Validado no demo, que não tem segurança.
+- **UI**: no `AuthGate`, uma tela "sign in to the application", ou "signed in as X, without a Heimdall role", no lugar do formulário de token. O evento de não autorizado agora reconsulta o status.
+- **Testes**: `ApplicationSecurityTest`, com um `HttpAuthenticationMechanism` de teste que lê o header `X-Test-User` e `quarkus-security` em escopo de teste. Cobre anônimo, token ignorado, mapeamento de papéis, 403 sem papel, status, auditoria com usuário, login 409 e corpo preservado.
+- **Pendente**: validação com OIDC ou basic de verdade num app. O demo segue no modo token.
+
 ### Fase 17 — Módulo `heimdall-health` (PLANO.md)
 
 - **Módulo novo `heimdall-health`**, com o pacote `com.fischer.heimdall.appchecks` e a rota `/heimdall/api/checks`. O `/heimdall/api/health` do core é a saúde do próprio Heimdall, e um `HealthResource` no mesmo pacote colidia com o do core. Já está no CI, na matriz, no release e no RELEASING.

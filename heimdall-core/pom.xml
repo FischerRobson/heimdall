@@ -58,6 +58,12 @@
             <artifactId>quarkus-micrometer-registry-prometheus</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- heimdall.auth.mode=quarkus-security is tested with the application's security on -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-security</artifactId>
+            <scope>test</scope>
+        </dependency>
         <!-- the outgoing call spans are tested against a real REST Client -->
         <dependency>
             <groupId>io.quarkus</groupId>
