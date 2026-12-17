@@ -5,7 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Instance;
 import lombok.RequiredArgsConstructor;
-import org.jboss.logging.Logger;
+import lombok.extern.jbosslog.JBossLog;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -20,8 +20,8 @@ import java.util.concurrent.CompletableFuture;
 
 @ApplicationScoped
 @RequiredArgsConstructor
+@JBossLog
 public class HubService {
-    private static final Logger LOG = Logger.getLogger(HubService.class);
     static final Duration TIMEOUT = Duration.ofSeconds(3);
     static final long CACHE_MS = 2_000;
 
@@ -43,7 +43,7 @@ public class HubService {
             try {
                 for (HubInstance i : provider.instances()) byName.putIfAbsent(i.name(), i);
             } catch (RuntimeException e) {
-                LOG.debugv(e, "an instance provider failed");
+                log.debugv(e, "an instance provider failed");
             }
         }
         return new ArrayList<>(byName.values());

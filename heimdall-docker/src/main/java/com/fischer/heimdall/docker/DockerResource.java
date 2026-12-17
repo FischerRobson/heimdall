@@ -7,18 +7,16 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
-import org.jboss.logging.Logger;
+import lombok.extern.jbosslog.JBossLog;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
-
 import java.time.Instant;
 import java.util.Map;
 
 @Path("/heimdall/api/docker")
 @ApplicationScoped
 @RequiredArgsConstructor
+@JBossLog
 public class DockerResource {
-    private static final Logger LOG = Logger.getLogger(DockerResource.class);
-
     private final DockerService dockerService;
 
     @GET
@@ -48,7 +46,7 @@ public class DockerResource {
 
     @ServerExceptionMapper
     public Response mapException(Exception e) {
-        LOG.error("Heimdall Docker endpoint failed", e);
+        log.error("Heimdall Docker endpoint failed", e);
         return Response
                 .status(Response.Status.INTERNAL_SERVER_ERROR)
                 .entity(Map.of(

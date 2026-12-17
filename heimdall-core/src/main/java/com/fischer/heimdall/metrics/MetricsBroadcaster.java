@@ -1,18 +1,17 @@
 package com.fischer.heimdall.metrics;
 
 import com.fischer.heimdall.history.MetricsSnapshot;
+import com.fischer.heimdall.tracing.HeimdallMonitor;
 import io.quarkus.websockets.next.OpenConnections;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
-import org.jboss.logging.Logger;
-import com.fischer.heimdall.tracing.HeimdallMonitor;
+import lombok.extern.jbosslog.JBossLog;
 
 @ApplicationScoped
 @RequiredArgsConstructor
 @HeimdallMonitor
+@JBossLog
 public class MetricsBroadcaster {
-    private static final Logger LOG = Logger.getLogger(MetricsBroadcaster.class);
-
     private final OpenConnections openConnections;
 
     public void broadcast(MetricsSnapshot snapshot) {
@@ -22,6 +21,6 @@ public class MetricsBroadcaster {
                         .subscribe().with(
                                 ignored -> {},
 
-                                failure -> LOG.debugf(failure, "Could not push metrics to a dashboard")));
+                                failure -> log.debugf(failure, "Could not push metrics to a dashboard")));
     }
 }

@@ -5,9 +5,8 @@ import io.quarkus.runtime.ShutdownEvent;
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
+import lombok.extern.jbosslog.JBossLog;
 import org.eclipse.microprofile.config.ConfigProvider;
-import org.jboss.logging.Logger;
-
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -22,8 +21,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @ApplicationScoped
+@JBossLog
 public class AlertNotifier {
-    private static final Logger LOG = Logger.getLogger(AlertNotifier.class);
     static final int MAX_QUEUED = 100;
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
@@ -46,7 +45,7 @@ public class AlertNotifier {
     void configure(String webhookUrl, String format, String applicationName, long... retryDelays) {
         this.url = webhookUrl == null || webhookUrl.isBlank() ? null : URI.create(webhookUrl.trim());
         if (url != null && !"http".equals(url.getScheme()) && !"https".equals(url.getScheme())) {
-            LOG.warnv("heimdall.alert.webhook.url must be http(s); alerts won't be sent");
+            log.warnv("heimdall.alert.webhook.url must be http(s); alerts won't be sent");
             url = null;
         }
         this.slack = "slack".equalsIgnoreCase(format);
@@ -74,7 +73,7 @@ public class AlertNotifier {
         if (url == null) return;
         if (queued.incrementAndGet() > MAX_QUEUED) {
             queued.decrementAndGet();
-            LOG.debugv("alert webhook backlog full, dropping {0}", alert.id());
+            log.debugv("alert webhook backlog full, dropping {0}", alert.id());
             return;
         }
         String body;
@@ -101,7 +100,7 @@ public class AlertNotifier {
             if (ok || !retriable || attempt >= retryDelaysMs.length || executor.isShutdown()) {
                 queued.decrementAndGet();
                 if (!ok) {
-                    LOG.warnv("could not deliver an alert to the webhook at {0}: {1}", url.getHost(),
+                    log.warnv("could not deliver an alert to the webhook at {0}: {1}", url.getHost(),
                             failure != null ? failure.getClass().getSimpleName() : "HTTP " + response.statusCode());
                 }
                 return;

@@ -11,7 +11,7 @@ import io.fabric8.kubernetes.api.model.Quantity;
 import io.fabric8.kubernetes.client.KubernetesClient;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
-import org.jboss.logging.Logger;
+import lombok.extern.jbosslog.JBossLog;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -20,8 +20,8 @@ import java.util.Map;
 
 @ApplicationScoped
 @RequiredArgsConstructor
+@JBossLog
 public class KubernetesService implements InstanceProvider {
-    private static final Logger LOG = Logger.getLogger(KubernetesService.class);
     static final long CACHE_MS = 10_000;
     static final int EVENTS_PER_POD = 10;
 
@@ -74,7 +74,7 @@ public class KubernetesService implements InstanceProvider {
                         settings.token().orElse(null), "kubernetes", labels));
             }
         } catch (RuntimeException e) {
-            LOG.debugv("could not list pods: {0}", e.getMessage());
+            log.debugv("could not list pods: {0}", e.getMessage());
         }
         return instances;
     }
@@ -89,7 +89,7 @@ public class KubernetesService implements InstanceProvider {
         try {
             return client.v1().events().inNamespace(namespace()).list().getItems();
         } catch (RuntimeException e) {
-            LOG.debugv("could not list events: {0}", e.getMessage());
+            log.debugv("could not list events: {0}", e.getMessage());
             return List.of();
         }
     }

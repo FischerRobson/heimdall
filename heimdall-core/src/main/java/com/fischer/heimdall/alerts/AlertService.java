@@ -13,9 +13,9 @@ import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Instance;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.jbosslog.JBossLog;
 import org.eclipse.microprofile.config.Config;
 import org.eclipse.microprofile.config.ConfigProvider;
-import org.jboss.logging.Logger;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.EnumMap;
@@ -25,9 +25,8 @@ import java.util.Map;
 
 @ApplicationScoped
 @RequiredArgsConstructor
+@JBossLog
 public class AlertService {
-    private static final Logger LOG = Logger.getLogger(AlertService.class);
-
     static final long CONNECTIONS_EVERY_MS = 30_000;
     static final long ENDPOINT_WINDOW_MS = 60_000;
     static final long MIN_CALLS_FOR_P95 = 10;
@@ -98,7 +97,7 @@ public class AlertService {
         try {
             evaluate(metrics, System.currentTimeMillis());
         } catch (RuntimeException e) {
-            LOG.debug("alert evaluation failed", e);
+            log.debug("alert evaluation failed", e);
         }
     }
 
@@ -126,7 +125,7 @@ public class AlertService {
                 try {
                     readings = source.readings();
                 } catch (RuntimeException e) {
-                    LOG.debug("an alert source failed", e);
+                    log.debug("an alert source failed", e);
                     continue;
                 }
                 check(source.rule(), readings == null ? Map.of() : readings, now);
@@ -169,7 +168,7 @@ public class AlertService {
                 if (stats.get("recordsLagMax") instanceof Number records) lag.put(c.getName(), records.doubleValue());
             }
         } catch (RuntimeException e) {
-            LOG.debug("could not read connections for alerts", e);
+            log.debug("could not read connections for alerts", e);
             return;
         }
         poolUsage = pools;
@@ -185,8 +184,8 @@ public class AlertService {
         if (!config.enabled()) return;
         for (Alert alert : engine.evaluate(rule, config.threshold(), config.forMs(), readings, now)) {
             boolean firing = "firing".equals(alert.status());
-            if (firing) LOG.warnv("Heimdall alert: {0}", alert.message());
-            else LOG.infov("Heimdall alert resolved: {0}", alert.message());
+            if (firing) log.warnv("Heimdall alert: {0}", alert.message());
+            else log.infov("Heimdall alert resolved: {0}", alert.message());
             events.record("alert", (firing ? "alert: " : "resolved: ") + alert.message());
             notifier.notify(alert);
         }

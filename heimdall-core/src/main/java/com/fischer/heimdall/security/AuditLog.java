@@ -1,8 +1,7 @@
 package com.fischer.heimdall.security;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import org.jboss.logging.Logger;
-
+import lombok.extern.jbosslog.JBossLog;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -10,10 +9,9 @@ import java.util.Deque;
 import java.util.List;
 
 @ApplicationScoped
+@JBossLog(topic = "heimdall.audit")
 public class AuditLog {
     static final int CAPACITY = 500;
-    private static final Logger LOG = Logger.getLogger("heimdall.audit");
-
     private final Deque<AuditEntry> entries = new ArrayDeque<>();
 
     public void record(AuditEntry entry) {
@@ -21,7 +19,7 @@ public class AuditLog {
             if (entries.size() >= CAPACITY) entries.removeFirst();
             entries.addLast(entry);
         }
-        LOG.infov("{0} {1} by {2} ({3}, {4}) -> {5}", entry.method(), entry.path(), entry.actor(),
+        log.infov("{0} {1} by {2} ({3}, {4}) -> {5}", entry.method(), entry.path(), entry.actor(),
                 entry.role(), entry.address(), entry.status());
     }
 

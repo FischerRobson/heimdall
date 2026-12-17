@@ -7,13 +7,7 @@ import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
-import org.jboss.logging.Logger;
-
-import javax.management.ListenerNotFoundException;
-import javax.management.Notification;
-import javax.management.NotificationEmitter;
-import javax.management.NotificationListener;
-import javax.management.openmbean.CompositeData;
+import lombok.extern.jbosslog.JBossLog;
 import java.lang.management.GarbageCollectorMXBean;
 import java.lang.management.MemoryUsage;
 import java.util.ArrayDeque;
@@ -21,11 +15,15 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Map;
+import javax.management.ListenerNotFoundException;
+import javax.management.Notification;
+import javax.management.NotificationEmitter;
+import javax.management.NotificationListener;
+import javax.management.openmbean.CompositeData;
 
 @ApplicationScoped
+@JBossLog
 public class GcEventListener {
-    private static final Logger LOG = Logger.getLogger(GcEventListener.class);
-
     static final int CAPACITY = 200;
     private static final long MINUTE_MS = 60_000;
 
@@ -75,7 +73,7 @@ public class GcEventListener {
             }
             registeredOn = connection;
         } catch (Exception e) {
-            LOG.debugv("could not listen to GC notifications: {0}", e.toString());
+            log.debugv("could not listen to GC notifications: {0}", e.toString());
             registered.clear();
         }
     }
@@ -105,7 +103,7 @@ public class GcEventListener {
                     totalMb(info.getGcInfo().getMemoryUsageBeforeGc()),
                     totalMb(info.getGcInfo().getMemoryUsageAfterGc())));
         } catch (RuntimeException e) {
-            LOG.debug("could not read a GC notification", e);
+            log.debug("could not read a GC notification", e);
         }
     }
 

@@ -10,8 +10,7 @@ import jdk.jfr.consumer.RecordedMethod;
 import jdk.jfr.consumer.RecordedStackTrace;
 import jdk.jfr.consumer.RecordedThread;
 import jdk.jfr.consumer.RecordingStream;
-import org.jboss.logging.Logger;
-
+import lombok.extern.jbosslog.JBossLog;
 import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -20,9 +19,8 @@ import java.util.Deque;
 import java.util.List;
 
 @ApplicationScoped
+@JBossLog
 public class ProfilingSession {
-    private static final Logger LOG = Logger.getLogger(ProfilingSession.class);
-
     static final Duration SAMPLE_PERIOD = Duration.ofMillis(20);
     static final Duration PINNED_THRESHOLD = Duration.ofMillis(20);
     static final long IDLE_STOP_MS = 5 * 60_000;
@@ -72,7 +70,7 @@ public class ProfilingSession {
         try {
             closing.close();
         } catch (RuntimeException e) {
-            LOG.debug("closing the profiling stream failed", e);
+            log.debug("closing the profiling stream failed", e);
         }
     }
 
@@ -102,7 +100,7 @@ public class ProfilingSession {
     @Scheduled(every = "30s", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void stopWhenIdle() {
         if (stream != null && System.currentTimeMillis() - lastReadAt > IDLE_STOP_MS) {
-            LOG.debug("nobody read the profile for 5 minutes, stopping it");
+            log.debug("nobody read the profile for 5 minutes, stopping it");
             stop();
         }
     }

@@ -15,7 +15,7 @@ import io.quarkus.websockets.next.OpenConnections;
 import io.quarkus.websockets.next.WebSocketConnection;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
-import org.jboss.logging.Logger;
+import lombok.extern.jbosslog.JBossLog;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -26,9 +26,8 @@ import java.util.function.Supplier;
 
 @ApplicationScoped
 @RequiredArgsConstructor
+@JBossLog
 public class LiveHub {
-    private static final Logger LOG = Logger.getLogger(LiveHub.class);
-
     static final int MAX_TRACES_PER_PUSH = 50;
 
     public enum Channel {
@@ -153,7 +152,7 @@ public class LiveHub {
         try {
             text = mapper.writeValueAsString(new LiveMessage(channel.key(), false, data.get()));
         } catch (Exception e) {
-            LOG.debugf(e, "could not encode %s for the live socket", channel);
+            log.debugf(e, "could not encode %s for the live socket", channel);
             return;
         }
         for (WebSocketConnection connection : connections.findByEndpointId(LiveSocket.ENDPOINT_ID)) {
@@ -166,7 +165,7 @@ public class LiveHub {
         try {
             sendText(connection, mapper.writeValueAsString(message));
         } catch (Exception e) {
-            LOG.debugf(e, "could not encode %s for the live socket", message.channel());
+            log.debugf(e, "could not encode %s for the live socket", message.channel());
         }
     }
 
@@ -174,7 +173,7 @@ public class LiveHub {
         connection.sendText(text).subscribe().with(
                 ignored -> {},
 
-                failure -> LOG.debugf(failure, "could not push to a dashboard"));
+                failure -> log.debugf(failure, "could not push to a dashboard"));
     }
 
     @SuppressWarnings("unchecked")

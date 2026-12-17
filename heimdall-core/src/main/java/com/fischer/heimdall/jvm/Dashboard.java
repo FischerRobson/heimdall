@@ -8,17 +8,16 @@ import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.jbosslog.JBossLog;
 import org.eclipse.microprofile.config.ConfigProvider;
-import org.jboss.logging.Logger;
 import java.lang.management.ManagementFactory;
 import javax.management.ObjectName;
 
 @ApplicationScoped
 @RequiredArgsConstructor
+@JBossLog
 public class Dashboard implements DashboardMBean {
     public static final String NAME = "com.fischer.heimdall:type=Dashboard";
-    private static final Logger LOG = Logger.getLogger(Dashboard.class);
-
     private final HeimdallSettings settings;
 
     private volatile String url;
@@ -35,7 +34,7 @@ public class Dashboard implements DashboardMBean {
             var server = ManagementFactory.getPlatformMBeanServer();
             if (!server.isRegistered(name)) server.registerMBean(new javax.management.StandardMBean(new Dashboard.View(this), DashboardMBean.class), name);
         } catch (Exception e) {
-            LOG.debugv("could not register {0}: {1}", NAME, e.toString());
+            log.debugv("could not register {0}: {1}", NAME, e.toString());
         }
     }
 

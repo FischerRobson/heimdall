@@ -1,11 +1,10 @@
 package com.fischer.heimdall.exceptions;
 
 import jakarta.ws.rs.core.Response;
-import org.jboss.logging.Logger;
+import lombok.extern.jbosslog.JBossLog;
 
+@JBossLog
 public final class ExceptionMappers {
-    private static final Logger LOG = Logger.getLogger(ExceptionMappers.class);
-
     private static final String INTERNAL_ERROR_MESSAGE = "An unexpected error occurred";
 
     private ExceptionMappers() {}
@@ -27,7 +26,7 @@ public final class ExceptionMappers {
     }
 
     public static Response nullPointer(NullPointerException e) {
-        LOG.error("Heimdall endpoint failed", e);
+        log.error("Heimdall endpoint failed", e);
         return Response
                 .status(Response.Status.INTERNAL_SERVER_ERROR)
                 .entity(new ErrorResponse(Response.Status.INTERNAL_SERVER_ERROR,
@@ -37,7 +36,7 @@ public final class ExceptionMappers {
     }
 
     public static Response internalError(Exception e) {
-        LOG.error("Heimdall endpoint failed", e);
+        log.error("Heimdall endpoint failed", e);
         return Response
                 .status(Response.Status.INTERNAL_SERVER_ERROR)
                 .entity(new ErrorResponse(

@@ -12,7 +12,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.json.JsonObject;
 import jakarta.json.JsonValue;
 import lombok.RequiredArgsConstructor;
-import org.jboss.logging.Logger;
+import lombok.extern.jbosslog.JBossLog;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -23,8 +23,8 @@ import java.util.function.Supplier;
 
 @ApplicationScoped
 @RequiredArgsConstructor
+@JBossLog
 public class HealthMonitor implements AlertSource {
-    private static final Logger LOG = Logger.getLogger(HealthMonitor.class);
     static final int HISTORY = 200;
 
     private final SmallRyeHealthReporter reporter;
@@ -64,7 +64,7 @@ public class HealthMonitor implements AlertSource {
                 read.put(name, check);
             }
         } catch (RuntimeException e) {
-            LOG.debugv(e, "could not read the {0} checks", kind);
+            log.debugv(e, "could not read the {0} checks", kind);
         }
     }
 
@@ -93,7 +93,7 @@ public class HealthMonitor implements AlertSource {
         history.addFirst(new HealthChange(now, check, from, to));
         while (history.size() > HISTORY) history.removeLast();
         events.record("health", "health: " + check + " " + (from == null ? "" : from + " → ") + to);
-        if ("DOWN".equals(to)) LOG.warnv("Heimdall: health check {0} is DOWN", check);
+        if ("DOWN".equals(to)) log.warnv("Heimdall: health check {0} is DOWN", check);
     }
 
     private static Map<String, Object> data(JsonObject check) {

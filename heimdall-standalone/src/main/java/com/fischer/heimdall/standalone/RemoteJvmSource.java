@@ -9,8 +9,8 @@ import io.quarkus.scheduler.Scheduled;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.jbosslog.JBossLog;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
-import org.jboss.logging.Logger;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.lang.management.ManagementFactory;
@@ -26,9 +26,8 @@ import javax.management.remote.JMXServiceURL;
 
 @ApplicationScoped
 @RequiredArgsConstructor
+@JBossLog
 public class RemoteJvmSource implements JvmSource {
-    private static final Logger LOG = Logger.getLogger(RemoteJvmSource.class);
-
     @ConfigProperty(name = "heimdall.standalone.target")
     Optional<String> configuredTarget;
 
@@ -51,14 +50,14 @@ public class RemoteJvmSource implements JvmSource {
     void onStart(@Observes StartupEvent event) {
         target = configuredTarget.map(String::trim).filter(t -> !t.isEmpty()).orElse(null);
         if (target == null) {
-            LOG.info("Heimdall standalone: no heimdall.standalone.target; pick a JVM on the dashboard");
+            log.info("Heimdall standalone: no heimdall.standalone.target; pick a JVM on the dashboard");
             return;
         }
         try {
             connection();
-            LOG.infov("Heimdall standalone: watching {0}", name());
+            log.infov("Heimdall standalone: watching {0}", name());
         } catch (IOException e) {
-            LOG.warnv("Heimdall standalone: {0} can't be reached yet ({1}); retrying", target, e.getMessage());
+            log.warnv("Heimdall standalone: {0} can't be reached yet ({1}); retrying", target, e.getMessage());
         }
     }
 
@@ -89,7 +88,7 @@ public class RemoteJvmSource implements JvmSource {
         displayName = null;
         connection();
         gcEvents.start();
-        LOG.infov("Heimdall standalone: now watching {0}", name());
+        log.infov("Heimdall standalone: now watching {0}", name());
     }
 
     @Override
@@ -116,7 +115,7 @@ public class RemoteJvmSource implements JvmSource {
                 current.getMBeanCount();
                 return;
             } catch (IOException e) {
-                LOG.warnv("Heimdall standalone: lost {0} ({1})", name(), e.getMessage());
+                log.warnv("Heimdall standalone: lost {0} ({1})", name(), e.getMessage());
                 gcEvents.stop();
                 drop();
             }
@@ -124,9 +123,9 @@ public class RemoteJvmSource implements JvmSource {
         try {
             connection();
             gcEvents.start();
-            LOG.infov("Heimdall standalone: connected to {0}", name());
+            log.infov("Heimdall standalone: connected to {0}", name());
         } catch (IOException e) {
-            LOG.debugv("still can''t reach {0}: {1}", target, e.getMessage());
+            log.debugv("still can''t reach {0}: {1}", target, e.getMessage());
         }
     }
 

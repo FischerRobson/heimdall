@@ -22,9 +22,8 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.StreamingOutput;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.jbosslog.JBossLog;
 import org.eclipse.microprofile.config.ConfigProvider;
-import org.jboss.logging.Logger;
-
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -39,9 +38,8 @@ import java.util.zip.ZipOutputStream;
 
 @Path("/heimdall/api/incident")
 @RequiredArgsConstructor
+@JBossLog
 public class IncidentResource {
-    private static final Logger LOG = Logger.getLogger(IncidentResource.class);
-
     private final HeimdallSettings settings;
     private final MetricsHistory history;
     private final ThreadDumpService threads;
@@ -95,7 +93,7 @@ public class IncidentResource {
                 try {
                     content = json.writeValueAsBytes(part.getValue().call());
                 } catch (Exception e) {
-                    LOG.debugv(e, "incident bundle: could not write {0}", name);
+                    log.debugv(e, "incident bundle: could not write {0}", name);
                     name = name.replace(".json", ".error.txt");
                     content = ("could not collect: " + e).getBytes(StandardCharsets.UTF_8);
                 }

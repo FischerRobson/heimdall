@@ -4,10 +4,9 @@ import io.quarkus.runtime.LaunchMode;
 import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
+import lombok.extern.jbosslog.JBossLog;
 import org.eclipse.microprofile.config.Config;
 import org.eclipse.microprofile.config.ConfigProvider;
-import org.jboss.logging.Logger;
-
 import java.time.Duration;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
@@ -16,9 +15,8 @@ import java.util.Map;
 import java.util.Optional;
 
 @ApplicationScoped
+@JBossLog
 public class HeimdallSettings {
-    private static final Logger LOG = Logger.getLogger(HeimdallSettings.class);
-
     private final boolean prod;
     private final boolean enabled;
     private final Optional<String> authToken;
@@ -69,23 +67,23 @@ public class HeimdallSettings {
 
     void onStart(@Observes StartupEvent event) {
         if (enabled && applicationSecurity && (authToken.isPresent() || readToken.isPresent())) {
-            LOG.warn("heimdall.auth.mode=quarkus-security: heimdall.auth.token and read-token are ignored, "
+            log.warn("heimdall.auth.mode=quarkus-security: heimdall.auth.token and read-token are ignored, "
                     + "access goes by the application's roles (heimdall.auth.roles.admin / .read).");
         }
         if (enabled && prod && authToken.isEmpty() && !applicationSecurity) {
-            LOG.warn("Heimdall is enabled in prod without heimdall.auth.token: anyone who can reach "
+            log.warn("Heimdall is enabled in prod without heimdall.auth.token: anyone who can reach "
                     + "/heimdall can read the dashboard. Set a token, or heimdall.enabled=false.");
         }
         if (enabled && readToken.isPresent() && authToken.isEmpty()) {
-            LOG.warn("heimdall.auth.read-token is set without heimdall.auth.token: the dashboard is "
+            log.warn("heimdall.auth.read-token is set without heimdall.auth.token: the dashboard is "
                     + "read-only for everyone, no action (heap dump, log levels, jobs...) can run.");
         }
         if (enabled && readToken.isPresent() && readToken.equals(authToken)) {
-            LOG.warn("heimdall.auth.read-token is the same as heimdall.auth.token: it grants admin access.");
+            log.warn("heimdall.auth.read-token is the same as heimdall.auth.token: it grants admin access.");
         }
         if (enabled && (authToken.map(t -> t.length() < 16).orElse(false)
                 || readToken.map(t -> t.length() < 16).orElse(false))) {
-            LOG.warn("a heimdall.auth token is shorter than 16 characters: use a long random value "
+            log.warn("a heimdall.auth token is shorter than 16 characters: use a long random value "
                     + "(e.g. openssl rand -hex 32).");
         }
     }
