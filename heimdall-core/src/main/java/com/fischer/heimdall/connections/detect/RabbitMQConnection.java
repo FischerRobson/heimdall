@@ -229,23 +229,13 @@ public class RabbitMQConnection {
         }
     }
 
+    static final List<String> CLIENT_TYPES = List.of(
+            "io.smallrye.reactive.messaging.rabbitmq.RabbitMQConnector",
+            "com.rabbitmq.client.Connection",
+            "com.rabbitmq.client.Channel");
+
     private boolean detectViaCdi() {
-        List<String> rabbitTypes = List.of(
-                "io.smallrye.reactive.messaging.rabbitmq.RabbitMQConnector",
-                "com.rabbitmq.client.Connection",
-                "com.rabbitmq.client.Channel"
-        );
-
-        for (String typeName : rabbitTypes) {
-            try {
-                Class<?> clazz = Class.forName(typeName);
-                if (!beanManager.getBeans(clazz).isEmpty()) {
-                    return true;
-                }
-            } catch (ClassNotFoundException ignored) {}
-        }
-
-        return false;
+        return CdiBeans.anyPresent(beanManager, CLIENT_TYPES);
     }
 
     private ConnectionInfo buildFromConfig(ConnectionStatus status) {

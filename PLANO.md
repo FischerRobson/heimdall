@@ -183,10 +183,10 @@ Status: ☐ a fazer · ◐ em andamento · ☑ feito
 - Testado por `HeimdallStarterTest` (token, features, traces, stats e grafo); CI e release incluem o starter.
 - Fica para depois: checks do Actuator, WebFlux, métricas do Micrometer, o que as páginas desligadas mostram.
 
-### Fase 24 — Acabamento ☐
+### Fase 24 — Acabamento ✔
 - Tema claro (variáveis CSS e alternância salva).
 - Acessibilidade: navegação por teclado nos gráficos e no flame graph, contraste.
-- Validar os nomes das métricas Agroal numa app com datasource (pendência antiga).
+- Validar os nomes das métricas Agroal numa app com datasource (pendência antiga). *Feito no bytecode do `quarkus-agroal` 3.34.5; falta rodar numa app real.*
 - Testes que faltam: mappers de exceção por resource, detecção de Redis/RabbitMQ via CDI.
 
 ---

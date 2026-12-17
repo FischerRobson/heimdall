@@ -10,6 +10,8 @@ use Heimdall, not for its developers.
 - **New Maven coordinates:** the libraries are now `io.github.fischerrobson:heimdall-core` (and `heimdall-docker`, `heimdall-cache`), published to **Maven Central** — no token or extra repository needed. Releases no longer go to GitHub Packages. Java packages are unchanged (`com.fischer.heimdall.*`).
 
 ### Added
+- Light theme, with a toggle in the header; the choice is saved and the OS preference is the default.
+- The flame graph can be used from the keyboard (arrows move between frames, Enter zooms, Escape resets) and the charts expose their values to keyboard and screen readers.
 - **`heimdall-spring-boot-starter`** (Spring Boot 4, Spring MVC): the same dashboard in a Spring application, on with `heimdall.enabled=true`. A servlet filter feeds requests, traces and endpoint stats; an aspect (when AspectJ is on the classpath) gives method stats and spans for the application's own `@Service`, `@Repository`, `@Controller` and `@Component` beans (`heimdall.tracing.packages` to change which); the bean graph comes from the `ApplicationContext`; the live socket, thread dumps, `heimdall.auth.token` / `.read-token`, `heimdall.traces.*`, `heimdall.history.*` and `heimdall.tracing.exclude-paths` work as in Quarkus. Pages Spring has no data for yet (connections, runtime, app metrics, errors, alerts, Docker, database) are hidden through `page.<name>=false` in `/heimdall/api/features`. The framework-free code now lives in the new `heimdall-common`, which `heimdall-core` extends.
 - **Heimdall Desktop** (`heimdall-desktop`): an Electron app that runs `heimdall-standalone` on a bundled `jlink` runtime, on localhost with a per-run token, and opens on the list of local JVMs. Installers for Linux, Windows and macOS are attached to each release. The standalone now starts without a target and lets an admin pick a local JVM (`POST /heimdall/api/standalone/jvms`, local pids only); a JVM running Heimdall registers `com.fischer.heimdall:type=Dashboard`, so the standalone links to its full dashboard.
 - **Hub and `heimdall-kubernetes`**: a Heimdall can watch other instances (`heimdall.hub.instances`, `heimdall.hub.token`) and compare them side by side on an Instances page, with a header selector that opens each one's dashboard; the hub only reads a fixed set of endpoints. The new optional `heimdall-kubernetes` module discovers instances by label (`heimdall.kubernetes.selector`) and shows the pods: requests and limits, restarts and how containers last ended, probes, events.
@@ -58,6 +60,8 @@ use Heimdall, not for its developers.
 - Heap dumps are written to an owner-only temporary directory and deleted once downloaded.
 
 ### Fixed
+- `heimdall-core` did not compile from a clean build after `heimdall-common` was split out (the `configure` overrides in `MethodStatsRegistry` and `MetricsHistory` were not public).
+- Dim gray text now meets 4.5:1 contrast on both themes.
 - The metrics collector logs once when it can't read the JVM, instead of failing every tick.
 - `heimdall.tracing.include`: `**.` in a class glob now also matches no package at all (`com.acme.**.*Handler` matches `com.acme.PriceHandler`).
 - The live log masked nothing: a password in an exception message or a connection URL reached the dashboard as logged. Messages and stack traces now get the same masking as configuration values.

@@ -131,27 +131,13 @@ public class RedisConnection {
         return result;
     }
 
+    static final List<String> CLIENT_TYPES = List.of(
+            "io.quarkus.redis.datasource.ReactiveRedisDataSource",
+            "io.quarkus.redis.datasource.RedisDataSource",
+            "io.vertx.redis.client.Redis");
+
     private boolean detectViaCdi() {
-        try {
-            // check for Quarkus Redis datasource bean
-            var redisTypes = List.of(
-                    "io.quarkus.redis.datasource.ReactiveRedisDataSource",
-                    "io.quarkus.redis.datasource.RedisDataSource",
-                    "io.vertx.redis.client.Redis"
-            );
-
-            for (String typeName : redisTypes) {
-                try {
-                    Class<?> clazz = Class.forName(typeName);
-                    if (!beanManager.getBeans(clazz).isEmpty()) {
-                        return true;
-                    }
-                } catch (ClassNotFoundException ignored) {}
-            }
-
-        } catch (Exception ignored) {}
-
-        return false;
+        return CdiBeans.anyPresent(beanManager, CLIENT_TYPES);
     }
 
     private ConnectionInfo buildFromConfig() {

@@ -456,7 +456,7 @@ Já feitos antes desta revisão: `tags` automáticas por parâmetro + `Heimdall.
 
 ## 2. Pendências de validação
 
-- **Nomes das métricas Agroal** (`agroal.active.count`, `agroal.available.count`…) foram escritos de memória — conferir em `/q/metrics` numa app com datasource e `quarkus.datasource.metrics.enabled=true`.
+- ~~**Nomes das métricas Agroal**~~ — conferidos em 17/12/2026 no bytecode do `quarkus-agroal` 3.34.5 (`AgroalMetricsRecorder`): `agroal.active.count`, `available.count`, `awaiting.count`, `max.used.count`, `leak.detection.count` e a tag `datasource` existem como o `AgroalConnection` espera. Não rodei uma app com datasource de verdade.
 - **`ubuntu-latest` vai migrar para Ubuntu 26:** acompanhar o primeiro build do CI e da release depois da troca.
 
 ### Pendências de 16/12/2026 (depois das Fases 0–9, da revisão e do Maven Central)
