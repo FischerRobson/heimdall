@@ -1,6 +1,5 @@
 package com.fischer.heimdall.metrics;
 
-import jakarta.enterprise.context.ApplicationScoped;
 
 import java.lang.management.ThreadInfo;
 import java.util.ArrayList;
@@ -17,14 +16,18 @@ import java.util.Map;
  * sample (the collector, a REST call): the rates are over the wall time since the
  * previous sample, whoever took it.
  */
-@ApplicationScoped
 public class ThreadCpuSampler {
 
-    static final int TOP = 10;
+    public static final int TOP = 10;
 
-    // null when constructed directly (unit tests): this JVM then
-    @jakarta.inject.Inject
-    com.fischer.heimdall.jvm.JvmSource source;
+    // null: this JVM
+    private volatile com.fischer.heimdall.jvm.JvmSource source;
+
+    public ThreadCpuSampler() {}
+
+    public ThreadCpuSampler(com.fischer.heimdall.jvm.JvmSource source) {
+        this.source = source;
+    }
 
     private com.sun.management.ThreadMXBean threads() {
         return (source != null ? source : com.fischer.heimdall.jvm.JvmSources.LOCAL).threads();

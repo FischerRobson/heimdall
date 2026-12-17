@@ -1,6 +1,5 @@
 package com.fischer.heimdall.metrics;
 
-import jakarta.enterprise.context.ApplicationScoped;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -13,7 +12,6 @@ import java.util.Optional;
  * change, so the result is kept for a minute; files that don't exist (not Linux, not
  * in a container, no limit) simply mean "no limit".
  */
-@ApplicationScoped
 public class ContainerLimitsReader {
 
     private static final long CACHE_MS = 60_000;
@@ -47,7 +45,7 @@ public class ContainerLimitsReader {
         return current;
     }
 
-    ContainerLimits readNow() {
+    public ContainerLimits readNow() {
         try {
             if (Files.exists(root.resolve("cgroup.controllers"))) return readV2();
             if (Files.isDirectory(root.resolve("memory"))) return readV1();

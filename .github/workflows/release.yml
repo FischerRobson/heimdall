@@ -4,7 +4,7 @@ name: Release
 #
 # - Push a tag vX.Y.Z (on a master commit, with a "## [X.Y.Z]" section in CHANGELOG.md):
 #   builds, tests, signs and publishes heimdall (parent pom), heimdall-core,
-#   heimdall-docker, heimdall-cache, heimdall-hibernate, heimdall-health, heimdall-kubernetes, heimdall-quarkus and heimdall-quarkus-deployment X.Y.Z to Maven Central, then creates the GitHub
+#   heimdall-docker, heimdall-cache, heimdall-hibernate, heimdall-health, heimdall-kubernetes, heimdall-quarkus, heimdall-quarkus-deployment and heimdall-spring-boot-starter X.Y.Z to Maven Central, then creates the GitHub
 #   Release with the tag's CHANGELOG section and the jars.
 # - Run it by hand (Actions > Release > Run workflow): a dry run with the version you
 #   give — the same build, tests and signing, but nothing is uploaded. Use it to check
@@ -96,7 +96,7 @@ jobs:
             echo "::warning::no GPG_PRIVATE_KEY secret: dry run without signatures"
             ARGS="$ARGS -Dgpg.skip"
           fi
-          ./mvnw -B -Prelease deploy -pl heimdall-core,heimdall-docker,heimdall-cache,heimdall-hibernate,heimdall-health,heimdall-kubernetes,heimdall-quarkus,heimdall-quarkus-deployment -am $ARGS
+          ./mvnw -B -Prelease deploy -pl heimdall-core,heimdall-docker,heimdall-cache,heimdall-hibernate,heimdall-health,heimdall-kubernetes,heimdall-quarkus,heimdall-quarkus-deployment,heimdall-spring-boot-starter -am $ARGS
 
       - name: Keep the dry run's artifacts
         if: env.DRY_RUN == 'true'

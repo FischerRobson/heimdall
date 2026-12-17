@@ -22,7 +22,7 @@ import java.util.concurrent.ConcurrentLinkedDeque;
  * running on a thread Vert.x never touched).
  */
 @ApplicationScoped
-public class TraceContext {
+public class TraceContext implements SpanAccess {
 
     private static final String TRACE_KEY = "heimdall.trace";
     private static final String STACK_KEY = "heimdall.spanStack";

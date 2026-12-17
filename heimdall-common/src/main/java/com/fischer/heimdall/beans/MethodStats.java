@@ -2,7 +2,6 @@ package com.fischer.heimdall.beans;
 
 import com.fischer.heimdall.stats.LatencyHistogram;
 import com.fischer.heimdall.stats.RateWindow;
-import jakarta.ws.rs.WebApplicationException;
 
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -44,9 +43,43 @@ public class MethodStats {
      * the caller's mistake answered on purpose, not a failure of the method.
      */
     public static boolean isClientError(Throwable failure) {
-        if (!(failure instanceof WebApplicationException web) || web.getResponse() == null) return false;
-        int status = web.getResponse().getStatus();
-        return status >= 400 && status < 500;
+        Integer status = statusOf(failure);
+        return status != null && status >= 400 && status < 500;
+    }
+
+    /**
+     * The HTTP status an exception answers with, without depending on a framework:
+     * JAX-RS' WebApplicationException (getResponse().getStatus()) or Spring's
+     * ResponseStatusException / ErrorResponse (getStatusCode().value()).
+     */
+    static Integer statusOf(Throwable failure) {
+        if (failure == null) return null;
+        try {
+            Object response = call(failure, "getResponse");
+            if (response != null) {
+                Object status = call(response, "getStatus");
+                if (status instanceof Integer i) return i;
+            }
+            Object code = call(failure, "getStatusCode");
+            if (code != null) {
+                Object value = call(code, "value");
+                if (value instanceof Integer i) return i;
+            }
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            // not an exception that carries a status
+        }
+        return null;
+    }
+
+    private static Object call(Object target, String method) throws ReflectiveOperationException {
+        java.lang.reflect.Method m;
+        try {
+            m = target.getClass().getMethod(method);
+        } catch (NoSuchMethodException e) {
+            return null;
+        }
+        if (m.getParameterCount() != 0) return null;
+        return m.invoke(target);
     }
 
     /**

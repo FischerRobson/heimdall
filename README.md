@@ -35,6 +35,8 @@ heimdall/
 ├── heimdall-quarkus/     ← the Quarkus extension: heimdall-core + build-time work, Dev UI card, native
 ├── heimdall-quarkus-deployment/ ← its build-time part
 ├── heimdall-quarkus-it/  ← tests the extension in an application, in JVM and native mode
+├── heimdall-common/      ← framework-free code shared by core, standalone and the Spring starter (and the bundled dashboard)
+├── heimdall-spring-boot-starter/ ← Heimdall for Spring Boot (Spring MVC)
 ├── heimdall-core/        ← library — JVM monitoring, tracing, REST endpoints + the bundled dashboard
 ├── heimdall-docker/      ← optional library — Docker container monitoring
 ├── heimdall-cache/       ← optional library — the application's caches (quarkus-cache)
@@ -57,6 +59,18 @@ The recommended dependency: Heimdall as a Quarkus extension. It brings `heimdall
 - what a **native image** needs: reflection on Heimdall's classes and its resources. In a native image JFR and the heap dump are unavailable, and `/heimdall/api/features` says so.
 
 `heimdall-core` alone keeps working exactly as before.
+
+### heimdall-spring-boot-starter
+
+For a Spring Boot 4 application (Spring MVC): add the starter and set `heimdall.enabled=true` (it is off unless set, because it shows the JVM's internals). Requests, traces and endpoint stats come from a servlet filter; method stats and spans from an aspect (add `spring-boot-starter-aspectj`) on the application's own beans (`heimdall.tracing.packages` to change which); the bean graph from the `ApplicationContext`. Set `heimdall.auth.token` (and `heimdall.auth.read-token`) to protect `/heimdall`. Pages Spring has no data for yet are hidden.
+
+```xml
+<dependency>
+    <groupId>io.github.fischerrobson</groupId>
+    <artifactId>heimdall-spring-boot-starter</artifactId>
+    <version>VERSION</version>
+</dependency>
+```
 
 ### heimdall-core
 
@@ -532,34 +546,13 @@ Heimdall's routes carry the `/heimdall/api` prefix themselves — it does not se
 
 ## Roadmap
 
-### Phase 2 — Bean monitoring
+Done: dashboard and JVM metrics, request/method tracing, endpoint stats, alerts, runtime controls, JFR, the Quarkus extension (native, Dev UI), `heimdall-hibernate`, `heimdall-health`, sign-in with the application's security, `heimdall-standalone`, the multi-instance hub with `heimdall-kubernetes`, and Heimdall Desktop. The detailed plan is in [PLANO.md](PLANO.md).
 
-**`@HeimdallMonitor` interceptor**
+Still to do:
 
-Annotate any CDI bean to enable method-level instrumentation. Heimdall intercepts every method call and records call count, average/min/max execution time, error count, and last called timestamp — all visible in the dashboard per bean and per method.
-
-```java
-@HeimdallMonitor
-@ApplicationScoped
-public class OrderService {
-    public Order createOrder(CreateOrderRequest req) { ... }
-}
-```
-
-Bean nodes in the dependency graph will be color-coded by health — green if healthy, amber if slow, red if errors detected.
-
-### Phase 8 — Spring Boot starter (`heimdall-spring`)
-
-A Spring Boot auto-configuration adapter that wires Heimdall into Spring applications. Uses `ApplicationContext` instead of `BeanManager` for bean graph, and Spring Boot Actuator endpoints for health integration.
-
-### Long term
-
-- GraalVM native image support
-- Multi-instance monitoring — observe multiple JVM processes from one dashboard
-- Heap dump trigger from the UI
-- Metrics export to CSV / JSON
-- Light theme toggle
-- `heimdall-standalone` — a thin wrapper that connects to a remote JMX or Actuator endpoint without being embedded in the target app
+- **Spring Boot starter** (`heimdall-spring-boot-starter`, in progress) — the same dashboard for Spring MVC applications: a servlet filter for traces and endpoint stats, an aspect for method stats, the bean graph from the `ApplicationContext`, Actuator for health. The framework-free part already lives in `heimdall-common`; the starter's API controller, auto-configuration and tests are missing.
+- **Finishing** — light theme, keyboard and contrast accessibility on charts and the flame graph, Agroal metric names checked against a real datasource, missing tests (exception mappers per resource, Redis/RabbitMQ detection through CDI).
+- **Later** — signed desktop installers and auto-update; live data from the selected instance inside the hub.
 
 ---
 

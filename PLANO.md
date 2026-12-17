@@ -176,11 +176,12 @@ Status: ☐ a fazer · ◐ em andamento · ☑ feito
   o modo completo pela API dela.
 - Builds para Windows, macOS e Linux no GitHub Actions; instaladores anexados à release.
 
-### Fase 23 — Spring Boot starter (P6) ☐
-- `heimdall-spring-boot-starter` usando o mesmo `heimdall-ui`. Métricas da JVM e
-  diagnósticos vêm da `JvmSource`. Traces via filtro de servlet/WebFlux, stats de métodos
-  via AOP, grafo de beans via `ApplicationContext`, Actuator como fonte de health e métricas.
-- Exige separar do core o que é Quarkus/CDI: módulo `heimdall-common`, sem framework.
+### Fase 23 — Spring Boot starter (P6) ✔
+- `heimdall-common` (sem framework): o código compartilhado, a UI, o `version.properties` e o índice jandex; o core estende suas classes base.
+- `heimdall-spring-boot-starter` (Spring Boot 4.2, Spring MVC): filtro de trace, aspect de stats de métodos, guard por token, coletor, WebSocket `/heimdall/ws/live`, controller da API (auth, features, métricas e histórico, traces, endpoints, grafo de beans do `ApplicationContext`, threads), forward do dashboard e auto-configuração (`heimdall.enabled=true`).
+- A UI esconde as páginas com `page.X=false` em `/features`; o starter desliga conns, runtime, metrics, errors, alerts, docker e database.
+- Testado por `HeimdallStarterTest` (token, features, traces, stats e grafo); CI e release incluem o starter.
+- Fica para depois: checks do Actuator, WebFlux, métricas do Micrometer, o que as páginas desligadas mostram.
 
 ### Fase 24 — Acabamento ☐
 - Tema claro (variáveis CSS e alternância salva).

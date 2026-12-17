@@ -1,4 +1,4 @@
-import { useState, useEffect, lazy, Suspense } from 'react'
+import { useState, useEffect, useContext, lazy, Suspense } from 'react'
 import { useLiveMetrics } from './hooks/useLiveMetrics'
 import type { BeanGraphData } from './pages/beans/BeansPage'
 import { useHashPage } from './hooks/useHashPage'
@@ -9,7 +9,7 @@ import { DashboardPage } from './pages/dashboard/DashboardPage'
 import { apiUrl } from './utils/api'
 import { HubInfo, InstanceSummary, dashboardUrl } from './types/hub'
 import { useAlerts } from './hooks/useAlerts'
-import { useFeature } from './hooks/useFeatures'
+import { useFeature, FeaturesContext } from './hooks/useFeatures'
 
 // the dashboard is the landing page and stays in the main bundle; the other pages are
 // split into their own chunks (BeansPage pulls in @xyflow/react) and load on first visit
@@ -54,6 +54,8 @@ export function App() {
   const jfr = useFeature('jfr')
   const alerts = useAlerts()
   const admin = useFeature('admin')
+  // a backend can switch a whole page off (the Spring starter has no connections page, say)
+  const featureFlags = useContext(FeaturesContext)
   // false in heimdall-standalone: Heimdall reads another JVM over JMX, so what can only be
   // seen from inside (requests, beans, logs, the app's metrics) is not there
   const agent = useFeature('agent')
@@ -185,7 +187,7 @@ export function App() {
             <div key={group} className="flex flex-col gap-1">
               <span className="font-mono text-gray-700 tracking-widest uppercase" style={{ fontSize: '9px' }}>{group}</span>
               <div className="flex gap-2">
-                {pages.filter(p => (p !== 'profiling' || jfr) && (p !== 'database' || hasDatabase) && (p !== 'checks' || hasChecks) && (p !== 'instances' || instances.length > 0) && (p !== 'kubernetes' || hasKubernetes) && (agent || !AGENT_PAGES.includes(p)) && (p !== 'jvms' || !agent)).map(p => (
+                {pages.filter(p => featureFlags[`page.${p}`] !== false && (p !== 'profiling' || jfr) && (p !== 'database' || hasDatabase) && (p !== 'checks' || hasChecks) && (p !== 'instances' || instances.length > 0) && (p !== 'kubernetes' || hasKubernetes) && (agent || !AGENT_PAGES.includes(p)) && (p !== 'jvms' || !agent)).map(p => (
                   <button
                     key={p}
                     onClick={() => setPage(p)}

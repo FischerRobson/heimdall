@@ -64,7 +64,7 @@ class TracingRulesTest {
     void theRegistryAlsoCapsBytes() {
         TraceRegistry registry = new TraceRegistry();
         registry.limit = 100;
-        registry.maxSize = new io.quarkus.runtime.configuration.MemorySize(java.math.BigInteger.valueOf(20_000));
+        registry.maxBytes = 20_000;
         for (int i = 0; i < 10; i++) {
             registry.add(HeimdallTrace.builder().id("t" + i).requestBody("x".repeat(4000)).build());
         }

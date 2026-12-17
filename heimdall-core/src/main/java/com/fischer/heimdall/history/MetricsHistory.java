@@ -1,59 +1,16 @@
 package com.fischer.heimdall.history;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedList;
-import java.util.List;
-
 @ApplicationScoped
-public class MetricsHistory {
+public class MetricsHistory extends SnapshotHistory {
 
-    @ConfigProperty(name = "heimdall.history.limit", defaultValue = "60")
-    int limit;
-
-    // minutes kept in the long, per-minute history (default: one hour)
-    @ConfigProperty(name = "heimdall.history.long-limit", defaultValue = "60")
-    int longLimit = 60;
-
-    private final MinuteAggregator minutes = new MinuteAggregator(60);
-
-    private final List<MetricsSnapshot> metricsSnapshotLinkedList;
-
-    public MetricsHistory() {
-        this.metricsSnapshotLinkedList = Collections.synchronizedList(new LinkedList<>());
+    @Inject
+    void configure(@ConfigProperty(name = "heimdall.history.limit", defaultValue = "60") int limit,
+                   @ConfigProperty(name = "heimdall.history.long-limit", defaultValue = "60") int longLimit) {
+        this.limit = limit;
+        this.longLimit = longLimit;
     }
-
-    public void add(MetricsSnapshot metricsSnapshot) {
-        // the size check and the removal must be one step; at least one snapshot is kept,
-        // since with a limit of 0 removeFirst() threw on an empty list on every collection
-        synchronized (metricsSnapshotLinkedList) {
-            while (metricsSnapshotLinkedList.size() >= Math.max(limit, 1)) {
-                metricsSnapshotLinkedList.removeFirst();
-            }
-            metricsSnapshotLinkedList.add(metricsSnapshot);
-            minutes.setLimit(longLimit);
-            minutes.add(metricsSnapshot);
-        }
-    }
-
-    /** One entry per minute, oldest first, up to heimdall.history.long-limit minutes. */
-    public List<AggregatedSnapshot> getPerMinute() {
-        synchronized (metricsSnapshotLinkedList) {
-            return minutes.getAll();
-        }
-    }
-
-    public List<MetricsSnapshot> getAll() {
-        // Collections.synchronizedList only makes individual calls atomic — iterating it
-        // (which is exactly what happens when this gets serialized) still needs external
-        // synchronization to be safe against a concurrent add()/removeFirst() from the
-        // scheduler thread. Return a snapshot copy instead of the live list.
-        synchronized (metricsSnapshotLinkedList) {
-            return new ArrayList<>(metricsSnapshotLinkedList);
-        }
-    }
-
 }

@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>io.github.fischerrobson</groupId>
+        <artifactId>heimdall</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+
+    <!--
+        What Heimdall is without a framework: the models the dashboard reads, the
+        histograms and rate windows, the alert engine, the JVM readers over a JvmSource,
+        and the built dashboard itself (META-INF/resources/heimdall). heimdall-core
+        (Quarkus) and heimdall-spring-boot-starter build on it. No CDI, no Quarkus, no Spring.
+    -->
+    <artifactId>heimdall-common</artifactId>
+    <name>Heimdall Common</name>
+    <description>Framework-free part of Heimdall shared by the Quarkus and Spring Boot integrations: models, statistics, JVM readers and the dashboard.</description>
+
+    <properties>
+        <ui.dir>${project.basedir}/../heimdall-ui</ui.dir>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-annotations</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <version>1.18.44</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+                <excludes>
+                    <exclude>META-INF/heimdall/version.properties</exclude>
+                </excludes>
+            </resource>
+            <!-- the only filtered file: carries the artifact version to /health (the
+                 release workflow sets it from the git tag before building) -->
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>true</filtering>
+                <includes>
+                    <include>META-INF/heimdall/version.properties</include>
+                </includes>
+            </resource>
+            <!-- the built dashboard, served by the host application at /heimdall/ -->
+            <resource>
+                <directory>${ui.dir}/dist</directory>
+                <targetPath>META-INF/resources/heimdall</targetPath>
+            </resource>
+        </resources>
+
+        <plugins>
+            <!-- an index, so Quarkus sees these classes (REST return types, native reflection) -->
+            <plugin>
+                <groupId>io.smallrye</groupId>
+                <artifactId>jandex-maven-plugin</artifactId>
+                <version>3.5.3</version>
+                <executions>
+                    <execution>
+                        <id>make-index</id>
+                        <goals>
+                            <goal>jandex</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- builds heimdall-ui (downloading its own Node) before resources are copied,
+                 so `mvn install` produces a jar with the dashboard inside.
+                 Skip with -Dskip.npm -Dskip.installnodenpm to reuse an existing dist/. -->
+            <plugin>
+                <groupId>com.github.eirslett</groupId>
+                <artifactId>frontend-maven-plugin</artifactId>
+                <version>1.15.1</version>
+                <configuration>
+                    <workingDirectory>${ui.dir}</workingDirectory>
+                    <installDirectory>${project.build.directory}</installDirectory>
+                    <nodeVersion>v24.22.1</nodeVersion>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>install-node-and-npm</id>
+                        <phase>generate-resources</phase>
+                        <goals>
+                            <goal>install-node-and-npm</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>npm-ci</id>
+                        <phase>generate-resources</phase>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <configuration>
+                            <arguments>ci</arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>npm-build</id>
+                        <phase>generate-resources</phase>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <configuration>
+                            <arguments>run build</arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

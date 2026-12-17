@@ -8,11 +8,12 @@ package com.fischer.heimdall.tracing;
  */
 public final class Heimdall {
 
-    private static volatile TraceContext traceContext;
+    private static volatile SpanAccess traceContext;
 
     private Heimdall() {}
 
-    static void register(TraceContext context) {
+    /** Called by the framework integration (heimdall-core, the Spring Boot starter). */
+    public static void register(SpanAccess context) {
         traceContext = context;
     }
 

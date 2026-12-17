@@ -43,6 +43,7 @@
     </issueManagement>
 
     <modules>
+        <module>heimdall-common</module>
         <module>heimdall-core</module>
         <module>heimdall-docker</module>
         <module>heimdall-cache</module>
@@ -51,6 +52,7 @@
         <module>heimdall-kubernetes</module>
         <module>heimdall-quarkus</module>
         <module>heimdall-quarkus-deployment</module>
+        <module>heimdall-spring-boot-starter</module>
         <module>heimdall-standalone</module>
         <!-- tests the extension in an application, also as a native image (-Pnative); not published -->
         <module>heimdall-quarkus-it</module>
@@ -84,6 +86,11 @@
                 <scope>import</scope>
             </dependency>
             <!-- heimdall modules available to each other -->
+            <dependency>
+                <groupId>io.github.fischerrobson</groupId>
+                <artifactId>heimdall-common</artifactId>
+                <version>${project.version}</version>
+            </dependency>
             <dependency>
                 <groupId>io.github.fischerrobson</groupId>
                 <artifactId>heimdall-core</artifactId>
@@ -193,7 +200,7 @@
         <!--
             Everything Maven Central needs on top of the normal build: javadoc jars, GPG
             signatures and the upload to the Central Portal. Only heimdall (this parent),
-            heimdall-core, heimdall-docker, heimdall-cache, heimdall-hibernate, heimdall-health, heimdall-kubernetes, heimdall-quarkus and heimdall-quarkus-deployment are published: the release
+            heimdall-common, heimdall-core, heimdall-docker, heimdall-cache, heimdall-hibernate, heimdall-health, heimdall-kubernetes, heimdall-quarkus, heimdall-quarkus-deployment and heimdall-spring-boot-starter are published: the release
             workflow builds just those (-pl ... -am), and the demo skips deploy anyway.
         -->
         <profile>
