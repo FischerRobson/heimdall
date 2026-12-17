@@ -148,3 +148,72 @@ jobs:
             heimdall-quarkus/target/heimdall-quarkus-$VERSION-sources.jar \
             heimdall-quarkus-deployment/target/heimdall-quarkus-deployment-$VERSION.jar \
             heimdall-quarkus-deployment/target/heimdall-quarkus-deployment-$VERSION-sources.jar
+
+  # Heimdall Desktop installers, built on each OS (a jlink runtime is per platform) and
+  # attached to the release. Unsigned: see heimdall-desktop/README.md.
+  desktop:
+    needs: release
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' }}
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            heimdall-ui/package-lock.json
+            heimdall-desktop/package-lock.json
+
+      - name: Version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$DRY_RUN" = true ]; then VERSION="$INPUT_VERSION"; else VERSION="${GITHUB_REF_NAME#v}"; fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Build heimdall-standalone
+        run: ./mvnw -B -ntp -pl heimdall-standalone -am package -DskipTests
+
+      - name: Build the installer
+        working-directory: heimdall-desktop
+        run: |
+          npm ci
+          npm version "$VERSION" --no-git-tag-version --allow-same-version
+          npm test
+          npm run dist
+
+      - name: Keep the installers (dry run)
+        if: env.DRY_RUN == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: heimdall-desktop-${{ matrix.os }}
+          path: |
+            heimdall-desktop/dist/*.AppImage
+            heimdall-desktop/dist/*.deb
+            heimdall-desktop/dist/*.exe
+            heimdall-desktop/dist/*.dmg
+
+      - name: Attach the installers to the release
+        if: env.DRY_RUN != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          shopt -s nullglob
+          gh release upload "$GITHUB_REF_NAME" --clobber heimdall-desktop/dist/*.{AppImage,deb,exe,dmg}

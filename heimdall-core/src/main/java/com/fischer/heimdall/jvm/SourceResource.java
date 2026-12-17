@@ -40,7 +40,14 @@ public class SourceResource {
                 view.put("vmVersion", runtime.getVmVersion());
                 view.put("pid", runtime.getPid());
                 view.put("startTime", runtime.getStartTime());
-            } catch (RuntimeException ignored) {
+                if (!source.local()) {
+                    // the JVM runs Heimdall itself: its own dashboard shows everything
+                    var name = new javax.management.ObjectName(Dashboard.NAME);
+                    if (source.connection().isRegistered(name)) {
+                        view.put("dashboardUrl", source.connection().getAttribute(name, "Url"));
+                    }
+                }
+            } catch (Exception ignored) {
                 // a remote JVM that went away between the two calls
             }
         }

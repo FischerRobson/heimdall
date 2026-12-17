@@ -135,6 +135,29 @@ Primeira fase do plano de execução dos itens P8–P13 e "Qualidade e projeto".
 - Página de traces: filtro "> X ms" e chips 2xx/3xx/4xx/5xx, combináveis com a busca, os filtros antigos e o filtro por endpoint; o export respeita todos.
 - Testes: `PathPatternsTest` e `ExcludePathsTest` (perfil com exclusões: sem trace, mas contado).
 
+### Fase 22 — Heimdall Desktop (PLANO.md)
+
+- **Standalone sem alvo**:
+  - `heimdall.standalone.target` virou opcional. Sem ele, a fonte fica "no JVM chosen" e a UI abre na página **JVMs**;
+  - `POST /heimdall/api/standalone/jvms` (admin) troca o alvo, mas **só para pids locais** listados pelo Attach API, e nunca o próprio processo. Host ou URL JMX só vêm da configuração: escolher pela API deixaria um chamador fazer o processo conectar em qualquer lugar, e o cliente JMX desserializa o que o servidor manda.
+- **MBean `com.fischer.heimdall:type=Dashboard`** (core):
+  - registrado no startup quando o Heimdall está ligado, com url, versão e se é protegido; `StandardMBean`, porque a classe registrada não segue o nome da interface;
+  - `/heimdall/api/source` de uma fonte remota traz o `dashboardUrl` quando o alvo roda Heimdall, e a página JVMs oferece o dashboard completo dele.
+- **`heimdall-desktop`** (Electron, fora do Maven):
+  - `main.js` sobe o standalone com o java do runtime embutido, em `127.0.0.1`, numa porta livre e com um token aleatório por execução, e faz o login na sessão da janela;
+  - links que não são dashboards locais abrem no navegador; janela com sandbox e contextIsolation;
+  - `scripts/prepare-resources.mjs` monta o runtime com `jdeps` mais os módulos que só aparecem por nome (attach, JMX RMI, JNDI RMI, JFR, crypto). O resultado tem 18 módulos e 135 MB;
+  - helpers testados com `node --test` (6 testes, sem Electron).
+- **Release**: o job `desktop` em matriz (Ubuntu, Windows, macOS) gera AppImage/deb, exe (NSIS) e dmg, anexados à release; no dry run, sobem como artefato. **Sem assinatura** por enquanto. No CI, os helpers rodam num job próprio. Dependabot passou a cobrir o npm do desktop.
+- **Validado localmente**:
+  - o standalone no runtime do jlink, sem alvo, lista o demo, anexa por pid (métricas do alvo), recusa um host (400) e mostra o `dashboardUrl` do demo;
+  - a UI é servida.
+  - O Electron em si não foi executado aqui (WSL, sem display); o build dos instaladores roda no CI.
+- **Pendente**:
+  - assinatura (Apple Developer ID e notarização; certificado Authenticode);
+  - auto-update;
+  - e2e da página JVMs: ela só aparece no standalone, e o e2e roda o demo. A cobertura vem dos testes de API do `StandaloneTest`.
+
 ### Fase 21 — Multi-instância (hub) e `heimdall-kubernetes` (PLANO.md)
 
 - **Hub no core** (`com.fischer.heimdall.hub`):

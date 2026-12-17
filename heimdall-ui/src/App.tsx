@@ -21,6 +21,7 @@ const EndpointsPage   = lazy(() => import('./pages/endpoints/EndpointsPage').the
 const MemoryPage      = lazy(() => import('./pages/memory/MemoryPage').then(m => ({ default: m.MemoryPage })))
 const RuntimePage     = lazy(() => import('./pages/runtime/RuntimePage').then(m => ({ default: m.RuntimePage })))
 const DiagnosticsPage = lazy(() => import('./pages/diagnostics/DiagnosticsPage').then(m => ({ default: m.DiagnosticsPage })))
+const JvmsPage        = lazy(() => import('./pages/jvms/JvmsPage').then(m => ({ default: m.JvmsPage })))
 const InstancesPage   = lazy(() => import('./pages/instances/InstancesPage').then(m => ({ default: m.InstancesPage })))
 const KubernetesPage  = lazy(() => import('./pages/kubernetes/KubernetesPage').then(m => ({ default: m.KubernetesPage })))
 const ChecksPage      = lazy(() => import('./pages/checks/ChecksPage').then(m => ({ default: m.ChecksPage })))
@@ -31,11 +32,11 @@ const AppMetricsPage  = lazy(() => import('./pages/appmetrics/AppMetricsPage').t
 const ProfilingPage   = lazy(() => import('./pages/profiling/ProfilingPage').then(m => ({ default: m.ProfilingPage })))
 const ThreadDumpPage  = lazy(() => import('./pages/threads/ThreadDumpPage').then(m => ({ default: m.ThreadDumpPage })))
 
-type Page = 'dashboard' | 'alerts' | 'runtime' | 'profiling' | 'metrics' | 'diagnostics' | 'errors' | 'database' | 'checks' | 'instances' | 'kubernetes' | 'memory' | 'docker' | 'beans' | 'trace' | 'endpoints' | 'conns' | 'threads'
+type Page = 'dashboard' | 'alerts' | 'runtime' | 'profiling' | 'metrics' | 'diagnostics' | 'errors' | 'database' | 'checks' | 'instances' | 'kubernetes' | 'jvms' | 'memory' | 'docker' | 'beans' | 'trace' | 'endpoints' | 'conns' | 'threads'
 
 // navigation, grouped so it still scans once more pages arrive
 const NAV: readonly { group: string, pages: readonly Page[] }[] = [
-  { group: 'overview', pages: ['dashboard', 'alerts'] },
+  { group: 'overview', pages: ['jvms', 'dashboard', 'alerts'] },
   { group: 'jvm', pages: ['memory', 'threads', 'diagnostics', 'profiling'] },
   { group: 'app', pages: ['endpoints', 'trace', 'errors', 'database', 'checks', 'beans', 'conns', 'metrics', 'runtime'] },
   { group: 'infra', pages: ['instances', 'kubernetes', 'docker'] },
@@ -57,12 +58,18 @@ export function App() {
   // seen from inside (requests, beans, logs, the app's metrics) is not there
   const agent = useFeature('agent')
   const [sourceName, setSourceName] = useState<string | null>(null)
+  const [sourceTick, setSourceTick] = useState(0)
   useEffect(() => {
     if (agent) return
     fetch(apiUrl('api/source')).then(res => (res.ok ? res.json() : null))
-      .then(source => setSourceName(source ? `${source.name}${source.connected ? '' : ' · unreachable'}` : null))
+      .then(source => {
+        setSourceName(source ? `${source.name}${source.connected ? '' : ' · unreachable'}` : null)
+        // nothing to show yet: start on the list of JVMs
+        if (source && !source.connected && page === 'dashboard') setPage('jvms')
+      })
       .catch(() => {})
-  }, [agent])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [agent, sourceTick])
   // the database page needs the optional heimdall-hibernate module
   const [hasDatabase, setHasDatabase] = useState(false)
   // and the health checks page, heimdall-health
@@ -178,7 +185,7 @@ export function App() {
             <div key={group} className="flex flex-col gap-1">
               <span className="font-mono text-gray-700 tracking-widest uppercase" style={{ fontSize: '9px' }}>{group}</span>
               <div className="flex gap-2">
-                {pages.filter(p => (p !== 'profiling' || jfr) && (p !== 'database' || hasDatabase) && (p !== 'checks' || hasChecks) && (p !== 'instances' || instances.length > 0) && (p !== 'kubernetes' || hasKubernetes) && (agent || !AGENT_PAGES.includes(p))).map(p => (
+                {pages.filter(p => (p !== 'profiling' || jfr) && (p !== 'database' || hasDatabase) && (p !== 'checks' || hasChecks) && (p !== 'instances' || instances.length > 0) && (p !== 'kubernetes' || hasKubernetes) && (agent || !AGENT_PAGES.includes(p)) && (p !== 'jvms' || !agent)).map(p => (
                   <button
                     key={p}
                     onClick={() => setPage(p)}
@@ -215,6 +222,7 @@ export function App() {
           {page === 'database' && <DatabasePage />}
           {page === 'checks' && <ChecksPage />}
           {page === 'instances' && <InstancesPage />}
+          {page === 'jvms' && <JvmsPage onConnected={() => setSourceTick(t => t + 1)} />}
           {page === 'kubernetes' && <KubernetesPage />}
           {page === 'alerts' && <AlertsPage data={alerts} />}
           {page === 'conns' && <ConnectionsPage />}

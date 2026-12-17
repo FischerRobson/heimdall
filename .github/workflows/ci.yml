@@ -131,6 +131,17 @@ jobs:
             heimdall-ui/test-results
             demo.log
 
+  desktop:
+    name: Desktop (helpers)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      # the helpers have no dependencies: no npm ci (which would download Electron)
+      - run: node --test heimdall-desktop/test/lib.test.js
+
   frontend:
     name: Frontend (Vite)
     runs-on: ubuntu-latest

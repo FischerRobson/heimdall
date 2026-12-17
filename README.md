@@ -42,6 +42,7 @@ heimdall/
 ├── heimdall-health/      ← optional library — the application's health checks (SmallRye Health)
 ├── heimdall-kubernetes/  ← optional library — instance discovery by label and pod details
 ├── heimdall-standalone/  ← the dashboard for any JVM, over JMX (an application, not a library)
+├── heimdall-desktop/     ← Heimdall Desktop: the standalone as an app, with its own Java runtime
 ├── heimdall-ui/          ← React + Vite dashboard (packaged into the heimdall-core jar)
 └── heimdall-demo/        ← example host application, used to develop and try Heimdall
 ```
@@ -127,11 +128,15 @@ java -Dheimdall.standalone.target=12345 -jar heimdall-standalone/target/heimdall
 # then http://localhost:9090/heimdall/
 ```
 
-`heimdall.standalone.target` is a pid on this machine (reached through the Attach API, same user; nothing to set on the target), `host:port` of a JVM started with `-Dcom.sun.management.jmxremote.port=...`, or a full `service:jmx:...` URL; `heimdall.standalone.username` and `.password` when the target asks for them. `GET /heimdall/api/standalone/jvms` lists the JVMs it could attach to. A lost target is retried every 5 seconds.
+`heimdall.standalone.target` is a pid on this machine (reached through the Attach API, same user; nothing to set on the target), `host:port` of a JVM started with `-Dcom.sun.management.jmxremote.port=...`, or a full `service:jmx:...` URL; `heimdall.standalone.username` and `.password` when the target asks for them. Without a target, the dashboard opens on **JVMs**, the list of local JVMs (`GET /heimdall/api/standalone/jvms`), where an admin picks one (`POST` with `{"pid": ...}`; only pids of this machine: a host or JMX URL comes from configuration only). A target that runs Heimdall itself registers the MBean `com.fischer.heimdall:type=Dashboard`, and the page links to its own, complete dashboard. A lost target is retried every 5 seconds.
 
 What it shows: the dashboard (memory, CPU, threads, GC events), memory pools, thread dumps, diagnostics (class histogram, VM flags, native memory) and the alerts on those. What only Heimdall inside the JVM can see (requests and traces, endpoint and method stats, errors, beans, logs and configuration, JFR, heap dumps and virtual thread dumps, which are files on the target's machine) is hidden. The header shows which JVM is being read. Like any prod-mode Heimdall, set `heimdall.auth.token`; sensitive features (e.g. `heimdall.features.heap-histogram`) stay off until turned on.
 
 Inside Heimdall, everything reads the JVM through `JvmSource`: `LocalJvmSource` (the platform MXBeans) by default, `RemoteJvmSource` (MXBean proxies over a JMX connection) in the standalone app.
+
+### heimdall-desktop
+
+**Heimdall Desktop** packages the standalone with a `jlink` runtime into an Electron app: it starts it on `127.0.0.1` with a token of its own and opens on the list of local JVMs. Installers for Linux, Windows and macOS are attached to each release. See [heimdall-desktop/README.md](heimdall-desktop/README.md).
 
 ### heimdall-ui
 
@@ -505,6 +510,7 @@ heimdall.alert.webhook.format=slack
 | GET | `/heimdall/api/connections` | Detected connection pools |
 | GET | `/heimdall/api/hub` | The watched instances side by side (`heimdall.hub.instances`, `heimdall-kubernetes`) |
 | GET | `/heimdall/api/kubernetes/pods` | The watched pods: limits, restarts, last termination, probes, events (`heimdall-kubernetes`) |
+| POST | `/heimdall/api/standalone/jvms` | Standalone: watch another local JVM, `{"pid": "12345"}` (admin) |
 | GET | `/heimdall/api/source` | The JVM being shown: `local`, name, whether it can be reached, pid, VM |
 | GET | `/heimdall/api/traces/settings` | Sample rate, the OpenTelemetry link template, whether OpenTelemetry is there, bytes held |
 | GET | `/heimdall/api/traces` | Recent request traces (Heimdall's own requests excluded) |

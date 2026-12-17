@@ -42,8 +42,11 @@ public class RemoteJvmSource implements JvmSource {
 
     private static final Logger LOG = Logger.getLogger(RemoteJvmSource.class);
 
+    // optional: without it the dashboard starts with the list of local JVMs to pick from
     @ConfigProperty(name = "heimdall.standalone.target")
-    String target;
+    Optional<String> configuredTarget;
+
+    private volatile String target;
 
     @ConfigProperty(name = "heimdall.standalone.username")
     Optional<String> username;
@@ -61,6 +64,11 @@ public class RemoteJvmSource implements JvmSource {
     private final Map<Class<?>, List<?>> proxyLists = new ConcurrentHashMap<>();
 
     void onStart(@Observes StartupEvent event) {
+        target = configuredTarget.map(String::trim).filter(t -> !t.isEmpty()).orElse(null);
+        if (target == null) {
+            LOG.info("Heimdall standalone: no heimdall.standalone.target; pick a JVM on the dashboard");
+            return;
+        }
         try {
             connection();
             LOG.infov("Heimdall standalone: watching {0}", name());
@@ -76,12 +84,38 @@ public class RemoteJvmSource implements JvmSource {
 
     @Override
     public String name() {
+        if (target == null) return "no JVM chosen";
         return displayName != null ? displayName : target;
+    }
+
+    public String target() {
+        return target;
+    }
+
+    /**
+     * Switches to a JVM on this machine, by pid. Only local pids: a host or JMX URL chosen
+     * through the API would let a caller make this process connect anywhere (and a JMX
+     * client deserializes what the server sends), so those come from configuration only.
+     */
+    public synchronized void select(String pid) throws IOException {
+        String p = pid == null ? "" : pid.trim();
+        boolean local = VirtualMachine.list().stream().anyMatch(vm -> vm.id().equals(p));
+        if (!local || String.valueOf(ProcessHandle.current().pid()).equals(p)) {
+            throw new IllegalArgumentException("not a JVM on this machine: " + pid);
+        }
+        gcEvents.stop();
+        drop();
+        target = p;
+        displayName = null;
+        connection();
+        gcEvents.start();
+        LOG.infov("Heimdall standalone: now watching {0}", name());
     }
 
     @Override
     public synchronized MBeanServerConnection connection() throws IOException {
         if (connection != null) return connection;
+        if (target == null) throw new IOException("no JVM chosen yet");
         JMXServiceURL url = new JMXServiceURL(serviceUrl());
         Map<String, Object> env = username.<Map<String, Object>>map(
                 u -> Map.of(JMXConnector.CREDENTIALS, new String[]{u, password.orElse("")})).orElse(Map.of());
@@ -96,6 +130,7 @@ public class RemoteJvmSource implements JvmSource {
     /** Checks the connection; reconnects and listens to GC again when it was lost. */
     @Scheduled(every = "5s", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void heartbeat() {
+        if (target == null) return;
         MBeanServerConnection current = connection;
         if (current != null) {
             try {

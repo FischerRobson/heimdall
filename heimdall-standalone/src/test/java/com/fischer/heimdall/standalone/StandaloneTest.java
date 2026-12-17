@@ -44,4 +44,18 @@ class StandaloneTest {
     void listsTheJvmsOnThisMachine() {
         given().get("/heimdall/api/standalone/jvms").then().statusCode(200);
     }
+
+    @Test
+    void onlyLocalPidsCanBeChosenThroughTheApi() {
+        given().contentType("application/json").body("{\"pid\":\"evil.example.com:1099\"}")
+                .post("/heimdall/api/standalone/jvms").then().statusCode(400);
+        given().contentType("application/json").body("{\"pid\":\"" + ProcessHandle.current().pid() + "\"}")
+                .post("/heimdall/api/standalone/jvms").then().statusCode(400);
+    }
+
+    @Test
+    void aJvmRunningHeimdallPointsToItsOwnDashboard() {
+        // the test JVM is "remote" here and runs Heimdall itself: its MBean is registered
+        given().get("/heimdall/api/source").then().body("dashboardUrl", endsWith("/heimdall/"));
+    }
 }

@@ -170,7 +170,7 @@ Status: ☐ a fazer · ◐ em andamento · ☑ feito
 - **`heimdall-kubernetes`**: descoberta por label, dados do pod (requests/limits,
   restarts, eventos) e probes.
 
-### Fase 22 — Heimdall Desktop (P7) ☐
+### Fase 22 — Heimdall Desktop (P7) ☑
 - Electron (ou Tauri) com o `heimdall-ui`, mais o `heimdall-standalone` empacotado com `jlink`.
 - Fluxo: lista de JVMs locais → conectar → dashboard. Se a JVM tem `heimdall-core`, usa
   o modo completo pela API dela.
