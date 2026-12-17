@@ -14,9 +14,8 @@ import io.quarkus.scheduler.Scheduled;
 import io.quarkus.websockets.next.OpenConnections;
 import io.quarkus.websockets.next.WebSocketConnection;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
+import lombok.RequiredArgsConstructor;
 import org.jboss.logging.Logger;
-
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +25,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 @ApplicationScoped
+@RequiredArgsConstructor
 public class LiveHub {
     private static final Logger LOG = Logger.getLogger(LiveHub.class);
 
@@ -46,26 +46,16 @@ public class LiveHub {
         }
     }
 
-    @Inject
-    OpenConnections connections;
-    @Inject
-    ObjectMapper mapper;
-    @Inject
-    HeimdallSettings settings;
-    @Inject
-    MetricsHistory history;
-    @Inject
-    AlertsResource alerts;
-    @Inject
-    EventLog events;
-    @Inject
-    TraceRegistry traces;
-    @Inject
-    ErrorRegistry errors;
-    @Inject
-    EndpointStatsRegistry endpoints;
-    @Inject
-    MethodStatsRegistry methods;
+    private final OpenConnections connections;
+    private final ObjectMapper mapper;
+    private final HeimdallSettings settings;
+    private final MetricsHistory history;
+    private final AlertsResource alerts;
+    private final EventLog events;
+    private final TraceRegistry traces;
+    private final ErrorRegistry errors;
+    private final EndpointStatsRegistry endpoints;
+    private final MethodStatsRegistry methods;
 
     private final Map<String, Set<Channel>> subscriptions = new ConcurrentHashMap<>();
     private long traceCursor = -1;

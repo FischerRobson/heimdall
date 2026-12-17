@@ -1,19 +1,18 @@
 package com.fischer.heimdall.jvm;
 
-import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
-
+import lombok.RequiredArgsConstructor;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 @Path("/heimdall/api/source")
 @Produces(MediaType.APPLICATION_JSON)
+@RequiredArgsConstructor
 public class SourceResource {
-    @Inject
-    JvmSource source;
+    private final JvmSource source;
 
     @GET
     public Map<String, Object> source() {

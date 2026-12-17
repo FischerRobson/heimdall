@@ -8,14 +8,9 @@ import io.quarkus.runtime.StartupEvent;
 import io.quarkus.scheduler.Scheduled;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
-import jakarta.inject.Inject;
+import lombok.RequiredArgsConstructor;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
-
-import javax.management.MBeanServerConnection;
-import javax.management.remote.JMXConnector;
-import javax.management.remote.JMXConnectorFactory;
-import javax.management.remote.JMXServiceURL;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.lang.management.ManagementFactory;
@@ -24,8 +19,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import javax.management.MBeanServerConnection;
+import javax.management.remote.JMXConnector;
+import javax.management.remote.JMXConnectorFactory;
+import javax.management.remote.JMXServiceURL;
 
 @ApplicationScoped
+@RequiredArgsConstructor
 public class RemoteJvmSource implements JvmSource {
     private static final Logger LOG = Logger.getLogger(RemoteJvmSource.class);
 
@@ -40,8 +40,7 @@ public class RemoteJvmSource implements JvmSource {
     @ConfigProperty(name = "heimdall.standalone.password")
     Optional<String> password;
 
-    @Inject
-    GcEventListener gcEvents;
+    private final GcEventListener gcEvents;
 
     private volatile JMXConnector connector;
     private volatile MBeanServerConnection connection;

@@ -4,13 +4,14 @@ import com.fischer.heimdall.jvm.JvmSource;
 import com.fischer.heimdall.tracing.HeimdallMonitor;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import lombok.RequiredArgsConstructor;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 @ApplicationScoped
 @HeimdallMonitor
+@RequiredArgsConstructor
 public class ThreadDumpService extends ThreadDumps {
-    @Inject
-    ThreadDumpHistory history;
+    private final ThreadDumpHistory history;
 
     @Inject
     void configure(JvmSource source,

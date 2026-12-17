@@ -10,9 +10,8 @@ import io.fabric8.kubernetes.api.model.Probe;
 import io.fabric8.kubernetes.api.model.Quantity;
 import io.fabric8.kubernetes.client.KubernetesClient;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
+import lombok.RequiredArgsConstructor;
 import org.jboss.logging.Logger;
-
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -20,16 +19,15 @@ import java.util.List;
 import java.util.Map;
 
 @ApplicationScoped
+@RequiredArgsConstructor
 public class KubernetesService implements InstanceProvider {
     private static final Logger LOG = Logger.getLogger(KubernetesService.class);
     static final long CACHE_MS = 10_000;
     static final int EVENTS_PER_POD = 10;
 
-    @Inject
-    KubernetesClient client;
+    private final KubernetesClient client;
 
-    @Inject
-    KubernetesSettings settings;
+    private final KubernetesSettings settings;
 
     private volatile List<Pod> cachedPods = List.of();
     private volatile long cachedAt;

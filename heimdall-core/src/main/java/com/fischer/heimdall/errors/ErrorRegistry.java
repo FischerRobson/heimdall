@@ -8,9 +8,8 @@ import io.quarkus.runtime.ShutdownEvent;
 import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
-import jakarta.inject.Inject;
+import lombok.RequiredArgsConstructor;
 import org.jboss.logmanager.LogContext;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -26,6 +25,7 @@ import java.util.logging.Level;
 import java.util.logging.LogRecord;
 
 @ApplicationScoped
+@RequiredArgsConstructor
 public class ErrorRegistry {
     static final int MAX_GROUPS = 200;
     static final int MAX_TRACES = 20;
@@ -38,11 +38,9 @@ public class ErrorRegistry {
             "kotlin.", "scala.", "org.apache."
     };
 
-    @Inject
-    HeimdallSettings settings;
+    private final HeimdallSettings settings;
 
-    @Inject
-    EventLog events;
+    private final EventLog events;
 
     private final AtomicLong ids = new AtomicLong();
 

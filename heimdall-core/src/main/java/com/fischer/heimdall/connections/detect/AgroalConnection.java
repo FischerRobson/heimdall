@@ -2,27 +2,26 @@ package com.fischer.heimdall.connections.detect;
 
 import com.fischer.heimdall.connections.ConnectionInfo;
 import com.fischer.heimdall.connections.ConnectionStatus;
+import com.fischer.heimdall.tracing.HeimdallMonitor;
 import io.micrometer.core.instrument.Measurement;
 import io.micrometer.core.instrument.Meter;
 import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Instance;
-import jakarta.inject.Inject;
+import lombok.RequiredArgsConstructor;
 import org.eclipse.microprofile.config.ConfigProvider;
-import com.fischer.heimdall.tracing.HeimdallMonitor;
-
 import java.time.Instant;
 import java.util.*;
 
 @ApplicationScoped
 @HeimdallMonitor
+@RequiredArgsConstructor
 public class AgroalConnection {
     private static final String METRIC_PREFIX = "agroal.";
     private static final String DEFAULT_DATASOURCE = "<default>";
     private static final int DEFAULT_MAX_SIZE = 20;
 
-    @Inject
-    Instance<MeterRegistry> meterRegistry;
+    private final Instance<MeterRegistry> meterRegistry;
 
     public void detect(List<ConnectionInfo> connectionInfoList) {
         if (!meterRegistry.isResolvable()) return;

@@ -2,18 +2,17 @@ package com.fischer.heimdall.appchecks;
 
 import com.fischer.heimdall.alerts.AlertRule;
 import com.fischer.heimdall.alerts.AlertSource;
-import com.fischer.heimdall.runtime.ConfigResource;
 import com.fischer.heimdall.config.HeimdallSettings;
 import com.fischer.heimdall.events.EventLog;
+import com.fischer.heimdall.runtime.ConfigResource;
 import io.quarkus.scheduler.Scheduled;
 import io.smallrye.health.SmallRyeHealth;
 import io.smallrye.health.SmallRyeHealthReporter;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import jakarta.json.JsonObject;
 import jakarta.json.JsonValue;
+import lombok.RequiredArgsConstructor;
 import org.jboss.logging.Logger;
-
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -23,18 +22,16 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 @ApplicationScoped
+@RequiredArgsConstructor
 public class HealthMonitor implements AlertSource {
     private static final Logger LOG = Logger.getLogger(HealthMonitor.class);
     static final int HISTORY = 200;
 
-    @Inject
-    SmallRyeHealthReporter reporter;
+    private final SmallRyeHealthReporter reporter;
 
-    @Inject
-    HeimdallSettings settings;
+    private final HeimdallSettings settings;
 
-    @Inject
-    EventLog events;
+    private final EventLog events;
 
     private final Map<String, HealthCheckState> checks = new LinkedHashMap<>();
     private final Deque<HealthChange> history = new ArrayDeque<>();

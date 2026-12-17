@@ -2,14 +2,11 @@ package com.fischer.heimdall.connections.detect;
 
 import com.fischer.heimdall.connections.ConnectionInfo;
 import com.fischer.heimdall.connections.ConnectionStatus;
+import com.fischer.heimdall.tracing.HeimdallMonitor;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.spi.BeanManager;
-import jakarta.inject.Inject;
+import lombok.RequiredArgsConstructor;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
-import com.fischer.heimdall.tracing.HeimdallMonitor;
-
-import javax.management.MBeanServer;
-import javax.management.ObjectName;
 import java.lang.management.ManagementFactory;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -18,17 +15,19 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
+import javax.management.MBeanServer;
+import javax.management.ObjectName;
 
 @ApplicationScoped
 @HeimdallMonitor
+@RequiredArgsConstructor
 public class RabbitMQConnection {
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(2);
     private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(2))
             .build();
 
-    @Inject
-    BeanManager beanManager;
+    private final BeanManager beanManager;
 
     @ConfigProperty(name = "rabbitmq-host")
     Optional<String> rabbitHost;

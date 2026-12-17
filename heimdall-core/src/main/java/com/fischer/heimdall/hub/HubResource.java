@@ -1,19 +1,18 @@
 package com.fischer.heimdall.hub;
 
-import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
-
+import lombok.RequiredArgsConstructor;
 import java.util.List;
 import java.util.Map;
 
 @Path("/heimdall/api/hub")
 @Produces(MediaType.APPLICATION_JSON)
+@RequiredArgsConstructor
 public class HubResource {
-    @Inject
-    HubService hub;
+    private final HubService hub;
 
     @GET
     public Map<String, Object> hub() {

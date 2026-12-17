@@ -5,19 +5,18 @@ import com.fischer.heimdall.tracing.HeimdallSpan;
 import com.fischer.heimdall.tracing.HeimdallTrace;
 import com.fischer.heimdall.tracing.TraceListener;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
+import lombok.RequiredArgsConstructor;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
-
 import java.util.HashMap;
 import java.util.Map;
 
 @ApplicationScoped
+@RequiredArgsConstructor
 public class NPlusOneDetector implements TraceListener {
     @ConfigProperty(name = "heimdall.hibernate.n-plus-one-threshold", defaultValue = "5")
     int threshold;
 
-    @Inject
-    ErrorRegistry errors;
+    private final ErrorRegistry errors;
 
     @Override
     public void completed(HeimdallTrace trace) {

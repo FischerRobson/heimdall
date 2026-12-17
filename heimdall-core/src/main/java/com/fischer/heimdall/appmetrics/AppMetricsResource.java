@@ -13,14 +13,13 @@ import io.micrometer.core.instrument.Tag;
 import io.micrometer.core.instrument.TimeGauge;
 import io.micrometer.core.instrument.Timer;
 import jakarta.enterprise.inject.Instance;
-import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-
+import lombok.RequiredArgsConstructor;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -31,9 +30,9 @@ import java.util.concurrent.TimeUnit;
 
 @Path("/heimdall/api/app-metrics")
 @Produces(MediaType.APPLICATION_JSON)
+@RequiredArgsConstructor
 public class AppMetricsResource {
-    @Inject
-    Instance<MeterRegistry> registries;
+    private final Instance<MeterRegistry> registries;
 
     public record MeterInfo(String name, String type, String unit, String description, Map<String, String> tags) {}
 

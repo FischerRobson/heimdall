@@ -1,22 +1,20 @@
 package com.fischer.heimdall.kubernetes;
 
-import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
-
+import lombok.RequiredArgsConstructor;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 @Path("/heimdall/api/kubernetes")
 @Produces(MediaType.APPLICATION_JSON)
+@RequiredArgsConstructor
 public class KubernetesResource {
-    @Inject
-    KubernetesService kubernetes;
+    private final KubernetesService kubernetes;
 
-    @Inject
-    KubernetesSettings settings;
+    private final KubernetesSettings settings;
 
     @GET
     @Path("/pods")

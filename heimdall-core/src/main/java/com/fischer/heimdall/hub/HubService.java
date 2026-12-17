@@ -4,9 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Instance;
-import jakarta.inject.Inject;
+import lombok.RequiredArgsConstructor;
 import org.jboss.logging.Logger;
-
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -20,16 +19,15 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 @ApplicationScoped
+@RequiredArgsConstructor
 public class HubService {
     private static final Logger LOG = Logger.getLogger(HubService.class);
     static final Duration TIMEOUT = Duration.ofSeconds(3);
     static final long CACHE_MS = 2_000;
 
-    @Inject
-    Instance<InstanceProvider> providers;
+    private final Instance<InstanceProvider> providers;
 
-    @Inject
-    ObjectMapper mapper;
+    private final ObjectMapper mapper;
 
     private final HttpClient http = HttpClient.newBuilder()
             .connectTimeout(TIMEOUT)

@@ -1,6 +1,5 @@
 package com.fischer.heimdall.hibernate;
 
-import jakarta.inject.Inject;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
@@ -8,20 +7,19 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
+import lombok.RequiredArgsConstructor;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
-
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 @Path("/heimdall/api/database")
 @Produces(MediaType.APPLICATION_JSON)
+@RequiredArgsConstructor
 public class DatabaseResource {
-    @Inject
-    SessionFactory sessionFactory;
+    private final SessionFactory sessionFactory;
 
-    @Inject
-    SqlRecorder recorder;
+    private final SqlRecorder recorder;
 
     @GET
     public Map<String, Object> database(@QueryParam("top") @DefaultValue("20") int top) {

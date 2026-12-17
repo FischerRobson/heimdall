@@ -1,26 +1,24 @@
 package com.fischer.heimdall.tracing;
 
 import com.fischer.heimdall.config.HeimdallSettings;
-import jakarta.inject.Inject;
 import jakarta.ws.rs.client.ClientRequestContext;
 import jakarta.ws.rs.client.ClientRequestFilter;
 import jakarta.ws.rs.client.ClientResponseContext;
 import jakarta.ws.rs.client.ClientResponseFilter;
 import jakarta.ws.rs.ext.Provider;
-
+import lombok.RequiredArgsConstructor;
 import java.net.URI;
 import java.util.UUID;
 
 @Provider
+@RequiredArgsConstructor
 public class OutgoingCallFilter implements ClientRequestFilter, ClientResponseFilter {
     private static final String SPAN = "heimdall.span";
     private static final String START = "heimdall.start";
 
-    @Inject
-    TraceContext traceContext;
+    private final TraceContext traceContext;
 
-    @Inject
-    HeimdallSettings settings;
+    private final HeimdallSettings settings;
 
     @Override
     public void filter(ClientRequestContext request) {

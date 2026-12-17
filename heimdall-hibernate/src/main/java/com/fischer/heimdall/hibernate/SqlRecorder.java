@@ -7,8 +7,7 @@ import com.fischer.heimdall.tracing.HeimdallTrace;
 import com.fischer.heimdall.tracing.TraceContext;
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
-
+import lombok.RequiredArgsConstructor;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -17,17 +16,16 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 @ApplicationScoped
+@RequiredArgsConstructor
 public class SqlRecorder {
     static final int MAX_STATEMENTS = 500;
     private static final int MAX_SPAN_SQL = 500;
 
     private static volatile SqlRecorder instance;
 
-    @Inject
-    HeimdallSettings settings;
+    private final HeimdallSettings settings;
 
-    @Inject
-    TraceContext traceContext;
+    private final TraceContext traceContext;
 
     private final ThreadLocal<Pending> pending = new ThreadLocal<>();
     private final Map<String, Counter> statements = new ConcurrentHashMap<>();

@@ -1,20 +1,19 @@
 package com.fischer.heimdall.appchecks;
 
-import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
-
+import lombok.RequiredArgsConstructor;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 @Path("/heimdall/api/checks")
 @Produces(MediaType.APPLICATION_JSON)
+@RequiredArgsConstructor
 public class ChecksResource {
-    @Inject
-    HealthMonitor monitor;
+    private final HealthMonitor monitor;
 
     @GET
     public Map<String, Object> health(@QueryParam("refresh") boolean refresh) {

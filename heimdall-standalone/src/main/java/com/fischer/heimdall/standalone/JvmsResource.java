@@ -1,23 +1,22 @@
 package com.fischer.heimdall.standalone;
 
 import com.sun.tools.attach.VirtualMachine;
-import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
-import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
-
+import jakarta.ws.rs.core.Response;
+import lombok.RequiredArgsConstructor;
 import java.util.List;
 import java.util.Map;
 
 @Path("/heimdall/api/standalone/jvms")
 @Produces(MediaType.APPLICATION_JSON)
+@RequiredArgsConstructor
 public class JvmsResource {
-    @Inject
-    RemoteJvmSource source;
+    private final RemoteJvmSource source;
 
     public record Choice(String pid) {}
 

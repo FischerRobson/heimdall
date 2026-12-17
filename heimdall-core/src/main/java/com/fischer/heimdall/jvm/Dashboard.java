@@ -7,20 +7,19 @@ import io.quarkus.runtime.ShutdownEvent;
 import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
-import jakarta.inject.Inject;
+import lombok.RequiredArgsConstructor;
 import org.eclipse.microprofile.config.ConfigProvider;
 import org.jboss.logging.Logger;
-
-import javax.management.ObjectName;
 import java.lang.management.ManagementFactory;
+import javax.management.ObjectName;
 
 @ApplicationScoped
+@RequiredArgsConstructor
 public class Dashboard implements DashboardMBean {
     public static final String NAME = "com.fischer.heimdall:type=Dashboard";
     private static final Logger LOG = Logger.getLogger(Dashboard.class);
 
-    @Inject
-    HeimdallSettings settings;
+    private final HeimdallSettings settings;
 
     private volatile String url;
 

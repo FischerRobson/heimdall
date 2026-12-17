@@ -7,10 +7,9 @@ import io.quarkus.runtime.StartupEvent;
 import io.quarkus.scheduler.Scheduled;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
-import jakarta.inject.Inject;
+import lombok.RequiredArgsConstructor;
 import org.jboss.logmanager.ExtLogRecord;
 import org.jboss.logmanager.LogContext;
-
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.ArrayDeque;
@@ -23,17 +22,16 @@ import java.util.logging.Handler;
 import java.util.logging.LogRecord;
 
 @ApplicationScoped
+@RequiredArgsConstructor
 public class LogCapture {
     static final int CAPACITY = 1000;
     private static final int MAX_MESSAGE = 4000;
     private static final int MAX_STACK = 8000;
     private static final String[] IGNORED = {"com.fischer.heimdall.", "io.quarkus.websockets"};
 
-    @Inject
-    HeimdallSettings settings;
+    private final HeimdallSettings settings;
 
-    @Inject
-    LogBroadcaster broadcaster;
+    private final LogBroadcaster broadcaster;
 
     private final AtomicLong seq = new AtomicLong();
     private final Deque<LogEntry> entries = new ArrayDeque<>();

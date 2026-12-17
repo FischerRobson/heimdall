@@ -5,16 +5,17 @@ import com.fischer.heimdall.connections.ConnectionsService;
 import com.fischer.heimdall.endpoints.EndpointStatsRegistry;
 import com.fischer.heimdall.endpoints.EndpointStatsView;
 import com.fischer.heimdall.events.EventLog;
+import com.fischer.heimdall.jvm.JvmSource;
 import com.fischer.heimdall.metrics.Metrics;
 import com.fischer.heimdall.stats.LatencyHistogram;
 import io.quarkus.runtime.configuration.DurationConverter;
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
+import jakarta.enterprise.inject.Instance;
+import lombok.RequiredArgsConstructor;
 import org.eclipse.microprofile.config.Config;
 import org.eclipse.microprofile.config.ConfigProvider;
 import org.jboss.logging.Logger;
-
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.EnumMap;
@@ -23,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 
 @ApplicationScoped
+@RequiredArgsConstructor
 public class AlertService {
     private static final Logger LOG = Logger.getLogger(AlertService.class);
 
@@ -31,23 +33,17 @@ public class AlertService {
     static final long MIN_CALLS_FOR_P95 = 10;
     static final double MIN_CALLS_FOR_ERROR_RATE = 10;
 
-    @Inject
-    EndpointStatsRegistry endpoints;
+    private final EndpointStatsRegistry endpoints;
 
-    @Inject
-    ConnectionsService connections;
+    private final ConnectionsService connections;
 
-    @Inject
-    EventLog events;
+    private final EventLog events;
 
-    @Inject
-    AlertNotifier notifier;
+    private final AlertNotifier notifier;
 
-    @Inject
-    com.fischer.heimdall.jvm.JvmSource source;
+    private final JvmSource source;
 
-    @Inject
-    jakarta.enterprise.inject.Instance<AlertSource> sources;
+    private final Instance<AlertSource> sources;
 
     private final AlertEngine engine = new AlertEngine();
     private final Map<AlertRule, RuleConfig> rules = new EnumMap<>(AlertRule.class);
