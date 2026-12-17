@@ -21,7 +21,7 @@ public class ChecksResource {
     private final HealthMonitor monitor;
 
     @GET
-    public Map<String, Object> health(@QueryParam("refresh") boolean refresh) {
+    public Response health(@QueryParam("refresh") boolean refresh) {
         if (refresh || monitor.readAt() == 0) monitor.refresh();
         Map<String, Object> view = new LinkedHashMap<>();
         var checks = monitor.checks();
@@ -29,7 +29,7 @@ public class ChecksResource {
         view.put("readAt", monitor.readAt());
         view.put("checks", checks);
         view.put("history", monitor.history());
-        return view;
+        return Response.ok(view).build();
     }
 
     @ServerExceptionMapper

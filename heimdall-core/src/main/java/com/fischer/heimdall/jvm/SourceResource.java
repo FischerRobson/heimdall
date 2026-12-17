@@ -21,7 +21,7 @@ public class SourceResource {
     private final JvmSource source;
 
     @GET
-    public Map<String, Object> source() {
+    public Response source() {
         Map<String, Object> view = new LinkedHashMap<>();
         view.put("local", source.local());
         view.put("name", source.name());
@@ -52,7 +52,7 @@ public class SourceResource {
             } catch (Exception ignored) {
             }
         }
-        return view;
+        return Response.ok(view).build();
     }
 
     @ServerExceptionMapper

@@ -35,7 +35,7 @@ public class AuthResource {
 
     @GET
     @Path("/status")
-    public Map<String, Object> status(@Context HttpHeaders headers, @Context RoutingContext rc) {
+    public Response status(@Context HttpHeaders headers, @Context RoutingContext rc) {
         if (settings.applicationSecurity()) {
             Object role = rc == null ? null : rc.get(Role.KEY);
             Map<String, Object> status = new LinkedHashMap<>();
@@ -44,10 +44,10 @@ public class AuthResource {
             status.put("authenticated", role instanceof Role);
             status.put("role", role instanceof Role r ? r.key() : null);
             status.put("user", HeimdallGuard.user(rc));
-            return status;
+            return Response.ok(status).build();
         }
         if (!sessionTokens.required()) {
-            return Map.of("required", false, "authenticated", true, "role", Role.ADMIN.key());
+            return Response.ok(Map.of("required", false, "authenticated", true, "role", Role.ADMIN.key())).build();
         }
         var cookie = headers.getCookies().get(SessionTokens.COOKIE);
         Optional<Role> role = cookie == null ? Optional.empty() : sessionTokens.sessionRole(cookie.getValue());
@@ -56,7 +56,7 @@ public class AuthResource {
         status.put("mode", "token");
         status.put("authenticated", role.isPresent());
         status.put("role", role.map(Role::key).orElse(null));
-        return status;
+        return Response.ok(status).build();
     }
 
     @POST

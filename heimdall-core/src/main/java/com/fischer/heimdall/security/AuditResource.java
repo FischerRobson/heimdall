@@ -19,8 +19,8 @@ public class AuditResource {
     private final AuditLog audit;
 
     @GET
-    public List<AuditEntry> recent() {
-        return audit.recent();
+    public Response recent() {
+        return Response.ok(audit.recent()).build();
     }
 
     @ServerExceptionMapper

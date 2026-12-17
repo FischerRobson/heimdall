@@ -20,9 +20,9 @@ public class HubResource {
     private final HubService hub;
 
     @GET
-    public Map<String, Object> hub() {
+    public Response hub() {
         List<InstanceSummary> instances = hub.summaries();
-        return Map.of("enabled", !instances.isEmpty(), "instances", instances);
+        return Response.ok(Map.of("enabled", !instances.isEmpty(), "instances", instances)).build();
     }
 
     @ServerExceptionMapper

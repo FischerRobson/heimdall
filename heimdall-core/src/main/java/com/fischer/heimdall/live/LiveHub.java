@@ -2,7 +2,7 @@ package com.fischer.heimdall.live;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fischer.heimdall.alerts.Alert;
-import com.fischer.heimdall.alerts.AlertsResource;
+import com.fischer.heimdall.alerts.AlertsView;
 import com.fischer.heimdall.beans.MethodStatsRegistry;
 import com.fischer.heimdall.config.HeimdallSettings;
 import com.fischer.heimdall.endpoints.EndpointStatsRegistry;
@@ -51,7 +51,7 @@ public class LiveHub {
     private final ObjectMapper mapper;
     private final HeimdallSettings settings;
     private final MetricsHistory history;
-    private final AlertsResource alerts;
+    private final AlertsView alerts;
     private final EventLog events;
     private final TraceRegistry traces;
     private final ErrorRegistry errors;
@@ -87,7 +87,7 @@ public class LiveHub {
     private Object initialState(Channel channel) {
         return switch (channel) {
             case METRICS -> history.getAll();
-            case ALERTS -> alerts.alerts();
+            case ALERTS -> alerts.snapshot();
             case EVENTS -> events.since(0);
             case TRACES -> traces.getAll();
             case ERRORS -> errors.list();
@@ -110,7 +110,7 @@ public class LiveHub {
         publish(Channel.ENDPOINTS, this::endpointStats);
         publish(Channel.BEANS, this::beans);
         if (wanted(Channel.ALERTS)) {
-            Map<String, Object> view = alerts.alerts();
+            Map<String, Object> view = alerts.snapshot();
             String signature = signature(view);
             if (!signature.equals(alertsSignature)) {
                 alertsSignature = signature;

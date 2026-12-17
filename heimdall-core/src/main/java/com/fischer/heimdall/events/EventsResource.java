@@ -21,8 +21,8 @@ public class EventsResource {
     private final EventLog events;
 
     @GET
-    public List<HeimdallEvent> list(@QueryParam("since") @DefaultValue("0") long since) {
-        return events.since(since);
+    public Response list(@QueryParam("since") @DefaultValue("0") long since) {
+        return Response.ok(events.since(since)).build();
     }
 
     @ServerExceptionMapper

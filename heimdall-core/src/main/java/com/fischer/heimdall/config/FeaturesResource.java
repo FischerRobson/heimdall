@@ -25,7 +25,7 @@ public class FeaturesResource {
     private final JvmSource source;
 
     @GET
-    public Map<String, Boolean> features() {
+    public Response features() {
         Map<String, Boolean> features = new LinkedHashMap<>(settings.features());
         boolean admin = Role.of(request.getCurrent()) == Role.ADMIN;
         features.put("admin", admin);
@@ -43,7 +43,7 @@ public class FeaturesResource {
                 if (feature.action()) features.put(feature.key(), false);
             }
         }
-        return features;
+        return Response.ok(features).build();
     }
 
     @ServerExceptionMapper

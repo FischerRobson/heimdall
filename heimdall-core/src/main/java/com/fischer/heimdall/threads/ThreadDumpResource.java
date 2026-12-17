@@ -30,15 +30,15 @@ public class ThreadDumpResource {
     @GET
     @Path("/dumps")
     @Produces(MediaType.APPLICATION_JSON)
-    public List<ThreadDumpSummary> history() {
-        return threadDumpHistory.summaries();
+    public Response history() {
+        return Response.ok(threadDumpHistory.summaries()).build();
     }
 
     @GET
     @Path("/dumps/{id}")
     @Produces(MediaType.APPLICATION_JSON)
-    public ThreadDump byId(@PathParam("id") String id) {
-        return threadDumpHistory.get(id).orElseThrow(NotFoundException::new);
+    public Response byId(@PathParam("id") String id) {
+        return Response.ok(threadDumpHistory.get(id).orElseThrow(NotFoundException::new)).build();
     }
 
     @ServerExceptionMapper

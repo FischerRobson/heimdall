@@ -30,35 +30,35 @@ public class TraceResource {
 
     @GET
     @Produces(MediaType.APPLICATION_JSON)
-    public List<HeimdallTrace> getTraces() {
-        return traceRegistry.getAll();
+    public Response getTraces() {
+        return Response.ok(traceRegistry.getAll()).build();
     }
 
     @GET
     @Path("/settings")
     @Produces(MediaType.APPLICATION_JSON)
-    public Map<String, Object> settings() {
+    public Response settings() {
         Map<String, Object> view = new LinkedHashMap<>();
         view.put("sampleRate", sampleRate);
 
         view.put("otelLink", otelLink.orElse(null));
         view.put("openTelemetry", OtelBridge.present());
         view.put("bytes", traceRegistry.bytes());
-        return view;
+        return Response.ok(view).build();
     }
 
     @GET
     @Path("/errors")
     @Produces(MediaType.APPLICATION_JSON)
-    public List<HeimdallTrace> getErrors() {
-        return traceRegistry.getErrors();
+    public Response getErrors() {
+        return Response.ok(traceRegistry.getErrors()).build();
     }
 
     @GET
     @Path("/method/{method}")
     @Produces(MediaType.APPLICATION_JSON)
-    public List<HeimdallTrace> getByMethod(@PathParam("method") String method) {
-        return traceRegistry.getByMethod(method);
+    public Response getByMethod(@PathParam("method") String method) {
+        return Response.ok(traceRegistry.getByMethod(method)).build();
     }
 
     @ServerExceptionMapper

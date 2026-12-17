@@ -36,12 +36,12 @@ public class CacheResource {
     public record CacheView(String name, Long size) {}
 
     @GET
-    public Map<String, Object> caches() {
+    public Response caches() {
         List<CacheView> caches = cacheManager.getCacheNames().stream()
                 .sorted()
                 .map(name -> new CacheView(name, cacheManager.getCache(name).map(CacheResource::size).orElse(null)))
                 .toList();
-        return Map.of("canInvalidate", settings.isOn(Feature.CACHE_CONTROL), "caches", caches);
+        return Response.ok(Map.of("canInvalidate", settings.isOn(Feature.CACHE_CONTROL), "caches", caches)).build();
     }
 
     @DELETE

@@ -23,7 +23,7 @@ public class KubernetesResource {
 
     @GET
     @Path("/pods")
-    public Map<String, Object> pods() {
+    public Response pods() {
         Map<String, Object> view = new LinkedHashMap<>();
         view.put("selector", settings.selector().orElse(null));
         try {
@@ -34,7 +34,7 @@ public class KubernetesResource {
             view.put("available", false);
             view.put("error", e.getClass().getSimpleName() + (e.getMessage() == null ? "" : ": " + e.getMessage()));
         }
-        return view;
+        return Response.ok(view).build();
     }
 
     @ServerExceptionMapper

@@ -20,8 +20,8 @@ public class ErrorsResource {
     private final ErrorRegistry errors;
 
     @GET
-    public List<ErrorGroup> list() {
-        return errors.list();
+    public Response list() {
+        return Response.ok(errors.list()).build();
     }
 
     @DELETE

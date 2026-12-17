@@ -37,16 +37,16 @@ public class SchedulerResource {
 
     @GET
     @Path("/jobs")
-    public Map<String, Object> jobs() {
+    public Response jobs() {
         List<Job> jobs = scheduler.getScheduledJobs().stream()
                 .filter(t -> !isOwn(t))
                 .map(this::toJob)
                 .sorted(Comparator.comparing(Job::method, Comparator.nullsLast(Comparator.naturalOrder())))
                 .toList();
-        return Map.of(
+        return Response.ok(Map.of(
                 "running", scheduler.isRunning(),
                 "canControl", settings.isOn(Feature.SCHEDULER_CONTROL),
-                "jobs", jobs);
+                "jobs", jobs)).build();
     }
 
     @POST

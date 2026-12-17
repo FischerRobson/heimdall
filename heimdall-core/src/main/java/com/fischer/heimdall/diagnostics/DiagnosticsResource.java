@@ -49,14 +49,14 @@ public class DiagnosticsResource {
 
     @GET
     @Path("/vm")
-    public VmInfo vm() {
-        return diagnostics.vmInfo(settings.isOn(Feature.CONFIG));
+    public Response vm() {
+        return Response.ok(diagnostics.vmInfo(settings.isOn(Feature.CONFIG))).build();
     }
 
     @GET
     @Path("/native-memory")
-    public NativeMemory nativeMemory() {
-        return diagnostics.nativeMemory();
+    public Response nativeMemory() {
+        return Response.ok(diagnostics.nativeMemory()).build();
     }
 
     @POST

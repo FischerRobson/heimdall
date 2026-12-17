@@ -39,13 +39,13 @@ public class JvmsResource {
     }
 
     @GET
-    public List<Map<String, String>> jvms() {
+    public Response jvms() {
         String self = String.valueOf(ProcessHandle.current().pid());
-        return VirtualMachine.list().stream()
+        return Response.ok(VirtualMachine.list().stream()
                 .filter(vm -> !vm.id().equals(self))
                 .map(vm -> Map.of("pid", vm.id(), "name", vm.displayName().isBlank() ? "(no name)" : vm.displayName().split(" ")[0],
                         "current", String.valueOf(vm.id().equals(source.target()))))
-                .toList();
+                .toList()).build();
     }
 
     @ServerExceptionMapper

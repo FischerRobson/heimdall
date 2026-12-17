@@ -22,8 +22,8 @@ public class EndpointStatsResource {
 
     @GET
     @Path("/stats")
-    public Map<String, List<EndpointStatsView>> stats() {
-        return Map.of("endpoints", registry.snapshot());
+    public Response stats() {
+        return Response.ok(Map.of("endpoints", registry.snapshot())).build();
     }
 
     @DELETE

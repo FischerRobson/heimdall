@@ -27,7 +27,7 @@ public class DatabaseResource {
     private final SqlRecorder recorder;
 
     @GET
-    public Map<String, Object> database(@QueryParam("top") @DefaultValue("20") int top) {
+    public Response database(@QueryParam("top") @DefaultValue("20") int top) {
         int limit = Math.max(1, Math.min(top, 100));
         Statistics stats = sessionFactory.getStatistics();
         Map<String, Object> view = new LinkedHashMap<>();
@@ -40,7 +40,7 @@ public class DatabaseResource {
         view.put("slowest", recorder.top("max", limit));
         view.put("mostFrequent", recorder.top("count", limit));
         view.put("mostTime", recorder.top("total", limit));
-        return view;
+        return Response.ok(view).build();
     }
 
     @DELETE
