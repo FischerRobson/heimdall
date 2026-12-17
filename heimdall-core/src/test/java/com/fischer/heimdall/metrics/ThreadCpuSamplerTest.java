@@ -36,12 +36,12 @@ class ThreadCpuSamplerTest {
 
             assertTrue(top.size() <= ThreadCpuSampler.TOP);
 
-            ThreadCpu burnerCpu = top.stream().filter(t -> "cpu-burner".equals(t.name())).findFirst()
+            ThreadCpu burnerCpu = top.stream().filter(t -> "cpu-burner".equals(t.getName())).findFirst()
                     .orElseThrow(() -> new AssertionError("cpu-burner not in " + top));
-            assertTrue(burnerCpu.cpuPercent() > 30, "burner at " + burnerCpu.cpuPercent() + "%");
-            assertTrue(burnerCpu.cpuPercent() <= 100);
+            assertTrue(burnerCpu.getCpuPercent() > 30, "burner at " + burnerCpu.getCpuPercent() + "%");
+            assertTrue(burnerCpu.getCpuPercent() <= 100);
             for (int i = 1; i < top.size(); i++) {
-                assertTrue(top.get(i - 1).cpuPercent() >= top.get(i).cpuPercent(), "busiest first: " + top);
+                assertTrue(top.get(i - 1).getCpuPercent() >= top.get(i).getCpuPercent(), "busiest first: " + top);
             }
         } finally {
             stop.set(true);

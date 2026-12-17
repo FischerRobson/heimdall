@@ -44,17 +44,17 @@ class MinuteAggregatorTest {
         assertEquals(2, minutes.size());
 
         AggregatedSnapshot first = minutes.get(0);
-        assertEquals(T0, first.timestamp());
-        assertEquals(3, first.samples());
-        assertEquals(new AggregatedSnapshot.Stat(200, 300), first.series().get("memory"));
-        assertEquals(new AggregatedSnapshot.Stat(20, 30), first.series().get("cpu"));
+        assertEquals(T0, first.getTimestamp());
+        assertEquals(3, first.getSamples());
+        assertEquals(new AggregatedSnapshot.Stat(200, 300), first.getSeries().get("memory"));
+        assertEquals(new AggregatedSnapshot.Stat(20, 30), first.getSeries().get("cpu"));
 
-        assertEquals(5, first.series().get("gc").avg());
+        assertEquals(5, first.getSeries().get("gc").getAvg());
 
         AggregatedSnapshot second = minutes.get(1);
-        assertEquals(T0.plusSeconds(60), second.timestamp());
-        assertEquals(1, second.samples());
-        assertEquals(7, second.series().get("gc").max());
+        assertEquals(T0.plusSeconds(60), second.getTimestamp());
+        assertEquals(1, second.getSamples());
+        assertEquals(7, second.getSeries().get("gc").getMax());
     }
 
     @Test
@@ -65,8 +65,8 @@ class MinuteAggregatorTest {
         }
         List<AggregatedSnapshot> minutes = aggregator.getAll();
         assertEquals(3, minutes.size());
-        assertEquals(T0.plusSeconds(9 * 60), minutes.get(2).timestamp());
-        assertEquals(9, minutes.get(2).series().get("memory").avg());
+        assertEquals(T0.plusSeconds(9 * 60), minutes.get(2).getTimestamp());
+        assertEquals(9, minutes.get(2).getSeries().get("memory").getAvg());
     }
 
     @Test
@@ -74,8 +74,8 @@ class MinuteAggregatorTest {
         MinuteAggregator aggregator = new MinuteAggregator(5);
         aggregator.add(new MetricsSnapshot(new Metrics(), T0));
         AggregatedSnapshot minute = aggregator.getAll().get(0);
-        assertEquals(1, minute.samples());
-        assertTrue(minute.series().isEmpty());
+        assertEquals(1, minute.getSamples());
+        assertTrue(minute.getSeries().isEmpty());
     }
 
     @Test

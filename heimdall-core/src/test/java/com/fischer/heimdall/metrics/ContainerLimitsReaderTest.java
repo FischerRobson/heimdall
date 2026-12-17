@@ -29,10 +29,10 @@ class ContainerLimitsReaderTest {
         Path self = write("proc/self-cgroup", "0::/");
 
         ContainerLimits limits = new ContainerLimitsReader(root, self).readNow();
-        assertEquals("cgroup v2", limits.source());
-        assertEquals(512.0, limits.memoryLimitMb());
-        assertEquals(128.0, limits.memoryUsedMb());
-        assertEquals(1.5, limits.cpuLimit());
+        assertEquals("cgroup v2", limits.getSource());
+        assertEquals(512.0, limits.getMemoryLimitMb());
+        assertEquals(128.0, limits.getMemoryUsedMb());
+        assertEquals(1.5, limits.getCpuLimit());
     }
 
     @Test
@@ -43,8 +43,8 @@ class ContainerLimitsReaderTest {
         Path self = write("proc/self-cgroup", "0::/kubepods/pod1");
 
         ContainerLimits limits = new ContainerLimitsReader(root, self).readNow();
-        assertEquals(256.0, limits.memoryLimitMb());
-        assertNull(limits.cpuLimit());
+        assertEquals(256.0, limits.getMemoryLimitMb());
+        assertNull(limits.getCpuLimit());
     }
 
     @Test
@@ -65,9 +65,9 @@ class ContainerLimitsReaderTest {
         write("cpu/cpu.cfs_period_us", "100000");
 
         ContainerLimits limits = new ContainerLimitsReader(root, root.resolve("missing")).readNow();
-        assertEquals("cgroup v1", limits.source());
-        assertEquals(1024.0, limits.memoryLimitMb());
-        assertEquals(2.0, limits.cpuLimit());
+        assertEquals("cgroup v1", limits.getSource());
+        assertEquals(1024.0, limits.getMemoryLimitMb());
+        assertEquals(2.0, limits.getCpuLimit());
     }
 
     @Test

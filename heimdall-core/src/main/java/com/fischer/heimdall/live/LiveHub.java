@@ -167,7 +167,7 @@ public class LiveHub {
         try {
             sendText(connection, mapper.writeValueAsString(message));
         } catch (Exception e) {
-            log.debugf(e, "could not encode %s for the live socket", message.channel());
+            log.debugf(e, "could not encode %s for the live socket", message.getChannel());
         }
     }
 
@@ -183,7 +183,7 @@ public class LiveHub {
         StringBuilder sb = new StringBuilder();
         for (Object a : (List<Object>) view.getOrDefault("active", List.of())) {
             if (a instanceof Alert alert) {
-                sb.append(alert.id()).append(alert.status()).append(';');
+                sb.append(alert.getId()).append(alert.getStatus()).append(';');
             }
         }
         sb.append('|').append(((List<?>) view.getOrDefault("history", List.of())).size());

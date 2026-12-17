@@ -6,13 +6,35 @@ package com.fischer.heimdall.diagnostics;
 
 
 
+import lombok.AllArgsConstructor;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.ToString;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-public record NativeMemory(boolean enabled, long reservedBytes, long committedBytes, List<Category> categories) {
-    public record Category(String name, long reservedBytes, long committedBytes) {}
+@Getter
+@AllArgsConstructor
+@EqualsAndHashCode
+@ToString
+public class NativeMemory {
+    private final boolean enabled;
+    private final long reservedBytes;
+    private final long committedBytes;
+    private final List<Category> categories;
+
+    @Getter
+    @AllArgsConstructor
+    @EqualsAndHashCode
+    @ToString
+    public static class Category {
+        private final String name;
+        private final long reservedBytes;
+        private final long committedBytes;
+    }
 
     static final NativeMemory DISABLED = new NativeMemory(false, 0, 0, List.of());
 
@@ -38,7 +60,7 @@ public record NativeMemory(boolean enabled, long reservedBytes, long committedBy
                 categories.add(new Category(category.group(1), kb(category.group(2)), kb(category.group(3))));
             }
         }
-        categories.sort((a, b) -> Long.compare(b.committedBytes(), a.committedBytes()));
+        categories.sort((a, b) -> Long.compare(b.getCommittedBytes(), a.getCommittedBytes()));
         return new NativeMemory(true, reserved, committed, categories);
     }
 

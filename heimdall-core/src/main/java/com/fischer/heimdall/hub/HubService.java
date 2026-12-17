@@ -42,7 +42,7 @@ public class HubService {
         Map<String, HubInstance> byName = new LinkedHashMap<>();
         for (InstanceProvider provider : providers) {
             try {
-                for (HubInstance i : provider.instances()) byName.putIfAbsent(i.name(), i);
+                for (HubInstance i : provider.instances()) byName.putIfAbsent(i.getName(), i);
             } catch (RuntimeException e) {
                 log.debugv(e, "an instance provider failed");
             }
@@ -57,7 +57,7 @@ public class HubService {
                 .map(i -> CompletableFuture.supplyAsync(() -> summarize(i, now)))
                 .toList();
         List<InstanceSummary> result = pending.stream().map(CompletableFuture::join)
-                .sorted(Comparator.comparing(InstanceSummary::name))
+                .sorted(Comparator.comparing(InstanceSummary::getName))
                 .toList();
         cached = result;
         cachedAt = now;
@@ -88,7 +88,7 @@ public class HubService {
             if (alerts != null) {
                 for (JsonNode a : alerts.path("active")) if ("firing".equals(a.path("status").asText())) firing++;
             }
-            return new InstanceSummary(instance.name(), instance.url(), instance.source(), instance.labels(),
+            return new InstanceSummary(instance.getName(), instance.getUrl(), instance.getSource(), instance.getLabels(),
                     "up", null, now,
                     number(metrics.path("memoryInfo").path("percentage")),
                     number(metrics.path("cpuInfo").path("processCpuLoad")),
@@ -106,17 +106,17 @@ public class HubService {
     }
 
     private static InstanceSummary failed(HubInstance i, long now, String status, String error) {
-        return new InstanceSummary(i.name(), i.url(), i.source(), i.labels(), status, error, now,
+        return new InstanceSummary(i.getName(), i.getUrl(), i.getSource(), i.getLabels(), status, error, now,
                 null, null, null, null, null, null, null, null, null, null);
     }
 
     private static final class Unauthorized extends Exception {}
 
     private JsonNode get(HubInstance instance, String api) throws Exception {
-        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(instance.url() + "/heimdall/api/" + api))
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(instance.getUrl() + "/heimdall/api/" + api))
                 .timeout(TIMEOUT)
                 .header("Accept", "application/json");
-        if (instance.token() != null) request.header("Authorization", "Bearer " + instance.token());
+        if (instance.getToken() != null) request.header("Authorization", "Bearer " + instance.getToken());
         HttpResponse<String> response = http.send(request.build(), HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() == 401 || response.statusCode() == 403) throw new Unauthorized();
         if (response.statusCode() != 200) throw new IllegalStateException("HTTP " + response.statusCode() + " from /heimdall/api/" + api);

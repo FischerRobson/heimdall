@@ -6,11 +6,33 @@ package com.fischer.heimdall.hub;
 
 
 
+import lombok.AllArgsConstructor;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.ToString;
+
 import java.util.Map;
 
-public record InstanceSummary(
-        String name, String url, String source, Map<String, String> labels,
-        String status, String error, Long checkedAt,
-        Double heapPct, Double cpuPct, Integer threads, String uptime, String version,
-        Double requestsPerSecond, Double worstP95Ms, String worstEndpoint, Double errorRatePct,
-        Integer firingAlerts) {}
+@Getter
+@AllArgsConstructor
+@EqualsAndHashCode
+@ToString
+public class InstanceSummary {
+    private final String name;
+    private final String url;
+    private final String source;
+    private final Map<String, String> labels;
+    private final String status;
+    private final String error;
+    private final Long checkedAt;
+    private final Double heapPct;
+    private final Double cpuPct;
+    private final Integer threads;
+    private final String uptime;
+    private final String version;
+    private final Double requestsPerSecond;
+    private final Double worstP95Ms;
+    private final String worstEndpoint;
+    private final Double errorRatePct;
+    private final Integer firingAlerts;
+}

@@ -1,3 +1,17 @@
 package com.fischer.heimdall.metrics;
 
-public record ThreadCpu(long id, String name, String state, double cpuPercent) {}
+import lombok.AllArgsConstructor;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.ToString;
+
+@Getter
+@AllArgsConstructor
+@EqualsAndHashCode
+@ToString
+public class ThreadCpu {
+    private final long id;
+    private final String name;
+    private final String state;
+    private final double cpuPercent;
+}

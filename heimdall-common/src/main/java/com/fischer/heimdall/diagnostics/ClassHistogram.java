@@ -6,15 +6,39 @@ package com.fischer.heimdall.diagnostics;
 
 
 
+import lombok.AllArgsConstructor;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.ToString;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-public record ClassHistogram(boolean live, long tookMs, int classes, long totalInstances, long totalBytes,
-                             List<Entry> top) {
-    public record Entry(String className, String module, long instances, long bytes) {}
+@Getter
+@AllArgsConstructor
+@EqualsAndHashCode
+@ToString
+public class ClassHistogram {
+    private final boolean live;
+    private final long tookMs;
+    private final int classes;
+    private final long totalInstances;
+    private final long totalBytes;
+    private final List<Entry> top;
+
+    @Getter
+    @AllArgsConstructor
+    @EqualsAndHashCode
+    @ToString
+    public static class Entry {
+        private final String className;
+        private final String module;
+        private final long instances;
+        private final long bytes;
+    }
 
     private static final Pattern ROW = Pattern.compile("^\\s*\\d+:\\s+(\\d+)\\s+(\\d+)\\s+(\\S+)(?:\\s+\\((.*)\\))?\\s*$");
 
@@ -37,7 +61,7 @@ public record ClassHistogram(boolean live, long tookMs, int classes, long totalI
                 totalBytes = Long.parseLong(total.group(2));
             }
         }
-        entries.sort(Comparator.comparingLong(Entry::bytes).reversed());
+        entries.sort(Comparator.comparingLong(Entry::getBytes).reversed());
         int classes = entries.size();
         List<Entry> top = entries.size() > limit ? List.copyOf(entries.subList(0, limit)) : List.copyOf(entries);
         return new ClassHistogram(live, tookMs, classes, totalInstances, totalBytes, top);

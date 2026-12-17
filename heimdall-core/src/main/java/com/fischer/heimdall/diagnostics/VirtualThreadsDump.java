@@ -2,6 +2,10 @@ package com.fischer.heimdall.diagnostics;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.AllArgsConstructor;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.ToString;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -10,11 +14,37 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-public record VirtualThreadsDump(String time, int totalThreads, int virtualThreads, List<Container> containers,
-                                 List<StackGroup> stacks) {
-    public record Container(String name, int threads, int virtualThreads) {}
+@Getter
+@AllArgsConstructor
+@EqualsAndHashCode
+@ToString
+public class VirtualThreadsDump {
+    private final String time;
+    private final int totalThreads;
+    private final int virtualThreads;
+    private final List<Container> containers;
+    private final List<StackGroup> stacks;
 
-    public record StackGroup(int count, boolean virtual, List<String> sampleNames, List<String> stack) {}
+    @Getter
+    @AllArgsConstructor
+    @EqualsAndHashCode
+    @ToString
+    public static class Container {
+        private final String name;
+        private final int threads;
+        private final int virtualThreads;
+    }
+
+    @Getter
+    @AllArgsConstructor
+    @EqualsAndHashCode
+    @ToString
+    public static class StackGroup {
+        private final int count;
+        private final boolean virtual;
+        private final List<String> sampleNames;
+        private final List<String> stack;
+    }
 
     static final int MAX_GROUPS = 100;
     static final int MAX_FRAMES = 40;
@@ -48,11 +78,11 @@ public record VirtualThreadsDump(String time, int totalThreads, int virtualThrea
             virtual += virtualCount;
             if (count > 0) containers.add(new Container(name, count, virtualCount));
         }
-        containers.sort(Comparator.comparingInt(Container::threads).reversed());
+        containers.sort(Comparator.comparingInt(Container::getThreads).reversed());
         List<StackGroup> groups = new ArrayList<>();
         namesByStack.forEach((stack, names) -> groups.add(new StackGroup(names.size(), virtualByStack.get(stack),
                 names.subList(0, Math.min(5, names.size())), stack)));
-        groups.sort(Comparator.comparingInt(StackGroup::count).reversed());
+        groups.sort(Comparator.comparingInt(StackGroup::getCount).reversed());
         return new VirtualThreadsDump(dump.path("time").asText(null), total, virtual, containers,
                 groups.size() > MAX_GROUPS ? List.copyOf(groups.subList(0, MAX_GROUPS)) : groups);
     }

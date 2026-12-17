@@ -20,8 +20,8 @@ public class AuditLog {
             if (entries.size() >= CAPACITY) entries.removeFirst();
             entries.addLast(entry);
         }
-        log.infov("{0} {1} by {2} ({3}, {4}) -> {5}", entry.method(), entry.path(), entry.actor(),
-                entry.role(), entry.address(), entry.status());
+        log.infov("{0} {1} by {2} ({3}, {4}) -> {5}", entry.getMethod(), entry.getPath(), entry.getActor(),
+                entry.getRole(), entry.getAddress(), entry.getStatus());
     }
 
     public synchronized List<AuditEntry> recent() {

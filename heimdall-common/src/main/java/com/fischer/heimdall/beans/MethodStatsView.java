@@ -1,19 +1,27 @@
 package com.fischer.heimdall.beans;
 
-public record MethodStatsView(
-        String method,
-        long calls,
-        long errors,
-        double avgMs,
-        double minMs,
-        double maxMs,
-        double p50Ms,
-        double p95Ms,
-        double p99Ms,
+import lombok.AllArgsConstructor;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.ToString;
 
-        double callsPerSecond,
-        double recentErrorRatePct,
-        long lastCalledAt,
-        String lastError,
-        MethodStats.Health health
-) {}
+@Getter
+@AllArgsConstructor
+@EqualsAndHashCode
+@ToString
+public class MethodStatsView {
+    private final String method;
+    private final long calls;
+    private final long errors;
+    private final double avgMs;
+    private final double minMs;
+    private final double maxMs;
+    private final double p50Ms;
+    private final double p95Ms;
+    private final double p99Ms;
+    private final double callsPerSecond;
+    private final double recentErrorRatePct;
+    private final long lastCalledAt;
+    private final String lastError;
+    private final MethodStats.Health health;
+}

@@ -111,7 +111,7 @@ public class AlertService {
             check(AlertRule.DEADLOCK, global(deadlocked == null ? 0 : deadlocked.length), now);
         }
         if (metrics.getGcActivity() != null) {
-            check(AlertRule.GC_TIME, global(metrics.getGcActivity().totalDurationMsLastMinute() / 600.0), now);
+            check(AlertRule.GC_TIME, global(metrics.getGcActivity().getTotalDurationMsLastMinute() / 600.0), now);
         }
         if (on(AlertRule.ENDPOINT_ERRORS) || on(AlertRule.ENDPOINT_P95)) checkEndpoints(now);
         if ((on(AlertRule.POOL) || on(AlertRule.KAFKA_LAG)) && now - connectionsCheckedAt >= CONNECTIONS_EVERY_MS) {
@@ -137,8 +137,8 @@ public class AlertService {
     private void checkEndpoints(long now) {
         Map<String, Double> errorRates = new HashMap<>();
         for (EndpointStatsView e : endpoints.snapshot()) {
-            if (e.requestsPerSecond() * 60 >= MIN_CALLS_FOR_ERROR_RATE) {
-                errorRates.put(e.httpMethod() + " " + e.route(), e.errorRatePct());
+            if (e.getRequestsPerSecond() * 60 >= MIN_CALLS_FOR_ERROR_RATE) {
+                errorRates.put(e.getHttpMethod() + " " + e.getRoute(), e.getErrorRatePct());
             }
         }
         check(AlertRule.ENDPOINT_ERRORS, errorRates, now);
@@ -184,10 +184,10 @@ public class AlertService {
         RuleConfig config = rules.get(rule);
         if (!config.enabled()) return;
         for (Alert alert : engine.evaluate(rule, config.threshold(), config.forMs(), readings, now)) {
-            boolean firing = "firing".equals(alert.status());
-            if (firing) log.warnv("Heimdall alert: {0}", alert.message());
-            else log.infov("Heimdall alert resolved: {0}", alert.message());
-            events.record("alert", (firing ? "alert: " : "resolved: ") + alert.message());
+            boolean firing = "firing".equals(alert.getStatus());
+            if (firing) log.warnv("Heimdall alert: {0}", alert.getMessage());
+            else log.infov("Heimdall alert resolved: {0}", alert.getMessage());
+            events.record("alert", (firing ? "alert: " : "resolved: ") + alert.getMessage());
             notifier.notify(alert);
         }
     }

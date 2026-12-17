@@ -120,8 +120,8 @@ public class GcEventListener {
     synchronized void add(GcEvent event) {
         if (events.size() >= CAPACITY) events.removeFirst();
         events.addLast(event);
-        if (event.durationMs() >= LONG_PAUSE_MS && eventLog != null) {
-            eventLog.record("gc", event.collector() + " took " + event.durationMs() + " ms (" + event.cause() + ")");
+        if (event.getDurationMs() >= LONG_PAUSE_MS && eventLog != null) {
+            eventLog.record("gc", event.getCollector() + " took " + event.getDurationMs() + " ms (" + event.getCause() + ")");
         }
     }
 
@@ -137,10 +137,10 @@ public class GcEventListener {
         long max = 0;
         long total = 0;
         for (GcEvent event : events) {
-            if (event.timestamp() < since) continue;
+            if (event.getTimestamp() < since) continue;
             count++;
-            max = Math.max(max, event.durationMs());
-            total += event.durationMs();
+            max = Math.max(max, event.getDurationMs());
+            total += event.getDurationMs();
         }
         return new GcActivity(count, max, total, allocationRateMbPerSec);
     }

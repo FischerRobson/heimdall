@@ -41,7 +41,7 @@ class ExcludePathsTest {
         assertTrue(traceRegistry.getAll().stream().noneMatch(t -> t.getPath().contains("/sample/items")));
         assertTrue(traceRegistry.getAll().stream().anyMatch(t -> t.getPath().endsWith("/sample/boom")));
 
-        assertTrue(endpointStats.snapshot().stream().anyMatch(e -> e.route().equals("/sample/hello") && e.calls() == 1));
-        assertTrue(endpointStats.snapshot().stream().anyMatch(e -> e.route().equals("/sample/items/{id}") && e.calls() == 1));
+        assertTrue(endpointStats.snapshot().stream().anyMatch(e -> e.getRoute().equals("/sample/hello") && e.getCalls() == 1));
+        assertTrue(endpointStats.snapshot().stream().anyMatch(e -> e.getRoute().equals("/sample/items/{id}") && e.getCalls() == 1));
     }
 }

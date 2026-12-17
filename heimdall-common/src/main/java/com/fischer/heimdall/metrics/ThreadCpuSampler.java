@@ -59,7 +59,7 @@ public class ThreadCpuSampler {
         previousCpu = current;
         previousCpuAt = now;
 
-        busy.sort(Comparator.comparingDouble(ThreadCpu::cpuPercent).reversed());
+        busy.sort(Comparator.comparingDouble(ThreadCpu::getCpuPercent).reversed());
         return busy.size() > TOP ? List.copyOf(busy.subList(0, TOP)) : busy;
     }
 

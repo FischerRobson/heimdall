@@ -26,13 +26,13 @@ class EndpointStatsTest {
         given().get("/sample/items/0").then().statusCode(404);
 
         EndpointStatsView items = endpoint("GET", "/sample/items/{id}");
-        assertEquals(3, items.calls());
-        assertEquals(1, items.clientErrors());
-        assertEquals(0, items.serverErrors());
-        assertEquals(0, items.errorRatePct());
-        assertTrue(items.p50Ms() > 0);
-        assertTrue(items.p50Ms() <= items.p95Ms() && items.p95Ms() <= items.p99Ms());
-        assertTrue(items.requestsPerSecond() > 0);
+        assertEquals(3, items.getCalls());
+        assertEquals(1, items.getClientErrors());
+        assertEquals(0, items.getServerErrors());
+        assertEquals(0, items.getErrorRatePct());
+        assertTrue(items.getP50Ms() > 0);
+        assertTrue(items.getP50Ms() <= items.getP95Ms() && items.getP95Ms() <= items.getP99Ms());
+        assertTrue(items.getRequestsPerSecond() > 0);
     }
 
     @Test
@@ -41,15 +41,15 @@ class EndpointStatsTest {
         given().get("/sample/hello?name=x").then().statusCode(200);
 
         EndpointStatsView boom = endpoint("GET", "/sample/boom");
-        assertEquals(1, boom.serverErrors());
-        assertEquals(100.0, boom.errorRatePct());
-        assertEquals(0, endpoint("GET", "/sample/hello").serverErrors());
+        assertEquals(1, boom.getServerErrors());
+        assertEquals(100.0, boom.getErrorRatePct());
+        assertEquals(0, endpoint("GET", "/sample/hello").getServerErrors());
     }
 
     @Test
     void heimdallOwnEndpointsAreNotCounted() {
         given().get("/heimdall/api/metrics").then().statusCode(200);
-        assertTrue(registry.snapshot().stream().noneMatch(e -> e.route().startsWith("/heimdall")));
+        assertTrue(registry.snapshot().stream().noneMatch(e -> e.getRoute().startsWith("/heimdall")));
     }
 
     @Test
@@ -84,7 +84,7 @@ class EndpointStatsTest {
 
     private EndpointStatsView endpoint(String method, String route) {
         return registry.snapshot().stream()
-                .filter(e -> e.httpMethod().equals(method) && e.route().equals(route))
+                .filter(e -> e.getHttpMethod().equals(method) && e.getRoute().equals(route))
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("no stats for " + method + " " + route + ": " + registry.snapshot()));
     }

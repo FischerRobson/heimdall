@@ -125,7 +125,7 @@ public class IncidentResource {
         summary.put("startedAt", Instant.ofEpochMilli(runtime.getStartTime()).toString());
         summary.put("uptimeMs", runtime.getUptime());
         summary.put("javaVersion", runtime.getSpecVersion() + " (" + runtime.getVmVersion() + ")");
-        summary.put("firingAlerts", alerts.active().stream().filter(a -> "firing".equals(a.status())).count());
+        summary.put("firingAlerts", alerts.active().stream().filter(a -> "firing".equals(a.getStatus())).count());
         summary.put("includesLogs", settings.isOn(Feature.LOGS));
         summary.put("includesConfig", settings.isOn(Feature.CONFIG));
         return summary;

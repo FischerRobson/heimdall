@@ -28,8 +28,8 @@ public class EndpointStatsTable {
                     int space = key.indexOf(' ');
                     return e.getValue().snapshot(key.substring(0, space), key.substring(space + 1));
                 })
-                .sorted(Comparator.comparingLong(EndpointStatsView::calls).reversed()
-                        .thenComparing(EndpointStatsView::route))
+                .sorted(Comparator.comparingLong(EndpointStatsView::getCalls).reversed()
+                        .thenComparing(EndpointStatsView::getRoute))
                 .toList();
     }
 

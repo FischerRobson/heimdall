@@ -19,15 +19,15 @@ class DiagnosticsParsingTest {
                 Total        211173       99863864
                 """;
         ClassHistogram h = ClassHistogram.parse(output, true, 12, 2);
-        assertEquals(3, h.classes());
-        assertEquals(211173, h.totalInstances());
-        assertEquals(99863864, h.totalBytes());
-        assertEquals(2, h.top().size());
-        assertEquals("com.example.Cache$Entry", h.top().get(0).className());
-        assertNull(h.top().get(0).module());
-        assertEquals("[B", h.top().get(1).className());
-        assertEquals("java.base@21", h.top().get(1).module());
-        assertTrue(h.live());
+        assertEquals(3, h.getClasses());
+        assertEquals(211173, h.getTotalInstances());
+        assertEquals(99863864, h.getTotalBytes());
+        assertEquals(2, h.getTop().size());
+        assertEquals("com.example.Cache$Entry", h.getTop().get(0).getClassName());
+        assertNull(h.getTop().get(0).getModule());
+        assertEquals("[B", h.getTop().get(1).getClassName());
+        assertEquals("java.base@21", h.getTop().get(1).getModule());
+        assertTrue(h.isLive());
     }
 
     @Test
@@ -46,12 +46,12 @@ class DiagnosticsParsingTest {
                 -                      Code (reserved=248172KB, committed=10292KB)
                 """;
         NativeMemory nmt = NativeMemory.parse(output);
-        assertTrue(nmt.enabled());
-        assertEquals(357244L * 1024, nmt.committedBytes());
-        assertEquals(3, nmt.categories().size());
-        assertEquals("Java Heap", nmt.categories().get(0).name());
-        assertEquals("Code", nmt.categories().get(1).name(), "by committed size");
-        assertFalse(NativeMemory.parse("Native memory tracking is not enabled").enabled());
+        assertTrue(nmt.isEnabled());
+        assertEquals(357244L * 1024, nmt.getCommittedBytes());
+        assertEquals(3, nmt.getCategories().size());
+        assertEquals("Java Heap", nmt.getCategories().get(0).getName());
+        assertEquals("Code", nmt.getCategories().get(1).getName(), "by committed size");
+        assertFalse(NativeMemory.parse("Native memory tracking is not enabled").isEnabled());
     }
 
     @Test
@@ -87,13 +87,13 @@ class DiagnosticsParsingTest {
                     {"tid": "32", "name": "worker", "virtual": true, "stack": ["a.Other.run(Other.java:2)"]}]}
                 ]}}""";
         VirtualThreadsDump dump = VirtualThreadsDump.parse(json, new ObjectMapper());
-        assertEquals(5, dump.totalThreads());
-        assertEquals(3, dump.virtualThreads(), "a pool's platform thread is not virtual");
-        assertEquals("java.util.concurrent.ThreadPerTaskExecutor@1", dump.containers().get(0).name());
-        assertEquals(3, dump.containers().get(0).threads());
-        VirtualThreadsDump.StackGroup top = dump.stacks().get(0);
-        assertEquals(2, top.count());
-        assertTrue(top.virtual());
-        assertEquals(List.of("#30", "#31"), top.sampleNames());
+        assertEquals(5, dump.getTotalThreads());
+        assertEquals(3, dump.getVirtualThreads(), "a pool's platform thread is not virtual");
+        assertEquals("java.util.concurrent.ThreadPerTaskExecutor@1", dump.getContainers().get(0).getName());
+        assertEquals(3, dump.getContainers().get(0).getThreads());
+        VirtualThreadsDump.StackGroup top = dump.getStacks().get(0);
+        assertEquals(2, top.getCount());
+        assertTrue(top.isVirtual());
+        assertEquals(List.of("#30", "#31"), top.getSampleNames());
     }
 }

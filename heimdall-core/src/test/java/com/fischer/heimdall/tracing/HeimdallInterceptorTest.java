@@ -98,7 +98,7 @@ class HeimdallInterceptorTest {
 
         HeimdallSpan span = traceContext.endTrace().getSpans().get(0);
         assertTrue(span.getDuration() >= 150, "duration was " + span.getDuration() + " ms");
-        assertTrue(stats("slowUni").avgMs() >= 150);
+        assertTrue(stats("slowUni").getAvgMs() >= 150);
     }
 
     @Test
@@ -106,11 +106,11 @@ class HeimdallInterceptorTest {
         traceContext.startTrace(HeimdallTrace.builder().id("t").build());
 
         Uni<String> uni = sampleService.failingUni();
-        assertEquals(0, stats("failingUni").calls(), "nothing has run before subscription");
+        assertEquals(0, stats("failingUni").getCalls(), "nothing has run before subscription");
         assertThrows(IllegalStateException.class, () -> uni.await().atMost(Duration.ofSeconds(5)));
 
         assertEquals("async boom", traceContext.endTrace().getSpans().get(0).getError());
-        assertEquals(1, stats("failingUni").errors());
+        assertEquals(1, stats("failingUni").getErrors());
     }
 
     @Test
@@ -119,8 +119,8 @@ class HeimdallInterceptorTest {
         assertThrows(Exception.class, () -> future.get(5, TimeUnit.SECONDS));
 
         MethodStatsView view = stats("failingStage");
-        assertEquals(1, view.errors());
-        assertTrue(view.lastError().startsWith("IllegalStateException: stage boom"), view.lastError());
+        assertEquals(1, view.getErrors());
+        assertTrue(view.getLastError().startsWith("IllegalStateException: stage boom"), view.getLastError());
     }
 
     @Test
@@ -129,15 +129,15 @@ class HeimdallInterceptorTest {
                 .await().atMost(Duration.ofSeconds(5)));
 
         MethodStatsView view = stats("numbers");
-        assertEquals(1, view.calls());
-        assertEquals(0, view.errors());
+        assertEquals(1, view.getCalls());
+        assertEquals(0, view.getErrors());
     }
 
     private MethodStatsView stats(String method) {
         return statsRegistry.snapshot().stream()
-                .filter(b -> b.id().equals(SampleService.class.getName()))
-                .flatMap(b -> b.methods().stream())
-                .filter(m -> m.method().equals(method))
+                .filter(b -> b.getId().equals(SampleService.class.getName()))
+                .flatMap(b -> b.getMethods().stream())
+                .filter(m -> m.getMethod().equals(method))
                 .findFirst()
                 .orElse(new MethodStatsView(method, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, null, null));
     }

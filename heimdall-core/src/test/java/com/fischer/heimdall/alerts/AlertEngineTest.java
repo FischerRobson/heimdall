@@ -17,16 +17,16 @@ class AlertEngineTest {
     @Test
     void firesOnlyAfterStayingAboveForTheDuration() {
         assertTrue(heap(95, 0).isEmpty());
-        assertEquals("pending", engine.active().get(0).status());
+        assertEquals("pending", engine.active().get(0).getStatus());
         assertTrue(heap(96, 30_000).isEmpty());
         List<Alert> fired = heap(97, 60_000);
         assertEquals(1, fired.size());
-        assertEquals("firing", fired.get(0).status());
-        assertEquals(97, fired.get(0).value());
-        assertEquals("heap used is 97% (threshold 90%)", fired.get(0).message());
+        assertEquals("firing", fired.get(0).getStatus());
+        assertEquals(97, fired.get(0).getValue());
+        assertEquals("heap used is 97% (threshold 90%)", fired.get(0).getMessage());
 
         assertTrue(heap(98, 90_000).isEmpty());
-        assertEquals("firing", engine.active().get(0).status());
+        assertEquals("firing", engine.active().get(0).getStatus());
     }
 
     @Test
@@ -43,10 +43,10 @@ class AlertEngineTest {
         heap(95, 0);
         heap(95, 60_000);
         assertTrue(heap(85, 70_000).isEmpty(), "85 is under 90 but above 81: still firing");
-        assertEquals("firing", engine.active().get(0).status());
+        assertEquals("firing", engine.active().get(0).getStatus());
         List<Alert> resolved = heap(80, 80_000);
-        assertEquals("resolved", resolved.get(0).status());
-        assertEquals(80_000, resolved.get(0).resolvedAt());
+        assertEquals("resolved", resolved.get(0).getStatus());
+        assertEquals(80_000, resolved.get(0).getResolvedAt());
         assertTrue(engine.active().isEmpty());
         assertEquals(1, engine.history().size());
     }
@@ -54,8 +54,8 @@ class AlertEngineTest {
     @Test
     void zeroDurationFiresAtOnceAndAZeroThresholdResolvesAtZero() {
         List<Alert> fired = engine.evaluate(AlertRule.DEADLOCK, 0, 0, Map.of("", 2.0), 0);
-        assertEquals("firing", fired.get(0).status());
-        assertEquals("resolved", engine.evaluate(AlertRule.DEADLOCK, 0, 0, Map.of("", 0.0), 1).get(0).status());
+        assertEquals("firing", fired.get(0).getStatus());
+        assertEquals("resolved", engine.evaluate(AlertRule.DEADLOCK, 0, 0, Map.of("", 0.0), 1).get(0).getStatus());
     }
 
     @Test
@@ -64,14 +64,14 @@ class AlertEngineTest {
         assertEquals(2, engine.active().size());
         List<Alert> changed = engine.evaluate(AlertRule.ENDPOINT_P95, 1000, 0, Map.of("GET /a", 2000.0), 1);
         assertEquals(1, changed.size());
-        assertEquals("GET /b", changed.get(0).subject());
-        assertEquals("resolved", changed.get(0).status());
-        assertEquals("p95 over the last minute of GET /b no longer reported", changed.get(0).message());
+        assertEquals("GET /b", changed.get(0).getSubject());
+        assertEquals("resolved", changed.get(0).getStatus());
+        assertEquals("p95 over the last minute of GET /b no longer reported", changed.get(0).getMessage());
 
         heap(95, 0);
         engine.evaluate(AlertRule.ENDPOINT_P95, 1000, 0, Map.of(), 2);
         assertEquals(1, engine.active().size());
-        assertEquals("heap", engine.active().get(0).rule());
+        assertEquals("heap", engine.active().get(0).getRule());
     }
 
     @Test
@@ -81,6 +81,6 @@ class AlertEngineTest {
             engine.evaluate(AlertRule.DEADLOCK, 0, 0, Map.of("", 0.0), i * 2L + 1);
         }
         assertEquals(AlertEngine.HISTORY, engine.history().size());
-        assertTrue(engine.history().get(0).resolvedAt() > engine.history().get(1).resolvedAt(), "newest first");
+        assertTrue(engine.history().get(0).getResolvedAt() > engine.history().get(1).getResolvedAt(), "newest first");
     }
 }

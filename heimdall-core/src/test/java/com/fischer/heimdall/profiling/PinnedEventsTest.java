@@ -27,8 +27,8 @@ class PinnedEventsTest {
             vt.join();
             Poll.until(10_000, () -> !session.pinned().isEmpty());
             PinnedEvent event = session.pinned().get(0);
-            assertTrue(event.durationMs() >= 20, "duration " + event.durationMs());
-            assertTrue(event.stackTrace().stream().anyMatch(f -> f.contains("PinnedEventsTest")), event.stackTrace().toString());
+            assertTrue(event.getDurationMs() >= 20, "duration " + event.getDurationMs());
+            assertTrue(event.getStackTrace().stream().anyMatch(f -> f.contains("PinnedEventsTest")), event.getStackTrace().toString());
         } finally {
             session.stop();
         }

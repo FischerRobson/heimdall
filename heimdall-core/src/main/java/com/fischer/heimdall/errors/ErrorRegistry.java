@@ -121,7 +121,7 @@ public class ErrorRegistry {
             all = new ArrayList<>(groups.values());
         }
         return all.stream().map(Group::view)
-                .sorted(Comparator.comparingLong(ErrorGroup::lastSeen).reversed())
+                .sorted(Comparator.comparingLong(ErrorGroup::getLastSeen).reversed())
                 .toList();
     }
 

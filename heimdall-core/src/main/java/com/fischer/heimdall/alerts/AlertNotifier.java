@@ -81,7 +81,7 @@ public class AlertNotifier {
         if (url == null) return;
         if (queued.incrementAndGet() > MAX_QUEUED) {
             queued.decrementAndGet();
-            log.debugv("alert webhook backlog full, dropping {0}", alert.id());
+            log.debugv("alert webhook backlog full, dropping {0}", alert.getId());
             return;
         }
         String body;
@@ -121,23 +121,23 @@ public class AlertNotifier {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("source", "heimdall");
         payload.put("application", application);
-        payload.put("status", alert.status());
-        payload.put("rule", alert.rule());
-        payload.put("subject", alert.subject());
-        payload.put("value", alert.value());
-        payload.put("threshold", alert.threshold());
-        payload.put("unit", alert.unit());
-        payload.put("message", alert.message());
-        payload.put("startedAt", alert.startedAt());
-        payload.put("firedAt", alert.firedAt());
-        payload.put("resolvedAt", alert.resolvedAt());
+        payload.put("status", alert.getStatus());
+        payload.put("rule", alert.getRule());
+        payload.put("subject", alert.getSubject());
+        payload.put("value", alert.getValue());
+        payload.put("threshold", alert.getThreshold());
+        payload.put("unit", alert.getUnit());
+        payload.put("message", alert.getMessage());
+        payload.put("startedAt", alert.getStartedAt());
+        payload.put("firedAt", alert.getFiredAt());
+        payload.put("resolvedAt", alert.getResolvedAt());
         return payload;
     }
 
     Map<String, Object> slackMessage(Alert alert) {
-        boolean firing = "firing".equals(alert.status());
+        boolean firing = "firing".equals(alert.getStatus());
         String text = (firing ? ":rotating_light: *[FIRING]* " : ":white_check_mark: *[RESOLVED]* ")
-                + "*" + escape(application) + "* — " + escape(alert.message());
+                + "*" + escape(application) + "* — " + escape(alert.getMessage());
         return Map.of("text", text, "blocks", List.of(Map.of("type", "section",
                 "text", Map.of("type", "mrkdwn", "text", text))));
     }

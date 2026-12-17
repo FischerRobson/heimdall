@@ -21,14 +21,14 @@ class GcEventListenerTest {
             }
             assertFalse(events.isEmpty(), "no GC notification after System.gc()");
             GcEvent event = events.get(0);
-            assertNotNull(event.collector());
-            assertNotNull(event.cause());
-            assertTrue(event.durationMs() >= 0);
-            assertTrue(event.heapBeforeMb() >= 0);
+            assertNotNull(event.getCollector());
+            assertNotNull(event.getCause());
+            assertTrue(event.getDurationMs() >= 0);
+            assertTrue(event.getHeapBeforeMb() >= 0);
 
             GcActivity activity = listener.lastMinute(1.5);
-            assertTrue(activity.collectionsLastMinute() >= 1);
-            assertEquals(1.5, activity.allocationRateMbPerSec());
+            assertTrue(activity.getCollectionsLastMinute() >= 1);
+            assertEquals(1.5, activity.getAllocationRateMbPerSec());
         } finally {
             listener.stop();
         }
@@ -44,7 +44,7 @@ class GcEventListenerTest {
         List<GcEvent> recent = listener.recent();
         assertEquals(GcEventListener.CAPACITY, recent.size());
 
-        assertEquals(GcEventListener.CAPACITY + 9, recent.get(0).durationMs());
+        assertEquals(GcEventListener.CAPACITY + 9, recent.get(0).getDurationMs());
         assertEquals(5.0, recent.get(0).freedMb());
     }
 
@@ -57,9 +57,9 @@ class GcEventListenerTest {
         listener.add(new GcEvent(now, "new", "a", "c", 10, 1, 1));
 
         GcActivity activity = listener.lastMinute(null);
-        assertEquals(2, activity.collectionsLastMinute());
-        assertEquals(30, activity.maxDurationMsLastMinute());
-        assertEquals(40, activity.totalDurationMsLastMinute());
-        assertNull(activity.allocationRateMbPerSec());
+        assertEquals(2, activity.getCollectionsLastMinute());
+        assertEquals(30, activity.getMaxDurationMsLastMinute());
+        assertEquals(40, activity.getTotalDurationMsLastMinute());
+        assertNull(activity.getAllocationRateMbPerSec());
     }
 }

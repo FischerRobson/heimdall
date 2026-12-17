@@ -1,13 +1,35 @@
 package com.fischer.heimdall.diagnostics;
 
 import com.fischer.heimdall.runtime.ConfigResource;
+import lombok.AllArgsConstructor;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.ToString;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public record VmInfo(String vmName, String vmVersion, List<Flag> flags, List<String> garbageCollectors,
-                     int availableProcessors, long maxHeapBytes, List<String> inputArguments) {
-    public record Flag(String name, String value) {}
+@Getter
+@AllArgsConstructor
+@EqualsAndHashCode
+@ToString
+public class VmInfo {
+    private final String vmName;
+    private final String vmVersion;
+    private final List<Flag> flags;
+    private final List<String> garbageCollectors;
+    private final int availableProcessors;
+    private final long maxHeapBytes;
+    private final List<String> inputArguments;
+
+    @Getter
+    @AllArgsConstructor
+    @EqualsAndHashCode
+    @ToString
+    public static class Flag {
+        private final String name;
+        private final String value;
+    }
 
     static List<Flag> parseFlags(String output) {
         List<Flag> flags = new ArrayList<>();
@@ -21,7 +43,7 @@ public record VmInfo(String vmName, String vmVersion, List<Flag> flags, List<Str
                 flags.add(eq < 0 ? new Flag(flag, "") : new Flag(flag.substring(0, eq), flag.substring(eq + 1)));
             }
         }
-        flags.sort((a, b) -> a.name().compareToIgnoreCase(b.name()));
+        flags.sort((a, b) -> a.getName().compareToIgnoreCase(b.getName()));
         return flags;
     }
 

@@ -41,7 +41,7 @@ public class EventLog {
     public synchronized List<HeimdallEvent> since(long since) {
         List<HeimdallEvent> result = new ArrayList<>();
         for (HeimdallEvent e : events) {
-            if (e.timestamp() > since) result.add(e);
+            if (e.getTimestamp() > since) result.add(e);
         }
         return result;
     }
@@ -53,7 +53,7 @@ public class EventLog {
     public synchronized List<HeimdallEvent> after(long cursor) {
         List<HeimdallEvent> result = new ArrayList<>();
         for (HeimdallEvent e : events) {
-            if (e.seq() > cursor) result.add(e);
+            if (e.getSeq() > cursor) result.add(e);
         }
         return result;
     }

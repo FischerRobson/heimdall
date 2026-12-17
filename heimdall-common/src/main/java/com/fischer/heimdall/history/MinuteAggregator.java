@@ -19,13 +19,13 @@ class MinuteAggregator {
     static {
         LEVELS.put("memory", m -> m.getMemoryInfo() == null ? Double.NaN : m.getMemoryInfo().getInUsage());
         LEVELS.put("nonheap", m -> m.getMemoryPools() == null ? Double.NaN
-                : m.getMemoryPools().nonHeapUsedMb() + m.getMemoryPools().directUsedMb());
+                : m.getMemoryPools().getNonHeapUsedMb() + m.getMemoryPools().getDirectUsedMb());
         LEVELS.put("cpu", m -> m.getCpuInfo() == null ? Double.NaN : m.getCpuInfo().getSystemCpuLoad());
         LEVELS.put("processCpu", m -> m.getCpuInfo() == null ? Double.NaN : m.getCpuInfo().getProcessCpuLoad());
         LEVELS.put("threads", m -> m.getThreadInfo() == null ? Double.NaN : m.getThreadInfo().getThreadCount());
-        LEVELS.put("alloc", m -> m.getGcActivity() == null || m.getGcActivity().allocationRateMbPerSec() == null
-                ? Double.NaN : m.getGcActivity().allocationRateMbPerSec());
-        LEVELS.put("pause", m -> m.getGcActivity() == null ? Double.NaN : m.getGcActivity().maxDurationMsLastMinute());
+        LEVELS.put("alloc", m -> m.getGcActivity() == null || m.getGcActivity().getAllocationRateMbPerSec() == null
+                ? Double.NaN : m.getGcActivity().getAllocationRateMbPerSec());
+        LEVELS.put("pause", m -> m.getGcActivity() == null ? Double.NaN : m.getGcActivity().getMaxDurationMsLastMinute());
     }
 
     private final Deque<AggregatedSnapshot> closed = new ArrayDeque<>();

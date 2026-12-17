@@ -36,8 +36,8 @@ public class MethodStatsTable {
     public List<BeanStatsView> snapshot() {
         return stats.entrySet().stream()
                 .map(e -> toView(e.getKey(), e.getValue()))
-                .sorted(Comparator.comparing(BeanStatsView::health).reversed()
-                        .thenComparing(Comparator.comparingLong(BeanStatsView::calls).reversed()))
+                .sorted(Comparator.comparing(BeanStatsView::getHealth).reversed()
+                        .thenComparing(Comparator.comparingLong(BeanStatsView::getCalls).reversed()))
                 .toList();
     }
 
@@ -48,17 +48,17 @@ public class MethodStatsTable {
     private BeanStatsView toView(String className, Map<String, MethodStats> methods) {
         List<MethodStatsView> rows = methods.entrySet().stream()
                 .map(e -> e.getValue().snapshot(e.getKey(), slowThresholdMs, errorRateThresholdPct))
-                .sorted(Comparator.comparing(MethodStatsView::health).reversed()
-                        .thenComparing(Comparator.comparingLong(MethodStatsView::calls).reversed()))
+                .sorted(Comparator.comparing(MethodStatsView::getHealth).reversed()
+                        .thenComparing(Comparator.comparingLong(MethodStatsView::getCalls).reversed()))
                 .toList();
 
-        long calls = rows.stream().mapToLong(MethodStatsView::calls).sum();
-        long errors = rows.stream().mapToLong(MethodStatsView::errors).sum();
+        long calls = rows.stream().mapToLong(MethodStatsView::getCalls).sum();
+        long errors = rows.stream().mapToLong(MethodStatsView::getErrors).sum();
 
         double avgMs = calls == 0 ? 0
-                : Math.round(rows.stream().mapToDouble(r -> r.avgMs() * r.calls()).sum() / calls * 100) / 100.0;
-        double maxMs = rows.stream().mapToDouble(MethodStatsView::maxMs).max().orElse(0);
-        MethodStats.Health health = rows.stream().map(MethodStatsView::health)
+                : Math.round(rows.stream().mapToDouble(r -> r.getAvgMs() * r.getCalls()).sum() / calls * 100) / 100.0;
+        double maxMs = rows.stream().mapToDouble(MethodStatsView::getMaxMs).max().orElse(0);
+        MethodStats.Health health = rows.stream().map(MethodStatsView::getHealth)
                 .max(Comparator.naturalOrder()).orElse(MethodStats.Health.ok);
 
         String simpleName = className.substring(className.lastIndexOf('.') + 1);

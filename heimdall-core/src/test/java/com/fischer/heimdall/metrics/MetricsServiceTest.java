@@ -49,21 +49,21 @@ class MetricsServiceTest {
     void memoryPoolsAndBuffersAreListed() {
         MemoryPoolsInfo pools = service.getMemoryPools();
 
-        assertTrue(pools.nonHeapUsedMb() > 0);
-        assertTrue(pools.metaspaceUsedMb() > 0);
-        assertTrue(pools.pools().stream().anyMatch(p -> p.type().equals("HEAP")));
-        assertTrue(pools.pools().stream().anyMatch(p -> p.name().equals("Metaspace")));
-        assertTrue(pools.buffers().stream().anyMatch(b -> b.name().equals("direct")));
+        assertTrue(pools.getNonHeapUsedMb() > 0);
+        assertTrue(pools.getMetaspaceUsedMb() > 0);
+        assertTrue(pools.getPools().stream().anyMatch(p -> p.getType().equals("HEAP")));
+        assertTrue(pools.getPools().stream().anyMatch(p -> p.getName().equals("Metaspace")));
+        assertTrue(pools.getBuffers().stream().anyMatch(b -> b.getName().equals("direct")));
     }
 
     @Test
     void processInfoCountsClasses() {
         ProcessInfo info = service.getProcessInfo();
-        assertTrue(info.classesLoaded() > 0);
-        assertTrue(info.classesLoadedTotal() >= info.classesLoaded());
-        if (info.openFileDescriptors() != null) {
-            assertTrue(info.openFileDescriptors() > 0);
-            assertTrue(info.maxFileDescriptors() >= info.openFileDescriptors());
+        assertTrue(info.getClassesLoaded() > 0);
+        assertTrue(info.getClassesLoadedTotal() >= info.getClassesLoaded());
+        if (info.getOpenFileDescriptors() != null) {
+            assertTrue(info.getOpenFileDescriptors() > 0);
+            assertTrue(info.getMaxFileDescriptors() >= info.getOpenFileDescriptors());
         }
     }
 

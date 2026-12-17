@@ -123,10 +123,10 @@ public class SqlRecorder {
 
     public List<SqlStats> top(String by, int limit) {
         Comparator<SqlStats> order = switch (by) {
-            case "max" -> Comparator.comparingDouble(SqlStats::maxMs);
-            case "avg" -> Comparator.comparingDouble(SqlStats::avgMs);
-            case "total" -> Comparator.comparingDouble(SqlStats::totalMs);
-            default -> Comparator.comparingLong(SqlStats::count);
+            case "max" -> Comparator.comparingDouble(SqlStats::getMaxMs);
+            case "avg" -> Comparator.comparingDouble(SqlStats::getAvgMs);
+            case "total" -> Comparator.comparingDouble(SqlStats::getTotalMs);
+            default -> Comparator.comparingLong(SqlStats::getCount);
         };
         return statements.entrySet().stream()
                 .map(e -> view(e.getKey(), e.getValue()))

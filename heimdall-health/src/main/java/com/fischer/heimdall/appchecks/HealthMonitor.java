@@ -78,15 +78,15 @@ public class HealthMonitor implements AlertSource {
         read.forEach((name, check) -> {
             String status = check.getString("status", "DOWN");
             HealthCheckState previous = checks.get(name);
-            long since = previous != null && previous.status().equals(status) ? previous.since() : now;
+            long since = previous != null && previous.getStatus().equals(status) ? previous.getSince() : now;
             next.put(name, new HealthCheckState(name, List.copyOf(kinds.get(name)), status, data(check), since));
-            if (previous == null || !previous.status().equals(status)) {
-                change(now, name, previous == null ? null : previous.status(), status);
+            if (previous == null || !previous.getStatus().equals(status)) {
+                change(now, name, previous == null ? null : previous.getStatus(), status);
             }
         });
 
         for (String gone : checks.keySet()) {
-            if (!next.containsKey(gone)) change(now, gone, checks.get(gone).status(), "GONE");
+            if (!next.containsKey(gone)) change(now, gone, checks.get(gone).getStatus(), "GONE");
         }
         checks.clear();
         checks.putAll(next);
@@ -140,7 +140,7 @@ public class HealthMonitor implements AlertSource {
     @Override
     public synchronized Map<String, Double> readings() {
         Map<String, Double> readings = new LinkedHashMap<>();
-        checks.forEach((name, state) -> readings.put(name, "UP".equals(state.status()) ? 0.0 : 1.0));
+        checks.forEach((name, state) -> readings.put(name, "UP".equals(state.getStatus()) ? 0.0 : 1.0));
         return readings;
     }
 }
