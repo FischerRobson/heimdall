@@ -14,7 +14,7 @@ import com.fischer.heimdall.exceptions.ExceptionMappers;
 import com.fischer.heimdall.health.HeimdallVersion;
 import com.fischer.heimdall.history.MetricsHistory;
 import com.fischer.heimdall.jvm.JvmSource;
-import com.fischer.heimdall.runtime.ConfigResource;
+import com.fischer.heimdall.runtime.ConfigService;
 import com.fischer.heimdall.runtime.LogCapture;
 import com.fischer.heimdall.threads.ThreadDumpService;
 import com.fischer.heimdall.tracing.TraceRegistry;
@@ -62,7 +62,7 @@ public class IncidentResource {
     private final AlertService alerts;
     private final EventLog events;
     private final LogCapture logs;
-    private final ConfigResource config;
+    private final ConfigService config;
     private final DiagnosticsService diagnostics;
     private final ObjectMapper objectMapper;
     private final JvmSource source;
@@ -87,7 +87,7 @@ public class IncidentResource {
         parts.put("events.json", () -> events.since(0));
         parts.put("vm.json", () -> diagnostics.vmInfo(withConfig));
         if (withLogs) parts.put("logs.json", logs::recent);
-        if (withConfig) parts.put("config.json", () -> config.config().getEntity());
+        if (withConfig) parts.put("config.json", () -> config.snapshot());
 
         StreamingOutput body = out -> write(out, parts, json);
         String filename = "heimdall-incident-" + ProcessHandle.current().pid() + "-"

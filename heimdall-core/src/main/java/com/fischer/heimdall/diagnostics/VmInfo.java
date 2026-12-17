@@ -1,6 +1,6 @@
 package com.fischer.heimdall.diagnostics;
 
-import com.fischer.heimdall.runtime.ConfigResource;
+import com.fischer.heimdall.runtime.ConfigService;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -53,9 +53,9 @@ public class VmInfo {
             if (eq > 2) {
                 String name = argument.substring(2, eq);
                 String value = argument.substring(eq + 1);
-                return "-D" + name + "=" + (ConfigResource.isSecretName(name) ? "***" : ConfigResource.maskInline(value));
+                return "-D" + name + "=" + (ConfigService.isSecretName(name) ? "***" : ConfigService.maskInline(value));
             }
         }
-        return ConfigResource.maskInline(argument);
+        return ConfigService.maskInline(argument);
     }
 }

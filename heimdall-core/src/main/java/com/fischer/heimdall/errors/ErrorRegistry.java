@@ -2,7 +2,7 @@ package com.fischer.heimdall.errors;
 
 import com.fischer.heimdall.config.HeimdallSettings;
 import com.fischer.heimdall.events.EventLog;
-import com.fischer.heimdall.runtime.ConfigResource;
+import com.fischer.heimdall.runtime.ConfigService;
 import com.fischer.heimdall.stats.RateWindow;
 import io.quarkus.runtime.ShutdownEvent;
 import io.quarkus.runtime.StartupEvent;
@@ -85,7 +85,7 @@ public class ErrorRegistry {
 
     public void recordWarning(String type, String location, String message, String traceId) {
         Group group = groupFor("warning", type, location == null ? "(unknown)" : location, null);
-        group.occurred(message == null ? null : ConfigResource.maskInline(message));
+        group.occurred(message == null ? null : ConfigService.maskInline(message));
         group.seenIn(Source.TRACE, traceId);
         version.incrementAndGet();
     }
@@ -169,7 +169,7 @@ public class ErrorRegistry {
     private static String message(Throwable t) {
         String message = t.getMessage();
         if (message == null) return null;
-        String masked = ConfigResource.maskInline(message);
+        String masked = ConfigService.maskInline(message);
         return masked.length() > MAX_MESSAGE ? masked.substring(0, MAX_MESSAGE) + "…" : masked;
     }
 

@@ -101,22 +101,22 @@ class RuntimeApiTest {
 
     @Test
     void inlineCredentialsAreMasked() {
-        assertEquals("http://u:***@h/x", ConfigResource.maskInline("http://u:secret@h/x"));
-        assertEquals("a;pwd=***;b", ConfigResource.maskInline("a;pwd=hunter2;b"));
-        assertEquals("plain", ConfigResource.maskInline("plain"));
-        assertEquals("http://u:***@h/x", ConfigResource.maskInline("http://u:se/cret@h/x"));
+        assertEquals("http://u:***@h/x", ConfigService.maskInline("http://u:secret@h/x"));
+        assertEquals("a;pwd=***;b", ConfigService.maskInline("a;pwd=hunter2;b"));
+        assertEquals("plain", ConfigService.maskInline("plain"));
+        assertEquals("http://u:***@h/x", ConfigService.maskInline("http://u:se/cret@h/x"));
         assertEquals("org.x.Login required username=\"a\" password=***;",
-                ConfigResource.maskInline("org.x.Login required username=\"a\" password=\"p w\";"));
+                ConfigService.maskInline("org.x.Login required username=\"a\" password=\"p w\";"));
     }
 
     @Test
     void secretConfigNames() {
         for (String name : new String[]{"app.encryption-key", "SIGNING_KEY", "sentry.dsn", "db.pwd",
                 "tls.key-store-pass", "ssh.passphrase", "gcp.private-key-id", "quarkus.oidc.credentials.secret"}) {
-            assertTrue(ConfigResource.isSecretName(name), name);
+            assertTrue(ConfigService.isSecretName(name), name);
         }
         for (String name : new String[]{"quarkus.http.port", "app.greeting", "quarkus.datasource.username"}) {
-            assertFalse(ConfigResource.isSecretName(name), name);
+            assertFalse(ConfigService.isSecretName(name), name);
         }
     }
 

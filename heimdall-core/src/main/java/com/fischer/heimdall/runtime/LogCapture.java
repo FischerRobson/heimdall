@@ -115,7 +115,7 @@ public class LogCapture {
     }
 
     private static String mask(String value) {
-        return value == null ? null : ConfigResource.maskInline(value);
+        return value == null ? null : ConfigService.maskInline(value);
     }
 
     private static String truncate(String value, int max) {
