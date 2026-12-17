@@ -38,6 +38,8 @@ const NAV: readonly { group: string, pages: readonly Page[] }[] = [
   { group: 'infra', pages: ['docker'] },
 ]
 const PAGES: readonly Page[] = NAV.flatMap(g => g.pages)
+// pages that need Heimdall inside the JVM (hidden in heimdall-standalone)
+const AGENT_PAGES: readonly Page[] = ['endpoints', 'trace', 'errors', 'database', 'checks', 'beans', 'conns', 'metrics', 'runtime', 'profiling', 'docker']
 
 export function App() {
   const { metrics, history, connected, settled } = useLiveMetrics()
@@ -48,6 +50,16 @@ export function App() {
   const jfr = useFeature('jfr')
   const alerts = useAlerts()
   const admin = useFeature('admin')
+  // false in heimdall-standalone: Heimdall reads another JVM over JMX, so what can only be
+  // seen from inside (requests, beans, logs, the app's metrics) is not there
+  const agent = useFeature('agent')
+  const [sourceName, setSourceName] = useState<string | null>(null)
+  useEffect(() => {
+    if (agent) return
+    fetch(apiUrl('api/source')).then(res => (res.ok ? res.json() : null))
+      .then(source => setSourceName(source ? `${source.name}${source.connected ? '' : ' · unreachable'}` : null))
+      .catch(() => {})
+  }, [agent])
   // the database page needs the optional heimdall-hibernate module
   const [hasDatabase, setHasDatabase] = useState(false)
   // and the health checks page, heimdall-health
@@ -112,6 +124,11 @@ export function App() {
               {firing} alert{firing > 1 ? 's' : ''} firing
             </button>
           )}
+          {!agent && sourceName && (
+            <span className="font-mono text-xs tracking-normal px-2 py-0.5 rounded border border-sky-700 text-sky-300" title="heimdall-standalone: this JVM is read over JMX">
+              remote · {sourceName}
+            </span>
+          )}
           {!admin && (
             <span className="font-mono text-xs tracking-normal px-2 py-0.5 rounded border border-gray-700 text-gray-500" title="logged in with heimdall.auth.read-token: no actions">
               read-only
@@ -136,7 +153,7 @@ export function App() {
             <div key={group} className="flex flex-col gap-1">
               <span className="font-mono text-gray-700 tracking-widest uppercase" style={{ fontSize: '9px' }}>{group}</span>
               <div className="flex gap-2">
-                {pages.filter(p => (p !== 'profiling' || jfr) && (p !== 'database' || hasDatabase) && (p !== 'checks' || hasChecks)).map(p => (
+                {pages.filter(p => (p !== 'profiling' || jfr) && (p !== 'database' || hasDatabase) && (p !== 'checks' || hasChecks) && (agent || !AGENT_PAGES.includes(p))).map(p => (
                   <button
                     key={p}
                     onClick={() => setPage(p)}

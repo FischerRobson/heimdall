@@ -1,8 +1,7 @@
 package com.fischer.heimdall.diagnostics;
 
-import javax.management.MBeanServer;
+import javax.management.MBeanServerConnection;
 import javax.management.ObjectName;
-import java.lang.management.ManagementFactory;
 
 /**
  * The JVM's diagnostic commands — the same ones {@code jcmd} runs — through the
@@ -15,18 +14,17 @@ final class DiagnosticCommands {
 
     private DiagnosticCommands() {}
 
-    static boolean available() {
+    static boolean available(MBeanServerConnection server) {
         try {
-            return ManagementFactory.getPlatformMBeanServer().isRegistered(name());
+            return server.isRegistered(name());
         } catch (Exception | LinkageError e) {
             return false;
         }
     }
 
     /** e.g. {@code run("gcClassHistogram", "-all")} for {@code jcmd <pid> GC.class_histogram -all}. */
-    static String run(String operation, String... args) {
+    static String run(MBeanServerConnection server, String operation, String... args) {
         try {
-            MBeanServer server = ManagementFactory.getPlatformMBeanServer();
             Object result = server.invoke(name(), operation, new Object[]{args}, SIGNATURE);
             return result == null ? "" : result.toString();
         } catch (Exception e) {

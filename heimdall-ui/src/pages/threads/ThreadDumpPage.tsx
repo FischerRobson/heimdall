@@ -192,6 +192,8 @@ function ComparePanel({ base, current }: { base: ThreadDump; current: ThreadDump
 export function ThreadDumpPage({ topThreads }: { topThreads?: ThreadCpu[] | null }) {
   // a read-only session (heimdall.auth.read-token) gets no action buttons
   const admin = useFeature('admin')
+  // virtual threads are dumped to a file on the JVM's machine: only from inside it
+  const agent = useFeature('agent')
   const [history, setHistory] = useState<ThreadDumpSummary[]>([])
   const [dump, setDump] = useState<ThreadDump | null>(null)
   const [compareBase, setCompareBase] = useState<ThreadDump | null>(null)
@@ -427,7 +429,7 @@ export function ThreadDumpPage({ topThreads }: { topThreads?: ThreadCpu[] | null
           </div>
         </>
       )}
-      <VirtualThreads />
+      {agent && <VirtualThreads />}
     </div>
   )
 }

@@ -155,7 +155,7 @@ Status: ☐ a fazer · ◐ em andamento · ☑ feito
 - A imagem nativa entra aqui: com o processamento em build time, registrar reflexão e
   recursos; JFR e heap dump continuam indisponíveis lá, como `/features` já informa.
 
-### Fase 20 — Fonte de dados remota (base do P6/P7) ☐
+### Fase 20 — Fonte de dados remota (base do P6/P7) ☑
 - Abstração `JvmSource` sobre `MBeanServerConnection`. Local é o padrão; remota via JMX.
   `MetricsService`, `ThreadDumpService`, `HeapDumpService`, os diagnósticos e os detectores
   passam a usá-la.

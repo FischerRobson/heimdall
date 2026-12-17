@@ -27,7 +27,6 @@ import org.jboss.logging.Logger;
 
 import java.io.IOException;
 import java.io.OutputStream;
-import java.lang.management.ManagementFactory;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -64,6 +63,7 @@ public class IncidentResource {
     private final ConfigResource config;
     private final DiagnosticsService diagnostics;
     private final ObjectMapper objectMapper;
+    private final com.fischer.heimdall.jvm.JvmSource source;
 
     @GET
     @Produces("application/zip")
@@ -116,16 +116,17 @@ public class IncidentResource {
 
     private Map<String, Object> summary() {
         var config = ConfigProvider.getConfig();
-        var runtime = ManagementFactory.getRuntimeMXBean();
+        var runtime = source.runtime();
         Map<String, Object> summary = new LinkedHashMap<>();
         summary.put("createdAt", Instant.now().toString());
         summary.put("application", config.getOptionalValue("quarkus.application.name", String.class).orElse(null));
         summary.put("applicationVersion", config.getOptionalValue("quarkus.application.version", String.class).orElse(null));
         summary.put("heimdallVersion", HeimdallVersion.get());
-        summary.put("pid", ProcessHandle.current().pid());
+        summary.put("jvm", source.name());
+        summary.put("pid", runtime.getPid());
         summary.put("startedAt", Instant.ofEpochMilli(runtime.getStartTime()).toString());
         summary.put("uptimeMs", runtime.getUptime());
-        summary.put("javaVersion", System.getProperty("java.version"));
+        summary.put("javaVersion", runtime.getSpecVersion() + " (" + runtime.getVmVersion() + ")");
         summary.put("firingAlerts", alerts.active().stream().filter(a -> "firing".equals(a.status())).count());
         summary.put("includesLogs", settings.isOn(Feature.LOGS));
         summary.put("includesConfig", settings.isOn(Feature.CONFIG));

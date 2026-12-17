@@ -5,7 +5,6 @@ import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import com.fischer.heimdall.tracing.HeimdallMonitor;
 
-import java.lang.management.ManagementFactory;
 import java.lang.management.ThreadInfo;
 import java.lang.management.ThreadMXBean;
 import java.time.Instant;
@@ -19,6 +18,14 @@ import java.util.UUID;
 @ApplicationScoped
 @HeimdallMonitor
 public class ThreadDumpService {
+
+    // null when constructed directly (unit tests): this JVM then
+    @Inject
+    com.fischer.heimdall.jvm.JvmSource source;
+
+    private com.fischer.heimdall.jvm.JvmSource jvm() {
+        return source != null ? source : com.fischer.heimdall.jvm.JvmSources.LOCAL;
+    }
 
     @ConfigProperty(name = "heimdall.threaddump.max-depth", defaultValue = "100")
     int maxStackDepth;
@@ -34,7 +41,7 @@ public class ThreadDumpService {
     }
 
     public ThreadDump dump() {
-        ThreadMXBean threadMXBean = ManagementFactory.getThreadMXBean();
+        ThreadMXBean threadMXBean = jvm().threads();
 
         ThreadInfo[] threadInfos = threadMXBean.dumpAllThreads(true, true);
         Set<Long> deadlockedIds = findDeadlockedIds(threadMXBean);

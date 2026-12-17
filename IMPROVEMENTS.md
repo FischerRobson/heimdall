@@ -135,6 +135,28 @@ Primeira fase do plano de execução dos itens P8–P13 e "Qualidade e projeto".
 - Página de traces: filtro "> X ms" e chips 2xx/3xx/4xx/5xx, combináveis com a busca, os filtros antigos e o filtro por endpoint; o export respeita todos.
 - Testes: `PathPatternsTest` e `ExcludePathsTest` (perfil com exclusões: sem trace, mas contado).
 
+### Fase 20 — Fonte de dados remota e `heimdall-standalone` (PLANO.md)
+
+- **`JvmSource`** (`com.fischer.heimdall.jvm`): `local()`, `name()`, `connection()`, `mxBean`/`mxBeans` e atalhos (memory, threads como `com.sun.management.ThreadMXBean`, runtime, os, unixOs, classLoading, GCs, pools, buffers, hotspot).
+  - `LocalJvmSource` é o `@DefaultBean`, sem proxies; `JvmSources.LOCAL` cobre testes que constroem serviços na mão.
+  - Passaram a usá-lo: `MetricsService` (incluindo pid e `java.version` do alvo, este lido uma vez por processo), `ThreadCpuSampler`, `ThreadDumpService`, `AlertService` (deadlock), `IncidentResource`, `DiagnosticsService`/`DiagnosticCommands` (`invoke` pela conexão, ou seja, histograma, flags e NMT funcionam remotamente), `GcEventListener` (notificações registradas pela conexão por `ObjectName`, com `start()`/`stop()` públicos para religar) e `HeapDumpService`.
+  - Os detectores de conexão continuam locais (dependem de CDI). Os limites de cgroup só valem para o JVM local.
+- **Agente presente ou não**:
+  - `/features` ganhou `agent`; com `agent=false`, heap-dump, jfr, logs, log-levels, config, scheduler-control e cache-control saem como off;
+  - `dumpThreads` (virtual threads) e o heap dump recusam no modo remoto, porque o arquivo ficaria na máquina do alvo;
+  - `GET /heimdall/api/source` informa local, nome, `connected`, erro, pid e VM.
+- **`MetricsCollector`**: uma falha ao ler a JVM vira um WARN único e um INFO quando volta, em vez de exceção a cada tick.
+- **`heimdall-standalone`**: um app (uber-jar na porta 9090, não publicado no Central) com `RemoteJvmSource`.
+  - O alvo pode ser um pid (Attach API: `startLocalManagementAgent`, com nome de exibição pelo `VirtualMachine.list`), `host:port` ou uma URL `service:jmx:`. Credenciais são opcionais.
+  - Proxies em cache, com heartbeat de 5 s: ao perder a conexão, larga os proxies, reconecta e religa as notificações de GC.
+  - `GET /heimdall/api/standalone/jvms` lista as JVMs locais.
+  - A JMX por RMI pede `quarkus.naming.enable-jndi=true`, que o Quarkus desliga por padrão.
+- **UI**: as páginas que precisam do agente ficam escondidas (`AGENT_PAGES`), há um badge "remote · nome" (ou "unreachable") e o bloco de virtual threads é escondido.
+- **Validação**: um teste (`StandaloneTest`) expõe a própria JVM de teste por JMX/RMI numa porta livre e confere source, métricas, dump, flags e features. No demo, por pid real: pid, pools e eventos de GC vindos do demo, dump com 51 threads, virtual threads 501, heap dump 403; ao matar o demo, `connected:false` e um aviso só.
+- **Pendente**:
+  - o uber-jar do standalone ainda não é anexado ao GitHub Release;
+  - JFR remoto (`FlightRecorderMXBean`) fica para depois.
+
 ### Fase 19 — Extensão Quarkus, Dev UI e nativo (PLANO.md)
 
 - **`heimdall-quarkus`** (runtime) e **`heimdall-quarkus-deployment`**:

@@ -15,7 +15,6 @@ import javax.management.NotificationEmitter;
 import javax.management.NotificationListener;
 import javax.management.openmbean.CompositeData;
 import java.lang.management.GarbageCollectorMXBean;
-import java.lang.management.ManagementFactory;
 import java.lang.management.MemoryUsage;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -44,7 +43,14 @@ public class GcEventListener {
     HeimdallSettings settings;
 
     private final Deque<GcEvent> events = new ArrayDeque<>();
-    private final List<NotificationEmitter> registered = new ArrayList<>();
+    // null when constructed directly (unit tests): this JVM then
+    @Inject
+    com.fischer.heimdall.jvm.JvmSource source;
+
+    // registered through the source's connection, so a remote JVM's collections arrive too
+    private final List<javax.management.ObjectName> registered = new ArrayList<>();
+    private javax.management.MBeanServerConnection registeredOn;
+    private volatile java.util.Set<String> heapPools = java.util.Set.of();
     private final NotificationListener listener = this::onNotification;
 
     void onStart(@Observes StartupEvent event) {
@@ -56,25 +62,41 @@ public class GcEventListener {
         stop();
     }
 
-    synchronized void start() {
+    private com.fischer.heimdall.jvm.JvmSource jvm() {
+        return source != null ? source : com.fischer.heimdall.jvm.JvmSources.LOCAL;
+    }
+
+    /** Listens to the JVM's collections; again after a remote JVM was reconnected. */
+    public synchronized void start() {
         if (!registered.isEmpty()) return;
-        for (GarbageCollectorMXBean gc : ManagementFactory.getGarbageCollectorMXBeans()) {
-            if (gc instanceof NotificationEmitter emitter) {
-                emitter.addNotificationListener(listener, null, null);
-                registered.add(emitter);
+        try {
+            javax.management.MBeanServerConnection connection = jvm().connection();
+            java.util.Set<String> heap = new java.util.HashSet<>();
+            for (var pool : jvm().memoryPools()) {
+                if (pool.getType() == java.lang.management.MemoryType.HEAP) heap.add(pool.getName());
             }
+            heapPools = java.util.Set.copyOf(heap);
+            for (GarbageCollectorMXBean gc : jvm().garbageCollectors()) {
+                connection.addNotificationListener(gc.getObjectName(), listener, null, null);
+                registered.add(gc.getObjectName());
+            }
+            registeredOn = connection;
+        } catch (Exception e) {
+            LOG.debugv("could not listen to GC notifications: {0}", e.toString());
+            registered.clear();
         }
     }
 
-    synchronized void stop() {
-        for (NotificationEmitter emitter : registered) {
+    public synchronized void stop() {
+        for (javax.management.ObjectName name : registered) {
             try {
-                emitter.removeNotificationListener(listener);
-            } catch (ListenerNotFoundException ignored) {
-                // already gone
+                registeredOn.removeNotificationListener(name, listener);
+            } catch (Exception ignored) {
+                // already gone, or the remote JVM is
             }
         }
         registered.clear();
+        registeredOn = null;
     }
 
     private void onNotification(Notification notification, Object handback) {
@@ -126,11 +148,10 @@ public class GcEventListener {
     }
 
     // heap pools only: the notification also lists non-heap pools (metaspace, code cache)
-    private static double totalMb(Map<String, MemoryUsage> usage) {
+    private double totalMb(Map<String, MemoryUsage> usage) {
         long bytes = 0;
-        for (var pool : ManagementFactory.getMemoryPoolMXBeans()) {
-            if (pool.getType() != java.lang.management.MemoryType.HEAP) continue;
-            MemoryUsage u = usage.get(pool.getName());
+        for (String pool : heapPools) {
+            MemoryUsage u = usage.get(pool);
             if (u != null) bytes += u.getUsed();
         }
         return Math.round(bytes / 1024.0 / 1024.0 * 10.0) / 10.0;

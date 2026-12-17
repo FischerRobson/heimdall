@@ -23,6 +23,10 @@ import java.util.concurrent.locks.ReentrantLock;
 @ApplicationScoped
 public class HeapDumpService {
 
+    @jakarta.inject.Inject
+    com.fischer.heimdall.jvm.JvmSource source;
+
+
     private final ReentrantLock lock = new ReentrantLock();
 
     /**
@@ -37,6 +41,10 @@ public class HeapDumpService {
             throw new IllegalStateException("A heap dump is already in progress");
         }
         try {
+            // the file is written on the JVM's own machine: only this JVM can serve it
+            if (source != null && !source.local()) {
+                throw new UnsupportedOperationException("Heap dumps need Heimdall inside the JVM");
+            }
             HotSpotDiagnosticMXBean bean;
             try {
                 bean = ManagementFactory.getPlatformMXBean(HotSpotDiagnosticMXBean.class);

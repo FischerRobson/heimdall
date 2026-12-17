@@ -2,7 +2,6 @@ package com.fischer.heimdall.metrics;
 
 import jakarta.enterprise.context.ApplicationScoped;
 
-import java.lang.management.ManagementFactory;
 import java.lang.management.ThreadInfo;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -23,8 +22,13 @@ public class ThreadCpuSampler {
 
     static final int TOP = 10;
 
-    private final com.sun.management.ThreadMXBean threads =
-            (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
+    // null when constructed directly (unit tests): this JVM then
+    @jakarta.inject.Inject
+    com.fischer.heimdall.jvm.JvmSource source;
+
+    private com.sun.management.ThreadMXBean threads() {
+        return (source != null ? source : com.fischer.heimdall.jvm.JvmSources.LOCAL).threads();
+    }
 
     private Map<Long, Long> previousCpu = Map.of();
     private long previousCpuAt;
@@ -33,10 +37,10 @@ public class ThreadCpuSampler {
 
     /** The busiest threads since the previous call, most CPU first; only those that used any. */
     public synchronized List<ThreadCpu> top(long[] ids, ThreadInfo[] infos) {
-        if (!threads.isThreadCpuTimeSupported() || !threads.isThreadCpuTimeEnabled()) return List.of();
+        if (!threads().isThreadCpuTimeSupported() || !threads().isThreadCpuTimeEnabled()) return List.of();
 
         long now = System.nanoTime();
-        long[] cpu = threads.getThreadCpuTime(ids);
+        long[] cpu = threads().getThreadCpuTime(ids);
         long elapsed = now - previousCpuAt;
 
         Map<Long, Long> current = new HashMap<>(ids.length * 2);
@@ -69,8 +73,8 @@ public class ThreadCpuSampler {
     public synchronized Double allocationRateMbPerSec() {
         long allocated;
         try {
-            if (!threads.isThreadAllocatedMemorySupported() || !threads.isThreadAllocatedMemoryEnabled()) return null;
-            allocated = threads.getTotalThreadAllocatedBytes();
+            if (!threads().isThreadAllocatedMemorySupported() || !threads().isThreadAllocatedMemoryEnabled()) return null;
+            allocated = threads().getTotalThreadAllocatedBytes();
         } catch (UnsupportedOperationException e) {
             return null;
         }

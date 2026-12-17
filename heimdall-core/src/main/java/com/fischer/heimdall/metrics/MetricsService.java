@@ -24,8 +24,16 @@ public class MetricsService {
     @Inject
     ContainerLimitsReader containerLimitsReader;
 
+    // null when constructed directly (unit tests): this JVM then
+    @Inject
+    com.fischer.heimdall.jvm.JvmSource source;
+
+    private com.fischer.heimdall.jvm.JvmSource jvm() {
+        return source != null ? source : com.fischer.heimdall.jvm.JvmSources.LOCAL;
+    }
+
     public MemoryInfo getMemoryInfo() {
-        MemoryMXBean memoryMXBean = ManagementFactory.getMemoryMXBean();
+        MemoryMXBean memoryMXBean = jvm().memory();
         MemoryUsage memoryUsage = memoryMXBean.getHeapMemoryUsage();
 
         MemoryInfo memoryInfo = new MemoryInfo();
@@ -47,7 +55,7 @@ public class MetricsService {
     }
 
     private GarbageCollectorInfo getGarbageCollectorInfo() {
-        List<GarbageCollectorMXBean> garbageCollectorMXBeans = ManagementFactory.getGarbageCollectorMXBeans();
+        List<GarbageCollectorMXBean> garbageCollectorMXBeans = jvm().garbageCollectors();
         GarbageCollectorInfo garbageCollectorInfo = new GarbageCollectorInfo();
         for (GarbageCollectorMXBean gc: garbageCollectorMXBeans) {
             GarbageCollector garbageCollector = new GarbageCollector();
@@ -60,7 +68,7 @@ public class MetricsService {
     }
 
     private com.fischer.heimdall.metrics.ThreadInfo getThreadInfo(long[] ids, ThreadInfo[] infos) {
-        ThreadMXBean threadMXBean = ManagementFactory.getThreadMXBean();
+        ThreadMXBean threadMXBean = jvm().threads();
 
         int blocked = 0;
         int waiting = 0;
@@ -90,7 +98,7 @@ public class MetricsService {
 
     private CpuInfo getCPUInfo() {
         com.sun.management.OperatingSystemMXBean osMXBean =
-                (com.sun.management.OperatingSystemMXBean) ManagementFactory.getOperatingSystemMXBean();
+                jvm().os();
 
         double processCpu = osMXBean.getProcessCpuLoad();
         double systemCpu = osMXBean.getCpuLoad();
@@ -105,20 +113,34 @@ public class MetricsService {
         return cpuInfo;
     }
 
+    // the target JVM's java.version (not this process's: they differ in heimdall-standalone),
+    // read once per process: the system properties are a large remote call
+    private volatile long versionPid = -1;
+    private volatile String version;
+
+    private String javaVersion(RuntimeMXBean runtime) {
+        long pid = runtime.getPid();
+        if (pid != versionPid || version == null) {
+            version = runtime.getSystemProperties().getOrDefault("java.version", runtime.getSpecVersion());
+            versionPid = pid;
+        }
+        return version;
+    }
+
     private JvmInfo getJvmInfo() {
-        RuntimeMXBean runtimeMXBean = ManagementFactory.getRuntimeMXBean();
+        RuntimeMXBean runtimeMXBean = jvm().runtime();
         long uptimeMs = runtimeMXBean.getUptime();
 
         JvmInfo jvmInfo = new JvmInfo();
         jvmInfo.setJvmName(runtimeMXBean.getVmName());
-        jvmInfo.setPid(ProcessHandle.current().pid());
+        jvmInfo.setPid(runtimeMXBean.getPid());
         jvmInfo.setUptime(TimeConverter.toTime(uptimeMs));
-        jvmInfo.setJavaVersion(System.getProperty("java.version"));
+        jvmInfo.setJavaVersion(javaVersion(runtimeMXBean));
         return jvmInfo;
     }
 
     public Metrics getMetrics() {
-        ThreadMXBean threadMXBean = ManagementFactory.getThreadMXBean();
+        ThreadMXBean threadMXBean = jvm().threads();
         long[] ids = threadMXBean.getAllThreadIds();
         // one call for every thread (depth 0: no stack traces), instead of one per thread
         ThreadInfo[] infos = threadMXBean.getThreadInfo(ids, 0);
@@ -127,7 +149,8 @@ public class MetricsService {
                 getCPUInfo(), getJvmInfo());
         metrics.setMemoryPools(getMemoryPools());
         metrics.setProcessInfo(getProcessInfo());
-        if (containerLimitsReader != null) metrics.setContainerLimits(containerLimitsReader.read());
+        // cgroup files are this machine's: nothing to say about a remote JVM
+        if (containerLimitsReader != null && jvm().local()) metrics.setContainerLimits(containerLimitsReader.read());
         if (threadCpuSampler != null) {
             metrics.setTopThreads(threadCpuSampler.top(ids, infos));
             Double allocation = threadCpuSampler.allocationRateMbPerSec();
@@ -137,11 +160,11 @@ public class MetricsService {
     }
 
     MemoryPoolsInfo getMemoryPools() {
-        MemoryUsage nonHeap = ManagementFactory.getMemoryMXBean().getNonHeapMemoryUsage();
+        MemoryUsage nonHeap = jvm().memory().getNonHeapMemoryUsage();
         double metaspaceUsed = 0;
         Double metaspaceMax = null;
         List<MemoryPoolsInfo.Pool> pools = new ArrayList<>();
-        for (MemoryPoolMXBean pool : ManagementFactory.getMemoryPoolMXBeans()) {
+        for (MemoryPoolMXBean pool : jvm().memoryPools()) {
             MemoryUsage usage = pool.getUsage();
             if (usage == null) continue;   // pool no longer valid
             Double max = usage.getMax() > 0 ? ByteConverter.toMegabytes(usage.getMax()) : null;
@@ -156,7 +179,7 @@ public class MetricsService {
         double directUsed = 0;
         double directCapacity = 0;
         List<MemoryPoolsInfo.Buffer> buffers = new ArrayList<>();
-        for (BufferPoolMXBean buffer : ManagementFactory.getPlatformMXBeans(BufferPoolMXBean.class)) {
+        for (BufferPoolMXBean buffer : jvm().bufferPools()) {
             buffers.add(new MemoryPoolsInfo.Buffer(buffer.getName(), buffer.getCount(),
                     ByteConverter.toMegabytes(Math.max(0, buffer.getMemoryUsed())),
                     ByteConverter.toMegabytes(Math.max(0, buffer.getTotalCapacity()))));
@@ -172,12 +195,13 @@ public class MetricsService {
     }
 
     ProcessInfo getProcessInfo() {
-        ClassLoadingMXBean classes = ManagementFactory.getClassLoadingMXBean();
+        ClassLoadingMXBean classes = jvm().classLoading();
         Long open = null;
         Long max = null;
-        if (ManagementFactory.getOperatingSystemMXBean() instanceof com.sun.management.UnixOperatingSystemMXBean unix) {
-            open = unix.getOpenFileDescriptorCount();
-            max = unix.getMaxFileDescriptorCount();
+        var unix = jvm().unixOs();
+        if (unix.isPresent()) {
+            open = unix.get().getOpenFileDescriptorCount();
+            max = unix.get().getMaxFileDescriptorCount();
         }
         return new ProcessInfo(classes.getLoadedClassCount(), classes.getUnloadedClassCount(),
                 classes.getTotalLoadedClassCount(), open, max);

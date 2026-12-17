@@ -50,7 +50,7 @@ jobs:
         run: |
           JUNIT=quarkus-junit
           case "${{ matrix.quarkus }}" in 3.20.*|3.27.*) JUNIT=quarkus-junit5 ;; esac
-          ./mvnw -B verify -pl heimdall-core,heimdall-docker,heimdall-cache,heimdall-hibernate,heimdall-health,heimdall-quarkus,heimdall-quarkus-deployment,heimdall-quarkus-it -am \
+          ./mvnw -B verify -pl heimdall-core,heimdall-docker,heimdall-cache,heimdall-hibernate,heimdall-health,heimdall-quarkus,heimdall-quarkus-deployment,heimdall-quarkus-it,heimdall-standalone -am \
             -Dskip.npm -Dskip.installnodenpm \
             -Dquarkus.platform.version=${{ matrix.quarkus }} \
             -Dquarkus-junit.artifact=$JUNIT

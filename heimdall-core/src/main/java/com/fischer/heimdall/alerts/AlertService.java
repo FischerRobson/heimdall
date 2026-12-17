@@ -15,7 +15,6 @@ import org.eclipse.microprofile.config.Config;
 import org.eclipse.microprofile.config.ConfigProvider;
 import org.jboss.logging.Logger;
 
-import java.lang.management.ManagementFactory;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.EnumMap;
@@ -49,6 +48,9 @@ public class AlertService {
 
     @Inject
     AlertNotifier notifier;
+
+    @Inject
+    com.fischer.heimdall.jvm.JvmSource source;
 
     // rules fed by optional modules (heimdall-health)
     @Inject
@@ -117,7 +119,7 @@ public class AlertService {
         if (metrics.getCpuInfo() != null) check(AlertRule.CPU, global(metrics.getCpuInfo().getProcessCpuLoad()), now);
         if (metrics.getThreadInfo() != null) check(AlertRule.BLOCKED_THREADS, global(metrics.getThreadInfo().getThreadBlocked()), now);
         if (on(AlertRule.DEADLOCK)) {
-            long[] deadlocked = ManagementFactory.getThreadMXBean().findDeadlockedThreads();
+            long[] deadlocked = source.threads().findDeadlockedThreads();
             check(AlertRule.DEADLOCK, global(deadlocked == null ? 0 : deadlocked.length), now);
         }
         if (metrics.getGcActivity() != null) {

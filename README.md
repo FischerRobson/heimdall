@@ -40,6 +40,7 @@ heimdall/
 ├── heimdall-cache/       ← optional library — the application's caches (quarkus-cache)
 ├── heimdall-hibernate/   ← optional library — SQL in traces, N+1, Database page (Hibernate ORM)
 ├── heimdall-health/      ← optional library — the application's health checks (SmallRye Health)
+├── heimdall-standalone/  ← the dashboard for any JVM, over JMX (an application, not a library)
 ├── heimdall-ui/          ← React + Vite dashboard (packaged into the heimdall-core jar)
 └── heimdall-demo/        ← example host application, used to develop and try Heimdall
 ```
@@ -82,6 +83,22 @@ It turns on `quarkus.hibernate-orm.statistics` and times each JDBC execution wit
 ### heimdall-health
 
 An optional library that shows the application's SmallRye Health checks (liveness, readiness, startup, wellness) on a **Checks** page: status, the data each check reports (secrets masked like on the config page) and the history of status changes. A change is a marker on the dashboard chart, and a DOWN check fires the `health-down` alert (`heimdall.alert.health-down.*`). Checks are read every `heimdall.health.interval` (10s). It brings `quarkus-smallrye-health`, and with it `/q/health`.
+
+### heimdall-standalone
+
+The dashboard for a JVM you can't (or don't want to) add Heimdall to: a separate application that reads the target over JMX.
+
+```bash
+./mvnw install -pl heimdall-standalone -am -DskipTests
+java -Dheimdall.standalone.target=12345 -jar heimdall-standalone/target/heimdall-standalone-*-runner.jar
+# then http://localhost:9090/heimdall/
+```
+
+`heimdall.standalone.target` is a pid on this machine (reached through the Attach API, same user; nothing to set on the target), `host:port` of a JVM started with `-Dcom.sun.management.jmxremote.port=...`, or a full `service:jmx:...` URL; `heimdall.standalone.username` and `.password` when the target asks for them. `GET /heimdall/api/standalone/jvms` lists the JVMs it could attach to. A lost target is retried every 5 seconds.
+
+What it shows: the dashboard (memory, CPU, threads, GC events), memory pools, thread dumps, diagnostics (class histogram, VM flags, native memory) and the alerts on those. What only Heimdall inside the JVM can see (requests and traces, endpoint and method stats, errors, beans, logs and configuration, JFR, heap dumps and virtual thread dumps, which are files on the target's machine) is hidden. The header shows which JVM is being read. Like any prod-mode Heimdall, set `heimdall.auth.token`; sensitive features (e.g. `heimdall.features.heap-histogram`) stay off until turned on.
+
+Inside Heimdall, everything reads the JVM through `JvmSource`: `LocalJvmSource` (the platform MXBeans) by default, `RemoteJvmSource` (MXBean proxies over a JMX connection) in the standalone app.
 
 ### heimdall-ui
 
@@ -453,6 +470,7 @@ heimdall.alert.webhook.format=slack
 | GET | `/heimdall/api/profiling/recording/download` | The recording as `.jfr` (stopped and discarded once downloaded) |
 | GET | `/heimdall/api/features` | Which features are on |
 | GET | `/heimdall/api/connections` | Detected connection pools |
+| GET | `/heimdall/api/source` | The JVM being shown: `local`, name, whether it can be reached, pid, VM |
 | GET | `/heimdall/api/traces/settings` | Sample rate, the OpenTelemetry link template, whether OpenTelemetry is there, bytes held |
 | GET | `/heimdall/api/traces` | Recent request traces (Heimdall's own requests excluded) |
 | GET | `/heimdall/api/traces/errors` | Traces with status ≥ 400 |

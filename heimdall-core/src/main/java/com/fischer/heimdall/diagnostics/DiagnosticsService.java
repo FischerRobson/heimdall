@@ -6,7 +6,6 @@ import jakarta.enterprise.context.ApplicationScoped;
 
 import java.io.IOException;
 import java.lang.management.GarbageCollectorMXBean;
-import java.lang.management.ManagementFactory;
 import java.lang.management.RuntimeMXBean;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -25,8 +24,32 @@ public class DiagnosticsService {
     // walking the heap is expensive: one at a time
     private final ReentrantLock histogramLock = new ReentrantLock();
 
+    // null when constructed directly (unit tests): this JVM then
+    @jakarta.inject.Inject
+    com.fischer.heimdall.jvm.JvmSource source;
+
+    private com.fischer.heimdall.jvm.JvmSource jvm() {
+        return source != null ? source : com.fischer.heimdall.jvm.JvmSources.LOCAL;
+    }
+
+    private javax.management.MBeanServerConnection server() {
+        try {
+            return jvm().connection();
+        } catch (IOException e) {
+            throw new UnsupportedOperationException("the JVM can't be reached: " + e.getMessage(), e);
+        }
+    }
+
+    private String run(String operation, String... args) {
+        return DiagnosticCommands.run(server(), operation, args);
+    }
+
     public boolean available() {
-        return DiagnosticCommands.available();
+        try {
+            return DiagnosticCommands.available(jvm().connection());
+        } catch (IOException e) {
+            return false;
+        }
     }
 
     /**
@@ -37,8 +60,8 @@ public class DiagnosticsService {
         if (!histogramLock.tryLock()) throw new IllegalStateException("A class histogram is already being taken");
         try {
             long start = System.nanoTime();
-            String output = live ? DiagnosticCommands.run("gcClassHistogram")
-                    : DiagnosticCommands.run("gcClassHistogram", "-all");
+            String output = live ? run("gcClassHistogram")
+                    : run("gcClassHistogram", "-all");
             long tookMs = (System.nanoTime() - start) / 1_000_000;
             return ClassHistogram.parse(output, live, tookMs, Math.max(1, Math.min(top, MAX_TOP)));
         } finally {
@@ -48,21 +71,21 @@ public class DiagnosticsService {
 
     /** @param withArguments include the command line (secrets masked) */
     public VmInfo vmInfo(boolean withArguments) {
-        RuntimeMXBean runtime = ManagementFactory.getRuntimeMXBean();
-        List<VmInfo.Flag> flags = available() ? VmInfo.parseFlags(DiagnosticCommands.run("vmFlags")) : List.of();
-        List<String> collectors = ManagementFactory.getGarbageCollectorMXBeans().stream()
+        RuntimeMXBean runtime = jvm().runtime();
+        List<VmInfo.Flag> flags = available() ? VmInfo.parseFlags(run("vmFlags")) : List.of();
+        List<String> collectors = jvm().garbageCollectors().stream()
                 .map(GarbageCollectorMXBean::getName).toList();
         List<String> arguments = withArguments
                 ? runtime.getInputArguments().stream().map(VmInfo::maskArgument).toList()
                 : null;
         return new VmInfo(runtime.getVmName(), runtime.getVmVersion(), flags, collectors,
-                Runtime.getRuntime().availableProcessors(), Runtime.getRuntime().maxMemory(), arguments);
+                jvm().os().getAvailableProcessors(), jvm().memory().getHeapMemoryUsage().getMax(), arguments);
     }
 
     public NativeMemory nativeMemory() {
         if (!available()) return NativeMemory.DISABLED;
         try {
-            return NativeMemory.parse(DiagnosticCommands.run("vmNativeMemory", "summary", "scale=KB"));
+            return NativeMemory.parse(run("vmNativeMemory", "summary", "scale=KB"));
         } catch (UnsupportedOperationException e) {
             return NativeMemory.DISABLED;
         }
@@ -82,7 +105,9 @@ public class DiagnosticsService {
      * removes with {@link #deleteDump(Path)}.
      */
     public Path dumpThreads() throws IOException {
-        HotSpotDiagnosticMXBean bean = ManagementFactory.getPlatformMXBean(HotSpotDiagnosticMXBean.class);
+        // the dump goes to a file on the JVM's own machine
+        if (!jvm().local()) throw new UnsupportedOperationException("Thread dumps to file need Heimdall inside the JVM");
+        HotSpotDiagnosticMXBean bean = jvm().hotspot();
         if (bean == null) throw new UnsupportedOperationException("Thread dumps to file are not supported on this JVM");
         Path dir = Files.createTempDirectory("heimdall-threads-");   // owner-only on POSIX
         Path file = dir.resolve("threads.json");

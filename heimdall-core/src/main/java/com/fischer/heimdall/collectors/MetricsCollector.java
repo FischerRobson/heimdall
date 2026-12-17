@@ -24,10 +24,29 @@ public class MetricsCollector {
     private final com.fischer.heimdall.alerts.AlertService alerts;
     private final com.fischer.heimdall.live.LiveHub live;
 
+    private volatile boolean failing;
+
+    private static String rootMessage(Throwable e) {
+        Throwable root = e;
+        while (root.getCause() != null && root.getCause() != root) root = root.getCause();
+        return root.getClass().getSimpleName() + (root.getMessage() == null ? "" : ": " + root.getMessage());
+    }
+
     @Scheduled(every = "${heimdall.scheduler.interval:3s}")
     void collect() {
         if (!settings.isEnabled()) return;
-        Metrics metrics = metricsService.getMetrics();
+        Metrics metrics;
+        try {
+            metrics = metricsService.getMetrics();
+        } catch (RuntimeException e) {
+            // a remote JVM (heimdall-standalone) that went away: say so once, not every tick
+            if (!failing) org.jboss.logging.Logger.getLogger(MetricsCollector.class)
+                    .warnv("Heimdall could not read the JVM''s metrics: {0}", rootMessage(e));
+            failing = true;
+            return;
+        }
+        if (failing) org.jboss.logging.Logger.getLogger(MetricsCollector.class).info("Heimdall reads the JVM's metrics again");
+        failing = false;
         MetricsSnapshot metricsSnapshot = new MetricsSnapshot(metrics);
         metricsHistory.add(metricsSnapshot);
         metricsBroadcaster.broadcast(metricsSnapshot);

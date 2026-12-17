@@ -50,6 +50,7 @@
         <module>heimdall-health</module>
         <module>heimdall-quarkus</module>
         <module>heimdall-quarkus-deployment</module>
+        <module>heimdall-standalone</module>
         <!-- tests the extension in an application, also as a native image (-Pnative); not published -->
         <module>heimdall-quarkus-it</module>
         <!-- example host app used for development; not published -->
