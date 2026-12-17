@@ -20,11 +20,31 @@ public class RouteTemplates {
 
     private final Map<String, String> cache = new ConcurrentHashMap<>();
 
+    // worked out at build time by the heimdall-quarkus extension: no reflection at runtime
+    private static volatile Map<String, String> preset = Map.of();
+
+    /** Templates by {@link #key(String, String, String[])}, from the extension's build step. */
+    public static void preset(Map<String, String> templates) {
+        preset = Map.copyOf(templates);
+    }
+
+    /** How many templates the build gave (0 without the extension). */
+    public static int presetSize() {
+        return preset.size();
+    }
+
+    /** "com.acme.Orders#get(long,java.lang.String)": parameter types as Class.getTypeName gives them. */
+    public static String key(String className, String methodName, String[] parameterTypes) {
+        return className + '#' + methodName + '(' + String.join(",", parameterTypes) + ')';
+    }
+
     /** The template, or null when the resource method can't be resolved. */
     public String of(SimpleResourceInfo info) {
         if (info == null || info.getResourceClass() == null || info.getMethodName() == null) return null;
-        String key = info.getResourceClass().getName() + '#' + info.getMethodName()
-                + Arrays.toString(info.parameterTypes());
+        String key = key(info.getResourceClass().getName(), info.getMethodName(),
+                Arrays.stream(info.parameterTypes()).map(Class::getTypeName).toArray(String[]::new));
+        String known = preset.get(key);
+        if (known != null) return known;
         String template = cache.computeIfAbsent(key, k -> resolve(info));
         return template.isEmpty() ? null : template;
     }
@@ -61,7 +81,7 @@ public class RouteTemplates {
     }
 
     /** "/orders" + "{id: \\d+}" -> "/orders/{id}" */
-    static String join(String classPath, String methodPath) {
+    public static String join(String classPath, String methodPath) {
         StringBuilder out = new StringBuilder();
         for (String part : new String[]{classPath, methodPath}) {
             if (part == null || part.isBlank()) continue;

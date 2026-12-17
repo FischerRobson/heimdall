@@ -146,7 +146,7 @@ Status: ☐ a fazer · ◐ em andamento · ☑ feito
 
 ## Bloco C — Plataforma
 
-### Fase 19 — Extensão Quarkus e Dev UI (P5) ☐
+### Fase 19 — Extensão Quarkus e Dev UI (P5) ☑
 - Separar `heimdall-core` em uma extensão (`runtime` e `deployment`). O processamento em
   build time substitui a reflexão em runtime (`RouteTemplates`, grafo de beans via
   `BeanDiscovery`, interceptor registrado pela extensão).

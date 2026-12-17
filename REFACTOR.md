@@ -34,7 +34,7 @@ Tudo depois disso foi gerado com Claude e se afastou desse padrão em vários po
 ## 2. Backend
 
 ### 2.1 Zero comentários
-- Remover todos os comentários e Javadoc de `main` e `test` em todos os módulos, inclusive os poucos do código original (`// strategy 1 — ...`).
+- Remover todos os comentários e Javadoc de `main` e `test` em todos os módulos, inclusive os poucos do código original (`// strategy 1 — ...`). Exceção: o Javadoc da API pública (D3).
 - Onde o comentário explica algo que importa, transformar em nome: extrair método (`detectViaJmx`, `skipFrameworkInternals`), constante (`CONNECTIONS_CHECK_INTERVAL_MS`) ou nome de variável.
 - Maiores alvos: `HeimdallGuard`, `TraceFilter`, `HeimdallInterceptor`, `ErrorRegistry`, `HeapDumpService`, `DockerService`, `Feature`, `TraceContext`, `Redactor`, `MethodStats`.
 
@@ -43,7 +43,7 @@ Tudo depois disso foi gerado com Claude e se afastou desse padrão em vários po
 - DTO pequeno (2–4 campos) → `@Getter @AllArgsConstructor`, igual `BeanNode`.
 - DTO mutável acumulado em loop → `@Getter @Setter @NoArgsConstructor`, igual `MemoryInfo`.
 - Arquivos: `diagnostics/{NativeMemory,ClassHistogram,VmInfo,VirtualThreadsDump}`, `profiling/{PinnedEvent,FlameNode,ProfilingSession}`, `beans/{MethodStatsView,BeanStatsView}`, `endpoints/EndpointStatsView`, `metrics/{GcEvent,GcActivity,MemoryPoolsInfo,ThreadCpu,ContainerLimits,ProcessInfo}`, `history/AggregatedSnapshot`, `alerts/Alert`, `errors/ErrorGroup`, `events/HeimdallEvent`, `security/AuditEntry`, `runtime/LogEntry`, `live/LiveMessage`, `appchecks/{HealthChange,HealthCheckState}`, `hibernate/SqlStats`.
-- Records aninhados dentro de resources/services (`AppMetricsResource`, `CacheResource`, `AlertsResource`, `AuthResource`, `LoggersResource`, `ConfigResource`, `SchedulerResource`, `AlertService`, `BeansService`, `SessionTokens`, `LoginThrottle`, `HeimdallGuard`, `RateWindow`, `LatencyHistogram`, `JfrRecorder`, `JfrSupport`, `LiveSocket`): os que são payload de request/response viram classe própria no pacote (fora do resource); os puramente internos ver decisão D2.
+- Records aninhados dentro de resources/services (`AppMetricsResource`, `CacheResource`, `AlertsResource`, `AuthResource`, `LoggersResource`, `ConfigResource`, `SchedulerResource`, `AlertService`, `BeansService`, `SessionTokens`, `LoginThrottle`, `HeimdallGuard`, `RateWindow`, `LatencyHistogram`, `JfrRecorder`, `JfrSupport`, `LiveSocket`): os que são payload de request/response viram classe própria no pacote (fora do resource); os puramente internos continuam `record` (D2).
 - Testes que constroem esses objetos passam a usar `builder()`.
 
 ### 2.3 Injeção e configuração
@@ -63,7 +63,8 @@ Tudo depois disso foi gerado com Claude e se afastou desse padrão em vários po
   - `DiagnosticsResource`, `ProfilingResource`, `DatabaseResource`, `DockerResource`: tirar os métodos privados para o service correspondente.
 - Todo endpoint retorna `Response.ok(...).build()` (hoje metade retorna o DTO direto).
 - Os 4 `@ServerExceptionMapper` delegando a `ExceptionMappers` em todos os resources, como em `MetricsResource`. Hoje faltam em: `Diagnostics`, `AppMetrics`, `Profiling`, `Checks`, `Database`, `Cache`, `Alerts`, `Errors`, `Audit`, `Auth`, `Features`, `Loggers`, `Config`, `Scheduler`, `EndpointStats`, `Incident`, `Events` (e `Docker` tem só 2).
-- `@Path` + `@RequiredArgsConstructor` + (decisão D1) `@HeimdallMonitor` como cabeçalho padrão.
+- `@Path` + `@RequiredArgsConstructor` como cabeçalho padrão.
+- Remover `@HeimdallMonitor` de todas as classes do Heimdall (D1).
 
 ### 2.5 Miscelânea
 - `Logger.getLogger(...)` → `@JBossLog` do Lombok (mantém o padrão por anotação, mesmo backend de log do Quarkus).
@@ -142,7 +143,7 @@ Tirar os componentes internos dos arquivos de página:
 9. Front 3.3 + 3.5 (hooks e componentes por página), começando pelas maiores: Trace, Beans, Threads, Connections, Docker.
 10. Atualizar README (estrutura de pastas) e CHANGELOG.
 
-## 5. Decisões em aberto
-- **D1 — `@HeimdallMonitor` nas classes do próprio Heimdall.** O original anotava services e resources, mas o `HeimdallInterceptor` hoje ignora tudo em `com.fischer.heimdall.*` (`IS_INTERNAL`), então a anotação não gera nada além do custo do interceptor. Recomendo remover de todas (19 classes) em vez de espalhar para as outras ~30.
-- **D2 — records puramente internos** (chaves de mapa, tuplas de cálculo em `RateWindow`, `LatencyHistogram`, `SessionTokens`, `LoginThrottle`): converter também para Lombok (`@Getter @AllArgsConstructor @EqualsAndHashCode`) para ter zero records, ou manter record só nesses casos internos.
-- **D3 — Javadoc da API pública** (`Heimdall`, `HeimdallMonitor`): o Maven Central exige o jar de javadoc, mas não exige conteúdo. Zero comentários vale também aqui?
+## 5. Decisões
+- **D1 — `@HeimdallMonitor` nas classes do próprio Heimdall: remover.** O `HeimdallInterceptor` ignora tudo em `com.fischer.heimdall.*` (`IS_INTERNAL`), então a anotação não faz nada nelas. Sai das 19 classes que a têm, e o cabeçalho padrão de resource fica `@Path` + `@RequiredArgsConstructor`.
+- **D2 — records puramente internos: manter.** Chaves de mapa, tuplas de cálculo e estado privado (`RateWindow`, `LatencyHistogram`, `SessionTokens`, `LoginThrottle`, `JfrRecorder`, `JfrSupport`, `HeimdallGuard`, `LiveSocket` e os records privados dentro de services) continuam como `record`. Só viram Lombok os DTOs que saem em JSON ou entram como corpo de request.
+- **D3 — Javadoc da API pública: manter.** A regra de zero comentários tem uma única exceção: o Javadoc dos tipos que o usuário da biblioteca importa (`Heimdall`, `HeimdallMonitor` e o que o README documenta como API). Todo o resto fica sem comentário.

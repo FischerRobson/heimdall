@@ -4,7 +4,7 @@ name: Release
 #
 # - Push a tag vX.Y.Z (on a master commit, with a "## [X.Y.Z]" section in CHANGELOG.md):
 #   builds, tests, signs and publishes heimdall (parent pom), heimdall-core,
-#   heimdall-docker, heimdall-cache, heimdall-hibernate and heimdall-health X.Y.Z to Maven Central, then creates the GitHub
+#   heimdall-docker, heimdall-cache, heimdall-hibernate, heimdall-health, heimdall-quarkus and heimdall-quarkus-deployment X.Y.Z to Maven Central, then creates the GitHub
 #   Release with the tag's CHANGELOG section and the jars.
 # - Run it by hand (Actions > Release > Run workflow): a dry run with the version you
 #   give — the same build, tests and signing, but nothing is uploaded. Use it to check
@@ -96,7 +96,7 @@ jobs:
             echo "::warning::no GPG_PRIVATE_KEY secret: dry run without signatures"
             ARGS="$ARGS -Dgpg.skip"
           fi
-          ./mvnw -B -Prelease deploy -pl heimdall-core,heimdall-docker,heimdall-cache,heimdall-hibernate,heimdall-health -am $ARGS
+          ./mvnw -B -Prelease deploy -pl heimdall-core,heimdall-docker,heimdall-cache,heimdall-hibernate,heimdall-health,heimdall-quarkus,heimdall-quarkus-deployment -am $ARGS
 
       - name: Keep the dry run's artifacts
         if: env.DRY_RUN == 'true'
@@ -121,7 +121,7 @@ jobs:
           cat >> release-notes.md <<EOF
 
           ---
-          Maven Central: \`io.github.fischerrobson:heimdall-core:$VERSION\` (also \`heimdall-docker\`, \`heimdall-cache\`, \`heimdall-hibernate\`, \`heimdall-health\`)
+          Maven Central: \`io.github.fischerrobson:heimdall-core:$VERSION\` (also \`heimdall-docker\`, \`heimdall-cache\`, \`heimdall-hibernate\`, \`heimdall-health\`, the extension \`heimdall-quarkus\`)
           EOF
 
       - name: Create GitHub Release
@@ -141,4 +141,8 @@ jobs:
             heimdall-hibernate/target/heimdall-hibernate-$VERSION.jar \
             heimdall-hibernate/target/heimdall-hibernate-$VERSION-sources.jar \
             heimdall-health/target/heimdall-health-$VERSION.jar \
-            heimdall-health/target/heimdall-health-$VERSION-sources.jar
+            heimdall-health/target/heimdall-health-$VERSION-sources.jar \
+            heimdall-quarkus/target/heimdall-quarkus-$VERSION.jar \
+            heimdall-quarkus/target/heimdall-quarkus-$VERSION-sources.jar \
+            heimdall-quarkus-deployment/target/heimdall-quarkus-deployment-$VERSION.jar \
+            heimdall-quarkus-deployment/target/heimdall-quarkus-deployment-$VERSION-sources.jar

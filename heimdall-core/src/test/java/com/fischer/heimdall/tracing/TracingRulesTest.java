@@ -51,6 +51,10 @@ class TracingRulesTest {
         assertFalse(ClassMatcher.of(null).matches(TraceRegistry.class));
         assertTrue(ClassMatcher.glob("com.acme.*.Handler").matcher("com.acme.x.Handler").matches());
         assertFalse(ClassMatcher.glob("com.acme.*.Handler").matcher("com.acme.x.y.Handler").matches());
+        // ** spans any number of packages, none included
+        assertTrue(ClassMatcher.glob("com.acme.**.*Handler").matcher("com.acme.PriceHandler").matches());
+        assertTrue(ClassMatcher.glob("com.acme.**.*Handler").matcher("com.acme.a.b.PriceHandler").matches());
+        assertFalse(ClassMatcher.glob("com.acme.**.*Handler").matcher("com.acmex.PriceHandler").matches());
     }
 
     @Deprecated

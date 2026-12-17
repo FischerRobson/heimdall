@@ -27,7 +27,20 @@ public class BeansService {
 
     private final BeanManager beanManager;
 
+    // worked out at build time by the heimdall-quarkus extension (Arc's own resolution)
+    private static volatile BeanGraph preset;
+
+    public static void preset(BeanGraph graph) {
+        preset = graph;
+    }
+
+    /** Whether the build gave the graph (the heimdall-quarkus extension). */
+    public static boolean hasPreset() {
+        return preset != null;
+    }
+
     public BeanGraph getGraph() {
+        if (preset != null) return preset;
         Set<Bean<?>> allBeans = beanManager.getBeans(Object.class, new AnnotationLiteral<Any>() {});
 
         Map<String, BeanNode> nodeMap = new LinkedHashMap<>();
@@ -174,7 +187,11 @@ public class BeansService {
     }
 
     private boolean isNoise(Bean<?> bean) {
-        String name = bean.getBeanClass().getName();
+        return isNoise(bean.getBeanClass().getName());
+    }
+
+    /** Framework and Heimdall's own beans: the graph is about the host application. */
+    public static boolean isNoise(String name) {
         return name.startsWith("io.quarkus")
                 || name.startsWith("jakarta")
                 || name.startsWith("org.jboss")

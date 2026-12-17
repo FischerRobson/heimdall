@@ -50,10 +50,27 @@ jobs:
         run: |
           JUNIT=quarkus-junit
           case "${{ matrix.quarkus }}" in 3.20.*|3.27.*) JUNIT=quarkus-junit5 ;; esac
-          ./mvnw -B verify -pl heimdall-core,heimdall-docker,heimdall-cache,heimdall-hibernate,heimdall-health -am \
+          ./mvnw -B verify -pl heimdall-core,heimdall-docker,heimdall-cache,heimdall-hibernate,heimdall-health,heimdall-quarkus,heimdall-quarkus-deployment,heimdall-quarkus-it -am \
             -Dskip.npm -Dskip.installnodenpm \
             -Dquarkus.platform.version=${{ matrix.quarkus }} \
             -Dquarkus-junit.artifact=$JUNIT
+
+  native:
+    # the extension in a native image: heimdall-quarkus-it built with GraalVM and its
+    # tests run against the binary (NativeExtensionIT)
+    name: Native image (extension)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '21'
+          distribution: graalvm-community
+          cache: maven
+
+      - name: Build native and test
+        run: ./mvnw -B verify -pl heimdall-quarkus-it -am -Pnative -Dskip.npm -Dskip.installnodenpm -DskipTests=false
 
   e2e:
     # every dashboard page against the demo app, run as in prod with a token

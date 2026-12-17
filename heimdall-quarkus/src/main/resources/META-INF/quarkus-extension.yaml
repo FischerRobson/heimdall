@@ -1,0 +1,11 @@
+name: "Heimdall"
+description: "A monitoring dashboard inside the application: metrics, traces, endpoints, threads, profiling and more, at /heimdall"
+metadata:
+  keywords:
+    - "monitoring"
+    - "observability"
+    - "dashboard"
+    - "tracing"
+  categories:
+    - "observability"
+  status: "preview"

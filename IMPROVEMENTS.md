@@ -135,6 +135,28 @@ Primeira fase do plano de execução dos itens P8–P13 e "Qualidade e projeto".
 - Página de traces: filtro "> X ms" e chips 2xx/3xx/4xx/5xx, combináveis com a busca, os filtros antigos e o filtro por endpoint; o export respeita todos.
 - Testes: `PathPatternsTest` e `ExcludePathsTest` (perfil com exclusões: sem trace, mas contado).
 
+### Fase 19 — Extensão Quarkus, Dev UI e nativo (PLANO.md)
+
+- **`heimdall-quarkus`** (runtime) e **`heimdall-quarkus-deployment`**:
+  - o runtime depende do `heimdall-core`, que continua publicado e funcionando sozinho como artefato de compatibilidade;
+  - o descritor vem do `quarkus-extension-maven-plugin`, e o `quarkus-extension.yaml` traz os metadados;
+  - `HeimdallRecorder` entrega ao core o que o build calculou.
+- **Build steps** (`HeimdallProcessor`):
+  - feature `heimdall`;
+  - templates de rota a partir do Jandex (`@Path` de classe e método, interfaces e implementadores), com chave `classe#método(tipos)` no formato de `Class.getTypeName`. O `RouteTemplates.preset` vem antes da reflexão, que fica como fallback;
+  - grafo de beans a partir do `ValidationPhaseBuildItem` (resolução do próprio Arc), sem beans sintéticos de framework e com nomes legíveis para classes geradas;
+  - `heimdall.tracing.include` lido no build: um `AnnotationsTransformer` adiciona `@HeimdallMonitor` às classes que batem. Antes, o `include` só valia para classes que já tinham a anotação, porque o interceptor só se liga a elas;
+  - card no Dev UI com Dashboard, "Endpoints: N" e "Beans: N". Com `doNotEmbed`, o Dev UI troca o label pelo ícone de link, por isso a contagem vai no título;
+  - nativo: `ReflectiveClassBuildItem` para as classes `com.fischer.heimdall.*` do índice, e `version.properties` como recurso.
+- **Correção**: `ClassMatcher.glob` agora faz `**.` casar com zero pacotes. Antes, `com.acme.**.*Handler` não pegava `com.acme.PriceHandler`.
+- **`heimdall-quarkus-it`** (não publicado): uma app com `PriceHandler` (só incluído via `include`) e `StockService` (que não é span).
+  - `ExtensionTest` cobre a feature, a UI, os templates, o `include` e o grafo do build;
+  - `BuildTimeDataTest` (só JVM) confirma o preset;
+  - `NativeExtensionIT` roda o mesmo contra o binário com `-Pnative`.
+- **Demo** passou a usar `heimdall-quarkus`. Validado: features listam `heimdall`, grafo e rotas vêm do build, o dashboard responde, e o card aparece no Dev UI em dev mode, com as três páginas.
+- **CI**: os três módulos entram na matriz, os dois publicáveis no release, e há um job `native` com `graalvm/setup-graalvm`.
+- **Pendente**: a imagem nativa não foi construída localmente, porque a máquina não tem `gcc` nem Docker (o `native-image` falha no toolchain check). A validação fica com o job de CI. A demo inteira em nativo (docker-java, H2, Hibernate) não foi tentada.
+
 ### Fase 18 — Integração com `quarkus-security` (PLANO.md)
 
 - **Configuração**:

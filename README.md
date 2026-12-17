@@ -32,6 +32,9 @@ Heimdall is organized as a Maven multi-module project:
 
 ```
 heimdall/
+├── heimdall-quarkus/     ← the Quarkus extension: heimdall-core + build-time work, Dev UI card, native
+├── heimdall-quarkus-deployment/ ← its build-time part
+├── heimdall-quarkus-it/  ← tests the extension in an application, in JVM and native mode
 ├── heimdall-core/        ← library — JVM monitoring, tracing, REST endpoints + the bundled dashboard
 ├── heimdall-docker/      ← optional library — Docker container monitoring
 ├── heimdall-cache/       ← optional library — the application's caches (quarkus-cache)
@@ -40,6 +43,17 @@ heimdall/
 ├── heimdall-ui/          ← React + Vite dashboard (packaged into the heimdall-core jar)
 └── heimdall-demo/        ← example host application, used to develop and try Heimdall
 ```
+
+### heimdall-quarkus
+
+The recommended dependency: Heimdall as a Quarkus extension. It brings `heimdall-core` and does part of the work while the application builds:
+
+- the route templates of the endpoints page and the CDI bean graph come from the build's index and Arc's own resolution, not from reflection at runtime;
+- `heimdall.tracing.include` (class globs, `@annotations`) binds the tracing interceptor to matching classes that have no `@HeimdallMonitor`. That binding is decided at build time, so changing the property later can only narrow it;
+- a **Dev UI card** in dev mode, with links to the dashboard, the endpoints and the beans, and their counts;
+- what a **native image** needs: reflection on Heimdall's classes and its resources. In a native image JFR and the heap dump are unavailable, and `/heimdall/api/features` says so.
+
+`heimdall-core` alone keeps working exactly as before.
 
 ### heimdall-core
 
@@ -228,9 +242,10 @@ Node is **not** required — the Maven build downloads its own copy to build the
 Heimdall is on Maven Central — add it to your application's `pom.xml` (the latest version is on the badge above; releases and their notes are on [GitHub Releases](https://github.com/FischerRobson/heimdall/releases)):
 
 ```xml
+<!-- the Quarkus extension (heimdall-core works too, without the build-time extras) -->
 <dependency>
     <groupId>io.github.fischerrobson</groupId>
-    <artifactId>heimdall-core</artifactId>
+    <artifactId>heimdall-quarkus</artifactId>
     <version>X.Y.Z</version>
 </dependency>
 
@@ -357,7 +372,10 @@ heimdall.tracing.exclude-paths=/health,/static/**
 heimdall.tracing.sample-rate=0.2
 # memory for kept traces, besides heimdall.traces.limit
 heimdall.traces.max-size=16M
-# more classes to trace than the name convention: class globs and @annotations
+# more classes to trace than the name convention: class globs (** spans packages, none
+# included) and @annotations. With heimdall-quarkus this also binds the interceptor to
+# classes without @HeimdallMonitor (decided at build time); with heimdall-core alone it
+# only applies to @HeimdallMonitor classes
 heimdall.tracing.include=com.acme.**.*Handler,@com.acme.Traced
 # link from a trace to your tracing backend (the trace id is OpenTelemetry's when the app uses it)
 heimdall.tracing.otel-link=https://jaeger.example/trace/{traceId}
@@ -484,19 +502,6 @@ Dashboard additions:
 - Deployment health — replica counts and rollout status
 - Service discovery — all services in the namespace
 - Automatic detection of k3d, minikube, and production clusters
-
-### Phase 7 — Quarkus extension
-
-Convert `heimdall-core` into a proper Quarkus extension with `deployment` and `runtime` modules. Bundle the React UI into the JAR via the `frontend-maven-plugin`. Publish to Maven Central.
-
-```xml
-<!-- zero config, just add the dependency -->
-<dependency>
-    <groupId>io.heimdall</groupId>
-    <artifactId>heimdall-quarkus</artifactId>
-    <version>1.0.0</version>
-</dependency>
-```
 
 ### Phase 8 — Spring Boot starter (`heimdall-spring`)
 

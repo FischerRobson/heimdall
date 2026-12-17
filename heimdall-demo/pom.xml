@@ -25,7 +25,8 @@
         <!-- Heimdall itself — this is all an application needs to add -->
         <dependency>
             <groupId>io.github.fischerrobson</groupId>
-            <artifactId>heimdall-core</artifactId>
+            <!-- the extension: heimdall-core plus build-time processing and the Dev UI card -->
+            <artifactId>heimdall-quarkus</artifactId>
         </dependency>
         <!-- optional: the application's caches on the runtime page -->
         <dependency>

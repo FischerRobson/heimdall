@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
  * ({@code @com.acme.Traced}, on the class). Answers are cached per class: the interceptor
  * asks on every call.
  */
-final class ClassMatcher {
+public final class ClassMatcher {
 
     private static final ClassMatcher NONE = new ClassMatcher(List.of(), List.of());
 
@@ -39,11 +39,15 @@ final class ClassMatcher {
         return new ClassMatcher(List.copyOf(globs), List.copyOf(annotations));
     }
 
-    static Pattern glob(String glob) {
+    public static Pattern glob(String glob) {
         StringBuilder regex = new StringBuilder();
         for (int i = 0; i < glob.length(); i++) {
             char c = glob.charAt(i);
-            if (c == '*' && i + 1 < glob.length() && glob.charAt(i + 1) == '*') {
+            if (glob.startsWith("**.", i)) {
+                // any number of packages, none included: com.acme.**.*Handler matches com.acme.XHandler
+                regex.append("(?:.*\\.)?");
+                i += 2;
+            } else if (c == '*' && i + 1 < glob.length() && glob.charAt(i + 1) == '*') {
                 regex.append(".*");
                 i++;
             } else if (c == '*') {

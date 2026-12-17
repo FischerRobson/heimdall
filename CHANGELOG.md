@@ -10,6 +10,7 @@ use Heimdall, not for its developers.
 - **New Maven coordinates:** the libraries are now `io.github.fischerrobson:heimdall-core` (and `heimdall-docker`, `heimdall-cache`), published to **Maven Central** — no token or extra repository needed. Releases no longer go to GitHub Packages. Java packages are unchanged (`com.fischer.heimdall.*`).
 
 ### Added
+- **`heimdall-quarkus`, a Quarkus extension** (with `heimdall-quarkus-deployment`): route templates and the CDI bean graph worked out at build time instead of by reflection, `heimdall.tracing.include` binding the interceptor to classes without `@HeimdallMonitor`, a Dev UI card (dashboard, endpoints and beans with their counts), and native image support (reflection and resources registered; tested by `heimdall-quarkus-it`, also as a native image in CI). `heimdall-core` alone keeps working; the demo now uses the extension.
 - **`heimdall.auth.mode=quarkus-security`**: the dashboard uses the application's own sign-in (OIDC, form, basic...) instead of tokens; `heimdall.auth.roles.admin` and `.read` map the application's roles to Heimdall's, anyone else gets 403, and the audit log records the user. The dashboard shows who is signed in when they lack a role.
 - **`heimdall-health`**, an optional module: the application's SmallRye Health checks on a **Checks** page (status, kinds, data with secrets masked, history of changes), a chart marker on each change and a `health-down` alert for a DOWN check. Optional modules can now feed alert rules (`AlertSource`). The demo has a "warehouse" check that goes DOWN for 20 seconds every 2 minutes.
 - **`heimdall-hibernate`**, an optional module for Hibernate ORM: SQL statements as spans of the request's trace (normalized, values never shown, timed per JDBC execution), N+1 detection (`heimdall.hibernate.n-plus-one-threshold`, 5 by default) that marks the trace and shows as a warning on the errors page, and a **Database** page with Hibernate's statistics and the statements with the most time, the slowest and the most frequent. Traces can now carry warnings; modules look at finished traces through `TraceListener`. The demo has a product catalog on in-memory H2, with an N+1 on purpose (`/catalog/slow`).
@@ -53,6 +54,7 @@ use Heimdall, not for its developers.
 - Heap dumps are written to an owner-only temporary directory and deleted once downloaded.
 
 ### Fixed
+- `heimdall.tracing.include`: `**.` in a class glob now also matches no package at all (`com.acme.**.*Handler` matches `com.acme.PriceHandler`).
 - The live log masked nothing: a password in an exception message or a connection URL reached the dashboard as logged. Messages and stack traces now get the same masking as configuration values.
 - Docker container memory no longer counts the inactive page cache, matching `docker stats`.
 - A heap dump that fails (one already running, unsupported JVM) shows its error instead of being saved as a `.hprof` file.
