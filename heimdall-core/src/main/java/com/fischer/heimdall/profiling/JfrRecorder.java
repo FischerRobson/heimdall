@@ -31,14 +31,12 @@ public class JfrRecorder {
     private Instant startedAt;
     private Duration duration;
 
-    public record Status(String state, Instant startedAt, Long durationSeconds) {}
-
-    public synchronized Status status() {
-        if (recording == null) return new Status("NONE", null, null);
-        return new Status(recording.getState().name(), startedAt, duration.toSeconds());
+    public synchronized RecordingStatus status() {
+        if (recording == null) return new RecordingStatus("NONE", null, null);
+        return new RecordingStatus(recording.getState().name(), startedAt, duration.toSeconds());
     }
 
-    public synchronized Status start(Duration requested) throws IOException, ParseException {
+    public synchronized RecordingStatus start(Duration requested) throws IOException, ParseException {
         if (!JfrSupport.available()) throw new UnsupportedOperationException("JFR is not available in this JVM");
         if (recording != null && recording.getState() == RecordingState.RUNNING) {
             throw new IllegalStateException("a recording is already running");
@@ -59,7 +57,7 @@ public class JfrRecorder {
         return status();
     }
 
-    public synchronized Status stop() {
+    public synchronized RecordingStatus stop() {
         if (recording != null && recording.getState() == RecordingState.RUNNING) {
             recording.stop();
         }

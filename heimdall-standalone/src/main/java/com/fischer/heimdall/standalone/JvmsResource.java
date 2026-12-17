@@ -23,13 +23,11 @@ import java.util.Map;
 public class JvmsResource {
     private final RemoteJvmSource source;
 
-    public record Choice(String pid) {}
-
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
-    public Response choose(Choice choice) {
+    public Response choose(JvmChoice choice) {
         try {
-            source.select(choice == null ? null : choice.pid());
+            source.select(choice == null ? null : choice.getPid());
             return Response.ok(Map.of("name", source.name())).build();
         } catch (IllegalArgumentException e) {
             return Response.status(400).entity(Map.of("message", e.getMessage())).build();

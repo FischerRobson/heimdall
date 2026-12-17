@@ -31,8 +31,6 @@ public class AuthResource {
     private final LoginThrottle throttle;
     private final HeimdallSettings settings;
 
-    public record LoginRequest(String token) {}
-
     @GET
     @Path("/status")
     public Response status(@Context HttpHeaders headers, @Context RoutingContext rc) {
@@ -75,7 +73,7 @@ public class AuthResource {
         if (throttle.blocked(client)) {
             return Response.status(429).entity(Map.of("message", "too many failed logins, wait a minute")).build();
         }
-        Optional<Role> role = request == null ? Optional.empty() : sessionTokens.roleForToken(request.token());
+        Optional<Role> role = request == null ? Optional.empty() : sessionTokens.roleForToken(request.getToken());
         if (role.isEmpty()) {
             throttle.failed(client);
             return Response.status(401).entity(Map.of("message", "wrong token")).build();

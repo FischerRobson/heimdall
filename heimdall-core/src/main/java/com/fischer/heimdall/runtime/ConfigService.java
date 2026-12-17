@@ -32,18 +32,14 @@ public class ConfigService {
 
     private final Config config;
 
-    public record Property(String name, String value, String source, int ordinal, boolean masked) {}
-
-    public record Extension(String artifact, String name) {}
-
     public Map<String, Object> snapshot() {
-        List<Property> properties = new ArrayList<>();
+        List<ConfigEntry> properties = new ArrayList<>();
         for (String name : new TreeSet<>(names(config))) {
             ConfigValue value = config.getConfigValue(name);
             if (value == null || value.getRawValue() == null) continue;
             boolean secret = isSecretName(name);
             String shown = secret ? Redactor.MASK : maskInline(value.getRawValue());
-            properties.add(new Property(name, shown, value.getSourceName(), value.getSourceOrdinal(),
+            properties.add(new ConfigEntry(name, shown, value.getSourceName(), value.getSourceOrdinal(),
                     secret || !shown.equals(value.getRawValue())));
         }
         return Map.of("properties", properties, "extensions", extensions());
@@ -65,8 +61,8 @@ public class ConfigService {
         return names;
     }
 
-    private static List<Extension> extensions() {
-        List<Extension> extensions = new ArrayList<>();
+    private static List<QuarkusExtension> extensions() {
+        List<QuarkusExtension> extensions = new ArrayList<>();
         ClassLoader loader = Thread.currentThread().getContextClassLoader();
         try {
             for (URL url : Collections.list(loader.getResources("META-INF/quarkus-extension.properties"))) {
@@ -79,11 +75,11 @@ public class ConfigService {
                     String deployment = props.getProperty("deployment-artifact", "");
                     artifact = deployment.replace("-deployment", "");
                 }
-                extensions.add(new Extension(artifact.replace("::jar", ""), yamlName(url)));
+                extensions.add(new QuarkusExtension(artifact.replace("::jar", ""), yamlName(url)));
             }
         } catch (IOException ignored) {
         }
-        extensions.sort(Comparator.comparing(Extension::artifact));
+        extensions.sort(Comparator.comparing(QuarkusExtension::getArtifact));
         return extensions;
     }
 

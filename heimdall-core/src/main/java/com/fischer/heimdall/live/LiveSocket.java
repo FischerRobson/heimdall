@@ -15,11 +15,9 @@ public class LiveSocket {
 
     private final LiveHub hub;
 
-    public record Subscribe(List<String> subscribe) {}
-
     @OnTextMessage
-    void onMessage(Subscribe message, WebSocketConnection connection) {
-        hub.subscribe(connection, message == null ? null : message.subscribe());
+    void onMessage(SubscribeRequest message, WebSocketConnection connection) {
+        hub.subscribe(connection, message == null ? null : message.getSubscribe());
     }
 
     @OnClose

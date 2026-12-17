@@ -37,11 +37,9 @@ public class ProfilingSession {
     private int nodes;
     private final Deque<PinnedEvent> pinned = new ArrayDeque<>();
 
-    public record Status(boolean available, boolean sampling, long startedAt, long samples, int pinnedEvents) {}
-
-    public synchronized Status status() {
+    public synchronized SamplingStatus status() {
         touch();
-        return new Status(JfrSupport.available(), stream != null, startedAt, root.value, pinned.size());
+        return new SamplingStatus(JfrSupport.available(), stream != null, startedAt, root.value, pinned.size());
     }
 
     public synchronized void start() {

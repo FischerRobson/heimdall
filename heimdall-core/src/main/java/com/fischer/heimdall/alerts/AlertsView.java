@@ -25,5 +25,4 @@ public class AlertsView {
                 "rules", rules);
     }
 
-    public record RuleView(String key, String description, String unit, boolean enabled, double threshold, long forMs) {}
 }
