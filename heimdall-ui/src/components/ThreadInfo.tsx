@@ -1,4 +1,6 @@
 import { ThreadInfo as ThreadInfoType } from '../types/metrics'
+import { Card } from './ui/Card'
+import { StatGrid, StatTile } from './ui/StatTile'
 
 interface Props {
   data: ThreadInfoType
@@ -6,33 +8,14 @@ interface Props {
 
 export function ThreadInfo({ data }: Props) {
   return (
-    <div className="bg-gray-900 border border-gray-700 rounded-xl p-5">
-      <h2 className="text-purple-400 font-mono text-xs tracking-widest uppercase mb-4">
-        Threads
-      </h2>
-
-      <div className="grid grid-cols-3 gap-3">
-        <div className="bg-gray-800 rounded-lg p-3">
-          <p className="text-gray-400 text-xs font-mono mb-1">Active</p>
-          <p className="text-white text-xl font-mono">{data.threadCount}</p>
-        </div>
-        <div className="bg-gray-800 rounded-lg p-3">
-          <p className="text-gray-400 text-xs font-mono mb-1">Peak</p>
-          <p className="text-white text-xl font-mono">{data.threadPeak}</p>
-        </div>
-        <div className="bg-gray-800 rounded-lg p-3">
-          <p className={`text-xs font-mono mb-1 ${data.threadBlocked > 0 ? 'text-red-400' : 'text-gray-400'}`}>Blocked</p>
-          <p className={`text-xl font-mono ${data.threadBlocked > 0 ? 'text-red-400' : 'text-white'}`}>{data.threadBlocked}</p>
-        </div>
-        <div className="bg-gray-800 rounded-lg p-3">
-          <p className="text-gray-400 text-xs font-mono mb-1">Waiting</p>
-          <p className="text-white text-xl font-mono">{data.threadWaiting}</p>
-        </div>
-        <div className="bg-gray-800 rounded-lg p-3">
-          <p className="text-gray-400 text-xs font-mono mb-1">Timed Waiting</p>
-          <p className="text-white text-xl font-mono">{data.threadTimedWaiting}</p>
-        </div>
-      </div>
-    </div>
+    <Card title="Threads" accent="purple">
+      <StatGrid columns={3}>
+        <StatTile label="Active" value={data.threadCount} />
+        <StatTile label="Peak" value={data.threadPeak} />
+        <StatTile label="Blocked" value={data.threadBlocked} tone={data.threadBlocked > 0 ? 'danger' : 'default'} />
+        <StatTile label="Waiting" value={data.threadWaiting} />
+        <StatTile label="Timed Waiting" value={data.threadTimedWaiting} />
+      </StatGrid>
+    </Card>
   )
 }

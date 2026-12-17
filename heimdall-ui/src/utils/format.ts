@@ -1,4 +1,3 @@
-/** 1536 → "1.5 KB", 3_221_225_472 → "3.00 GB". */
 export function formatBytes(bytes: number | null | undefined): string {
   if (bytes == null || !Number.isFinite(bytes)) return '–'
   const sign = bytes < 0 ? '-' : ''
@@ -13,7 +12,36 @@ export function formatBytes(bytes: number | null | undefined): string {
   return `${sign}${value.toFixed(digits)} ${units[unit]}`
 }
 
-/** 1234567 → "1,234,567" */
 export function formatCount(value: number | null | undefined): string {
   return value == null ? '–' : value.toLocaleString('en-US')
+}
+
+export function formatMs(ms: number): string {
+  return ms >= 1000 ? `${(ms / 1000).toFixed(2)}s` : `${ms.toFixed(ms < 10 ? 2 : 0)}ms`
+}
+
+export function simpleName(qualified: string): string {
+  return qualified.slice(qualified.lastIndexOf('.') + 1)
+}
+
+export function plural(count: number, word: string): string {
+  return `${count} ${word}${count === 1 ? '' : 's'}`
+}
+
+export function signed(text: string, value: number): string {
+  return value > 0 ? `+${text}` : text
+}
+
+export function formatMemory(bytes: number): string {
+  if (bytes < 1024 ** 3) return `${(bytes / 1024 ** 2).toFixed(0)} MB`
+  return `${(bytes / 1024 ** 3).toFixed(2)} GB`
+}
+
+export function formatLatency(ms: number): string {
+  if (ms >= 1000) return `${(ms / 1000).toFixed(2)}s`
+  return ms >= 10 ? ms.toFixed(0) : ms.toFixed(1)
+}
+
+export function applicationFrame(stack: string[]): string {
+  return stack.find(frame => !/^(java\.base\/|jdk\.[\w.]+\/|java\.|jdk\.|sun\.)/.test(frame)) ?? stack[0] ?? '(no stack)'
 }

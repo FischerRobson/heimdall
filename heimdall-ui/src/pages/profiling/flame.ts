@@ -1,6 +1,5 @@
 import { FlameNode } from '../../types/profiling'
 
-/** One rectangle of the icicle chart; x and width are fractions of the zoomed root (0..1). */
 export interface FlameRect {
   node: FlameNode
   path: string
@@ -9,11 +8,6 @@ export interface FlameRect {
   width: number
 }
 
-/**
- * Lays the tree out top-down from {@code root}: each child gets a slice of its
- * parent's width proportional to its samples. Slices narrower than {@code minWidth}
- * are dropped (with their subtree) — they would be invisible anyway.
- */
 export function layout(root: FlameNode, minWidth = 0.001, rootPath = root.name): FlameRect[] {
   const rects: FlameRect[] = []
   if (root.value <= 0) return rects
@@ -30,7 +24,6 @@ export function layout(root: FlameNode, minWidth = 0.001, rootPath = root.name):
   return rects
 }
 
-/** The node at a path of names joined by ';' (as {@link FlameRect.path}), or null. */
 export function findByPath(root: FlameNode, path: string): FlameNode | null {
   const names = path.split(';')
   if (names[0] !== root.name) return null
@@ -42,13 +35,11 @@ export function findByPath(root: FlameNode, path: string): FlameNode | null {
   return node
 }
 
-/** "com.example.demo.OrderService.report" → "OrderService.report" */
 export function shortName(frame: string): string {
   const parts = frame.split('.')
   return parts.length > 2 ? parts.slice(-2).join('.') : frame
 }
 
-/** A stable color per class/package, warm hues for app code, cool for the JDK. */
 export function frameColor(frame: string): string {
   let hash = 0
   for (let i = 0; i < frame.length; i++) hash = (hash * 31 + frame.charCodeAt(i)) | 0
@@ -58,11 +49,6 @@ export function frameColor(frame: string): string {
   return `hsl(${hue} 55% ${42 + (Math.abs(hash >> 3) % 12)}%)`
 }
 
-/**
- * The frame to focus after an arrow key, or null when there is nowhere to go.
- * {@code rects} is in the depth-first order {@link layout} produces: up = parent,
- * down = first child, left/right = previous/next sibling.
- */
 export function neighbour(rects: FlameRect[], index: number, key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): number | null {
   const cur = rects[index]
   if (!cur) return null

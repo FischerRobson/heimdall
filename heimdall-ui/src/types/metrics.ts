@@ -79,7 +79,6 @@ export interface ProcessInfo {
   maxFileDescriptors: number | null
 }
 
-// all null outside a container (cgroup) with limits
 export interface ContainerLimits {
   source: string | null
   memoryLimitMb: number | null
@@ -118,10 +117,20 @@ export interface Metrics {
   threadInfo: ThreadInfo
   cpuInfo: CpuInfo
   jvmInfo: JvmInfo
-  // the sections below are missing when talking to an older backend
   memoryPools?: MemoryPoolsInfo
   processInfo?: ProcessInfo
   containerLimits?: ContainerLimits
   topThreads?: ThreadCpu[] | null
   gcActivity?: GcActivity | null
+}
+
+export interface SnapshotEntry {
+  timestamp: string
+  metrics: Metrics
+}
+
+export interface MinuteEntry {
+  timestamp: string
+  samples: number
+  series: Record<string, { avg: number, max: number }>
 }

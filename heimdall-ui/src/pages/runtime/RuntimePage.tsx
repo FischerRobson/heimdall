@@ -1,65 +1,37 @@
-import { useEffect, useState } from 'react'
-import { useFeature } from '../../hooks/useFeatures'
-import { apiUrl } from '../../utils/api'
+import { ReactNode } from 'react'
 import { EmptyState } from '../../components/PageState'
-import { LogsTab } from './LogsTab'
-import { LoggersTab } from './LoggersTab'
-import { ConfigTab } from './ConfigTab'
-import { SchedulerTab } from './SchedulerTab'
-import { CacheTab } from './CacheTab'
+import { SectionTitle } from '../../components/ui/SectionTitle'
+import { TabBar } from '../../components/ui/TabBar'
+import { useTabs } from '../../hooks/useTabs'
 import { AuditTab } from './AuditTab'
+import { CacheTab } from './CacheTab'
+import { ConfigTab } from './ConfigTab'
+import { LoggersTab } from './LoggersTab'
+import { LogsTab } from './LogsTab'
+import { SchedulerTab } from './SchedulerTab'
+import { RuntimeTab, useRuntimeTabs } from './useRuntimeTabs'
 
-type Tab = 'logs' | 'loggers' | 'config' | 'scheduler' | 'cache' | 'audit'
+const PANELS: Record<RuntimeTab, () => ReactNode> = {
+  logs: () => <LogsTab />,
+  loggers: () => <LoggersTab />,
+  config: () => <ConfigTab />,
+  scheduler: () => <SchedulerTab />,
+  cache: () => <CacheTab />,
+  audit: () => <AuditTab />,
+}
 
-/** Operating the running application: live log, logger levels, config, jobs, caches. */
 export function RuntimePage() {
-  const logs = useFeature('logs')
-  const config = useFeature('config')
-  const admin = useFeature('admin')
-  // the cache tab needs the optional heimdall-cache module
-  const [hasCache, setHasCache] = useState(false)
-
-  useEffect(() => {
-    fetch(apiUrl('api/cache'), { method: 'GET' })
-      .then(res => setHasCache(res.ok))
-      .catch(() => setHasCache(false))
-  }, [])
-
-  const tabs: Tab[] = [
-    ...(logs ? (['logs', 'loggers'] as Tab[]) : []),
-    ...(config ? (['config'] as Tab[]) : []),
-    'scheduler',
-    ...(hasCache ? (['cache'] as Tab[]) : []),
-    ...(admin ? (['audit'] as Tab[]) : []),
-  ]
-  const [selected, setSelected] = useState<Tab>(tabs[0])
-  const tab = tabs.includes(selected) ? selected : tabs[0]
+  const { tabs, logsAndConfigOff } = useRuntimeTabs()
+  const state = useTabs(tabs)
 
   return (
     <div className="p-6 max-w-full">
-      <div className="flex items-center gap-2 mb-5" role="tablist">
-        <h2 className="font-mono text-xs tracking-widest uppercase text-gray-500 mr-3">Runtime</h2>
-        {tabs.map(t => (
-          <button
-            key={t}
-            role="tab"
-            aria-selected={tab === t}
-            onClick={() => setSelected(t)}
-            className={`font-mono text-xs tracking-widest uppercase px-3 py-1.5 rounded border transition-all ${
-              tab === t ? 'border-green-400 text-green-400 bg-green-400/5' : 'border-gray-700 text-gray-500 hover:text-gray-300'
-            }`}
-          >
-            {t}
-          </button>
-        ))}
+      <div className="flex items-center gap-2 mb-5">
+        <SectionTitle as="h2" className="mr-3">Runtime</SectionTitle>
+        <TabBar tabs={tabs} state={state} label="runtime sections" className="" />
       </div>
-      {tab === 'logs' && <LogsTab />}
-      {tab === 'loggers' && <LoggersTab />}
-      {tab === 'config' && <ConfigTab />}
-      {tab === 'scheduler' && <SchedulerTab />}
-      {tab === 'cache' && <CacheTab />}
-      {tab === 'audit' && <AuditTab />}
-      {!logs && !config && tab === 'scheduler' && (
+      <div {...state.panelProps(state.selected)}>{PANELS[state.selected]()}</div>
+      {logsAndConfigOff && state.selected === 'scheduler' && (
         <div className="mt-6">
           <EmptyState text="logs and config are turned off" hint="heimdall.features.logs / heimdall.features.config (off in prod unless set)" />
         </div>

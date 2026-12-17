@@ -41,3 +41,34 @@ export interface CacheView {
   name: string
   size: number | null
 }
+
+export interface CacheList {
+  canInvalidate: boolean
+  caches: CacheView[]
+}
+
+export interface SchedulerState {
+  running: boolean
+  canControl: boolean
+  jobs: ScheduledJob[]
+}
+
+export interface RuntimeConfig {
+  properties: ConfigProperty[]
+  extensions: Extension[]
+}
+
+export interface AuditEntry {
+  timestamp: number
+  actor: string
+  address: string | null
+  role: string
+  method: string
+  path: string
+  status: number
+}
+
+export interface LoggerList {
+  canChange: boolean
+  loggers: LoggerView[]
+}

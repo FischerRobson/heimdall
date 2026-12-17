@@ -15,3 +15,8 @@ export interface MeterValue {
   tags: Record<string, string>
   values: Record<string, number | null>
 }
+
+export interface MeterList {
+  available: boolean
+  meters: MeterInfo[]
+}

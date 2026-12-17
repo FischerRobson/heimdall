@@ -1,19 +1,15 @@
 import { GarbageCollectorInfo as GarbageCollectorInfoType } from '../types/metrics'
+import { Card } from './ui/Card'
 
 interface Props {
   data: GarbageCollectorInfoType
 }
 
 export function GarbageCollectorInfo({ data }: Props) {
-  const {garbageCollectorList} = data;
   return (
-    <div className="bg-gray-900 border border-gray-700 rounded-xl p-5">
-      <h2 className="text-amber-400 font-mono text-xs tracking-widest uppercase mb-4">
-        Garbage Collection
-      </h2>
-
+    <Card title="Garbage Collection" accent="amber">
       <div className="flex flex-col gap-3">
-        {garbageCollectorList.map((gc) => (
+        {data.garbageCollectorList.map(gc => (
           <div key={gc.name} className="bg-gray-800 rounded-lg p-3 flex items-center justify-between">
             <div>
               <p className="text-white text-sm font-mono">{gc.name}</p>
@@ -26,6 +22,6 @@ export function GarbageCollectorInfo({ data }: Props) {
           </div>
         ))}
       </div>
-    </div>
+    </Card>
   )
 }

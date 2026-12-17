@@ -1,7 +1,5 @@
-/** A message from /heimdall/ws/live. */
 export interface LiveMessage<T = unknown> {
   channel: string
-  /** the channel's current state, right after subscribing; otherwise an update */
   initial: boolean
   data: T
 }
@@ -20,11 +18,6 @@ export interface LiveSocketLike {
 
 const OPEN = 1
 
-/**
- * One WebSocket for every live channel. Pages add listeners; the client keeps the
- * server's subscription equal to the channels that have one, and reconnects (asking
- * again for every channel, which resends their state) when the connection drops.
- */
 export class LiveClient {
   private socket: LiveSocketLike | null = null
   private readonly listeners = new Map<string, Set<LiveListener>>()
@@ -71,7 +64,6 @@ export class LiveClient {
     this.socket?.close()
   }
 
-  /** @returns the function that removes the listener */
   listen(channel: string, listener: LiveListener): () => void {
     let set = this.listeners.get(channel)
     const added = !set

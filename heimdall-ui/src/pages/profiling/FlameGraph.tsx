@@ -1,16 +1,16 @@
 import { useMemo, useState, KeyboardEvent } from 'react'
 import { FlameNode } from '../../types/profiling'
+import { plural } from '../../utils/format'
 import { findByPath, frameColor, layout, neighbour, shortName } from './flame'
 
 const ROW = 18
-const CHAR_PX = 6.6   // monospace 11px
+const CHAR_PX = 6.6
 
 interface Props {
   root: FlameNode
   search: string
 }
 
-/** Icicle chart (calls grow downward). Click a frame to zoom into it; click the top bar to zoom out. */
 export function FlameGraph({ root, search }: Props) {
   const [zoomPath, setZoomPath] = useState<string>(root.name)
   const [hover, setHover] = useState<string | null>(null)
@@ -29,7 +29,6 @@ export function FlameGraph({ root, search }: Props) {
   const zoomTo = (r: { depth: number; path: string }) =>
     setZoomPath(r.depth === 0 && zoomed !== root ? parentPath(zoomPath) : r.path)
 
-  // one tab stop for the whole graph; arrows move between frames, Enter zooms, Escape resets
   const onKeyDown = (e: KeyboardEvent<SVGSVGElement>) => {
     const index = Math.max(0, rects.findIndex(r => r.path === focusPath))
     if (e.key === 'Enter' || e.key === ' ') {
@@ -51,9 +50,9 @@ export function FlameGraph({ root, search }: Props) {
         {zoomed !== root && (
           <button onClick={() => setZoomPath(root.name)} className="text-sky-400 hover:text-sky-300">reset zoom</button>
         )}
-        {needle && <span>{matched.length} frame{matched.length === 1 ? '' : 's'} match</span>}
+        {needle && <span>{plural(matched.length, 'frame')} match</span>}
         {hovered && (
-          <span className="text-gray-300 truncate">
+          <span id="flame-hovered" className="text-gray-300 truncate">
             {hovered.node.name} — {hovered.node.value} samples ({((hovered.node.value / root.value) * 100).toFixed(1)}%)
           </span>
         )}
@@ -70,7 +69,7 @@ export function FlameGraph({ root, search }: Props) {
           role="application"
           tabIndex={0}
           aria-label="flame graph: arrow keys move between frames, enter zooms, escape resets"
-          aria-description={hovered ? `${hovered.node.name}, ${hovered.node.value} samples` : undefined}
+          aria-describedby={hovered ? 'flame-hovered' : undefined}
           onKeyDown={onKeyDown}
           onBlur={() => setFocusPath(null)}
           className="block"

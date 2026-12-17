@@ -1,67 +1,53 @@
-import { Metrics } from '../types/metrics'
+import { ContainerLimits, Metrics } from '../types/metrics'
+import { Card } from './ui/Card'
+import { StatGrid, StatTile } from './ui/StatTile'
 
 interface Props {
   data: Metrics
 }
 
-function Stat({ label, value, sub, warn }: { label: string, value: string, sub?: string, warn?: boolean }) {
+function ratio(used: number | null | undefined, limit: number | null | undefined) {
+  return used != null && limit ? used / limit : 0
+}
+
+function ContainerTile({ container }: { container: ContainerLimits | null | undefined }) {
+  if (!container?.source) return <StatTile label="Container" value="–" sub="no cgroup limits" />
+  const sub = [
+    container.memoryUsedMb != null ? `${container.memoryUsedMb} MB used` : null,
+    container.cpuLimit != null ? `${container.cpuLimit} cpu` : null,
+  ].filter(Boolean).join(' · ')
   return (
-    <div className="bg-gray-800 rounded-lg p-3">
-      <p className={`text-xs font-mono mb-1 ${warn ? 'text-amber-400' : 'text-gray-400'}`}>{label}</p>
-      <p className={`text-xl font-mono ${warn ? 'text-amber-400' : 'text-white'}`}>{value}</p>
-      {sub && <p className="text-gray-600 text-xs font-mono mt-0.5">{sub}</p>}
-    </div>
+    <StatTile
+      label="Container"
+      value={container.memoryLimitMb != null ? `${container.memoryLimitMb} MB` : 'no mem limit'}
+      sub={sub}
+      tone={ratio(container.memoryUsedMb, container.memoryLimitMb) > 0.9 ? 'warn' : 'default'}
+    />
   )
 }
 
-/** Memory outside the heap, file descriptors and container limits: the usual suspects when the process is killed with heap to spare. */
 export function NativeMemoryInfo({ data }: Props) {
   const pools = data.memoryPools
   const process = data.processInfo
-  const container = data.containerLimits
   if (!pools || !process) return null
 
-  const fdRatio = process.openFileDescriptors != null && process.maxFileDescriptors
-    ? process.openFileDescriptors / process.maxFileDescriptors
-    : 0
-  const containerRatio = container?.memoryLimitMb && container.memoryUsedMb != null
-    ? container.memoryUsedMb / container.memoryLimitMb
-    : 0
-
   return (
-    <div className="bg-gray-900 border border-gray-700 rounded-xl p-5">
-      <h2 className="text-teal-400 font-mono text-xs tracking-widest uppercase mb-4">Off-heap &amp; process</h2>
-      <div className="grid grid-cols-3 gap-3">
-        <Stat label="Non-heap" value={`${pools.nonHeapUsedMb} MB`} sub={`${pools.nonHeapCommittedMb} MB committed`} />
-        <Stat
-          label="Metaspace"
-          value={`${pools.metaspaceUsedMb} MB`}
-          sub={pools.metaspaceMaxMb != null ? `max ${pools.metaspaceMaxMb} MB` : 'no max'}
-        />
-        <Stat label="Direct buffers" value={`${pools.directUsedMb} MB`} sub={`${pools.directCapacityMb} MB capacity`} />
-        <Stat label="Classes" value={`${process.classesLoaded}`} sub={`${process.classesUnloaded} unloaded`} />
+    <Card title="Off-heap & process" accent="teal">
+      <StatGrid columns={3}>
+        <StatTile label="Non-heap" value={`${pools.nonHeapUsedMb} MB`} sub={`${pools.nonHeapCommittedMb} MB committed`} />
+        <StatTile label="Metaspace" value={`${pools.metaspaceUsedMb} MB`} sub={pools.metaspaceMaxMb != null ? `max ${pools.metaspaceMaxMb} MB` : 'no max'} />
+        <StatTile label="Direct buffers" value={`${pools.directUsedMb} MB`} sub={`${pools.directCapacityMb} MB capacity`} />
+        <StatTile label="Classes" value={process.classesLoaded} sub={`${process.classesUnloaded} unloaded`} />
         {process.openFileDescriptors != null && (
-          <Stat
+          <StatTile
             label="File descriptors"
-            value={`${process.openFileDescriptors}`}
+            value={process.openFileDescriptors}
             sub={`of ${process.maxFileDescriptors}`}
-            warn={fdRatio > 0.8}
+            tone={ratio(process.openFileDescriptors, process.maxFileDescriptors) > 0.8 ? 'warn' : 'default'}
           />
         )}
-        {container?.source
-          ? (
-            <Stat
-              label="Container"
-              value={container.memoryLimitMb != null ? `${container.memoryLimitMb} MB` : 'no mem limit'}
-              sub={[
-                container.memoryUsedMb != null ? `${container.memoryUsedMb} MB used` : null,
-                container.cpuLimit != null ? `${container.cpuLimit} cpu` : null,
-              ].filter(Boolean).join(' · ')}
-              warn={containerRatio > 0.9}
-            />
-          )
-          : <Stat label="Container" value="–" sub="no cgroup limits" />}
-      </div>
-    </div>
+        <ContainerTile container={data.containerLimits} />
+      </StatGrid>
+    </Card>
   )
 }

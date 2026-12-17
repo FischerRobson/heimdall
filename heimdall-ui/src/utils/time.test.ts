@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ago } from './ago'
+import { ago } from './time'
 
 describe('ago', () => {
   const now = 1_000_000_000

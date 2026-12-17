@@ -10,18 +10,14 @@ export interface SeriesPoint {
 interface Props {
   data: SeriesPoint[]
   color: string
-  /** unique per chart on the page: names the gradient */
   id: string
   name: string
-  /** a dashed line for {@code max} over the area */
   showMax?: boolean
   height?: number
   format?: (value: number) => string
-  /** events drawn as vertical lines */
   markers?: ChartMarker[]
 }
 
-/** One series as an area, optionally with its max as a dashed line. No axes: values show on hover. */
 export function SeriesChart({ data, color, id, name, showMax = false, height = 120, format, markers = [] }: Props) {
   const gradient = `grad-${id.replace(/[^a-zA-Z0-9_-]/g, '_')}`
   return (

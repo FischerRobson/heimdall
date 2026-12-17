@@ -1,10 +1,8 @@
 import { MeterInfo, MeterType } from '../../types/appmetrics'
 
-/** What to plot of a meter: its value, or something derived from two reads in a row. */
 export type Mode = 'value' | 'rate' | 'mean' | 'max' | 'active' | 'duration'
 
 export interface Reading {
-  /** epoch ms */
   t: number
   values: Record<string, number | null>
 }
@@ -32,11 +30,6 @@ export function modeLabel(mode: Mode, meter: Pick<MeterInfo, 'type' | 'unit'>): 
   }
 }
 
-/**
- * The point to plot for {@code curr}. Counts and totals are cumulative, so rate and
- * mean come from the difference with {@code prev}; they are null for the first read
- * and when the meter was reset (count went down).
- */
 export function derive(type: MeterType, mode: Mode, curr: Reading, prev?: Reading): number | null {
   const v = curr.values
   switch (mode) {
@@ -70,7 +63,6 @@ function firstValue(values: Record<string, number | null>): number | null {
   return first ?? null
 }
 
-/** A stable key for a meter: name plus its tags. */
 export function meterKey(meter: Pick<MeterInfo, 'name' | 'tags'>): string {
   const tags = Object.entries(meter.tags).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${k}=${v}`)
   return tags.length ? `${meter.name}{${tags.join(',')}}` : meter.name

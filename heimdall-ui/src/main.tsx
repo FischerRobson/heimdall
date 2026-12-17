@@ -1,7 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { App } from './App.tsx'
-import { AuthGate } from './components/AuthGate'
+import { AuthGate } from './components/auth/AuthGate'
 import { LiveProvider } from './hooks/useLive'
 import './index.css'
 

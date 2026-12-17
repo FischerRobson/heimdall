@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { Metrics } from '../types/metrics'
-import { SnapshotEntry } from '../components/MetricsChart'
+import { Metrics, SnapshotEntry } from '../types/metrics'
 import { useLiveChannel, useLiveStatus } from './useLive'
 
 const HISTORY_LIMIT = 60
@@ -8,16 +7,10 @@ const HISTORY_LIMIT = 60
 export interface LiveMetrics {
   metrics: Metrics | null
   history: SnapshotEntry[]
-  // the socket is open and receiving
   connected: boolean
-  // data arrived, or the connection failed — no reason to keep showing the loader
   settled: boolean
 }
 
-/**
- * Live metrics for the whole UI, from the live socket's metrics channel: the stored
- * history when subscribing, then a snapshot on every collection.
- */
 export function useLiveMetrics(): LiveMetrics {
   const [metrics, setMetrics] = useState<Metrics | null>(null)
   const [history, setHistory] = useState<SnapshotEntry[]>([])

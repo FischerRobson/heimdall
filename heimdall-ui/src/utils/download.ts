@@ -1,8 +1,4 @@
-// Client-side file export helpers — the data is already in the page, so files are
-// generated in the browser instead of adding export endpoints to the backend.
-
-export function downloadText(filename: string, content: string, mime = 'text/plain') {
-  const blob = new Blob([content], { type: `${mime};charset=utf-8` })
+export function downloadBlob(filename: string, blob: Blob) {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
@@ -11,6 +7,10 @@ export function downloadText(filename: string, content: string, mime = 'text/pla
   a.click()
   a.remove()
   URL.revokeObjectURL(url)
+}
+
+export function downloadText(filename: string, content: string, mime = 'text/plain') {
+  downloadBlob(filename, new Blob([content], { type: `${mime};charset=utf-8` }))
 }
 
 export function downloadJson(filename: string, data: unknown) {
@@ -22,7 +22,6 @@ type CsvValue = string | number | boolean | null | undefined
 function csvCell(value: CsvValue): string {
   if (value === null || value === undefined) return ''
   const s = String(value)
-  // quote cells containing separators, quotes or line breaks (RFC 4180)
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 
@@ -34,7 +33,6 @@ export function downloadCsv(filename: string, headers: string[], rows: CsvValue[
   downloadText(filename, toCsv(headers, rows), 'text/csv')
 }
 
-/** e.g. "heimdall-metrics-20261026-153012" */
 export function timestampedName(prefix: string, date = new Date()) {
   const pad = (n: number) => String(n).padStart(2, '0')
   const stamp = `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}`

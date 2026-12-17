@@ -4,7 +4,6 @@ import { useLiveChannel } from './useLive'
 
 const KEEP = 500
 
-/** The event log (deploys, long GCs, manual changes...): all of it on subscribe, then the new ones. */
 export function useEvents(): HeimdallEvent[] {
   const [events, setEvents] = useState<HeimdallEvent[]>([])
 

@@ -22,8 +22,6 @@ export function BifrostLoader() {
   return (
     <div className="min-h-screen bg-gray-950 flex flex-col items-center justify-center gap-10">
 
-
-
       <div style={{ position: 'relative', width: '380px', height: '380px' }}>
         <video
           src={`${import.meta.env.BASE_URL}bifrost.mp4`}
@@ -50,7 +48,6 @@ export function BifrostLoader() {
         />
       </div>
 
-      {/* text */}
       <div className="flex flex-col items-center gap-3">
         <h1
           className="font-mono text-2xl text-white tracking-widest"
@@ -80,7 +77,6 @@ export function BifrostLoader() {
         </div>
       </div>
 
-      {/* keyframes */}
       <style>{`
         @keyframes spin {
           from { transform: translate(-50%, -50%) rotate(0deg); }

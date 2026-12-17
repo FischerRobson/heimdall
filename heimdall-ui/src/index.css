@@ -3,7 +3,6 @@
 button:not(:disabled) {
   cursor: pointer;
 }
-/* keyboard navigation: a visible ring on whatever has focus from the keyboard */
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
@@ -13,7 +12,6 @@ select:focus-visible,
   outline-offset: 2px;
 }
 
-/* theme: dark is the default; html.light flips the gray scale and darkens the accents */
 :root {
   --hm-surface: #13161e;
   --hm-line: #1e2433;
@@ -55,7 +53,6 @@ html.light [tabindex]:focus-visible {
   outline-color: #047857;
 }
 
-/* contrast (WCAG AA, 4.5:1): the dimmest grays were fine for borders but too faint as text */
 .text-gray-500 { color: #8b95a5; }
 .text-gray-600,
 .text-gray-700 { color: #7b8494; }

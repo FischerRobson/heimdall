@@ -1,7 +1,5 @@
-// Pure helpers of the thread dump page, kept apart so they can be unit-tested.
 import { ThreadDump, ThreadDumpEntry } from '../../types/threads'
 
-// jstack-like text, so the export can be opened by the usual thread dump analyzers
 export function toJstackText(dump: ThreadDump) {
   const lines = [
     `Heimdall thread dump ${dump.timestamp}`,
@@ -28,7 +26,6 @@ export interface DumpDiff {
   stateDelta: { state: string; before: number; after: number }[]
 }
 
-// thread ids are never reused within a JVM's lifetime, so they identify a thread across dumps
 export function diffDumps(base: ThreadDump, current: ThreadDump): DumpDiff {
   const baseById = new Map(base.threads.map(t => [t.id, t]))
   const currentById = new Map(current.threads.map(t => [t.id, t]))

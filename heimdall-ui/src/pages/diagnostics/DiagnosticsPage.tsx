@@ -1,38 +1,28 @@
-import { useState } from 'react'
+import { SectionTitle } from '../../components/ui/SectionTitle'
+import { TabBar } from '../../components/ui/TabBar'
 import { useFeature } from '../../hooks/useFeatures'
+import { useTabs } from '../../hooks/useTabs'
 import { HistogramOff, HistogramTab } from './HistogramTab'
-import { VmTab } from './VmTab'
 import { NativeMemoryTab } from './NativeMemoryTab'
+import { VmTab } from './VmTab'
 
-type Tab = 'histogram' | 'vm flags' | 'native memory'
-const TABS: Tab[] = ['histogram', 'vm flags', 'native memory']
+const TABS = ['histogram', 'vm flags', 'native memory'] as const
 
-/** What the MXBeans don't show: objects per class, JVM flags, native memory by category. */
 export function DiagnosticsPage() {
   const histogram = useFeature('heap-histogram')
-  const [tab, setTab] = useState<Tab>('histogram')
+  const tabs = useTabs(TABS)
 
   return (
     <div className="p-6 max-w-full">
-      <div className="flex items-center gap-2 mb-5" role="tablist">
-        <h2 className="font-mono text-xs tracking-widest uppercase text-gray-500 mr-3">Diagnostics</h2>
-        {TABS.map(t => (
-          <button
-            key={t}
-            role="tab"
-            aria-selected={tab === t}
-            onClick={() => setTab(t)}
-            className={`font-mono text-xs tracking-widest uppercase px-3 py-1.5 rounded border transition-all ${
-              tab === t ? 'border-green-400 text-green-400 bg-green-400/5' : 'border-gray-700 text-gray-500 hover:text-gray-300'
-            }`}
-          >
-            {t}
-          </button>
-        ))}
+      <div className="flex items-center gap-2 mb-5">
+        <SectionTitle as="h2" className="mr-3">Diagnostics</SectionTitle>
+        <TabBar tabs={TABS} state={tabs} label="diagnostics sections" className="" />
       </div>
-      {tab === 'histogram' && (histogram ? <HistogramTab /> : <HistogramOff />)}
-      {tab === 'vm flags' && <VmTab />}
-      {tab === 'native memory' && <NativeMemoryTab />}
+      <div {...tabs.panelProps(tabs.selected)}>
+        {tabs.selected === 'histogram' && (histogram ? <HistogramTab /> : <HistogramOff />)}
+        {tabs.selected === 'vm flags' && <VmTab />}
+        {tabs.selected === 'native memory' && <NativeMemoryTab />}
+      </div>
     </div>
   )
 }

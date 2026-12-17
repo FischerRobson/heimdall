@@ -21,7 +21,6 @@ export interface ThreadDump {
   threads: ThreadDumpEntry[]
 }
 
-// entry of /threads/dumps — a stored dump without stack traces
 export interface ThreadDumpSummary {
   id: string
   timestamp: string
