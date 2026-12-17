@@ -4,7 +4,7 @@ name: Release
 #
 # - Push a tag vX.Y.Z (on a master commit, with a "## [X.Y.Z]" section in CHANGELOG.md):
 #   builds, tests, signs and publishes heimdall (parent pom), heimdall-core,
-#   heimdall-docker and heimdall-cache X.Y.Z to Maven Central, then creates the GitHub
+#   heimdall-docker, heimdall-cache and heimdall-hibernate X.Y.Z to Maven Central, then creates the GitHub
 #   Release with the tag's CHANGELOG section and the jars.
 # - Run it by hand (Actions > Release > Run workflow): a dry run with the version you
 #   give — the same build, tests and signing, but nothing is uploaded. Use it to check
@@ -96,7 +96,7 @@ jobs:
             echo "::warning::no GPG_PRIVATE_KEY secret: dry run without signatures"
             ARGS="$ARGS -Dgpg.skip"
           fi
-          ./mvnw -B -Prelease deploy -pl heimdall-core,heimdall-docker,heimdall-cache -am $ARGS
+          ./mvnw -B -Prelease deploy -pl heimdall-core,heimdall-docker,heimdall-cache,heimdall-hibernate -am $ARGS
 
       - name: Keep the dry run's artifacts
         if: env.DRY_RUN == 'true'
@@ -121,7 +121,7 @@ jobs:
           cat >> release-notes.md <<EOF
 
           ---
-          Maven Central: \`io.github.fischerrobson:heimdall-core:$VERSION\` (also \`heimdall-docker\`, \`heimdall-cache\`)
+          Maven Central: \`io.github.fischerrobson:heimdall-core:$VERSION\` (also \`heimdall-docker\`, \`heimdall-cache\`, \`heimdall-hibernate\`)
           EOF
 
       - name: Create GitHub Release
@@ -137,4 +137,6 @@ jobs:
             heimdall-docker/target/heimdall-docker-$VERSION.jar \
             heimdall-docker/target/heimdall-docker-$VERSION-sources.jar \
             heimdall-cache/target/heimdall-cache-$VERSION.jar \
-            heimdall-cache/target/heimdall-cache-$VERSION-sources.jar
+            heimdall-cache/target/heimdall-cache-$VERSION-sources.jar \
+            heimdall-hibernate/target/heimdall-hibernate-$VERSION.jar \
+            heimdall-hibernate/target/heimdall-hibernate-$VERSION-sources.jar

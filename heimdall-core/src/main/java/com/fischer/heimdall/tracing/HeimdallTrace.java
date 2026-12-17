@@ -41,6 +41,14 @@ public class HeimdallTrace {
     // the trace is being serialized for /traces — and a trace only has a few dozen spans
     @Builder.Default
     private List<HeimdallSpan> spans = new CopyOnWriteArrayList<>();
+    // what looks wrong without being an error, e.g. "N+1: select ... ×12"
+    @Builder.Default
+    private List<String> warnings = new CopyOnWriteArrayList<>();
+
+    public void addWarning(String warning) {
+        if (warnings == null) warnings = new CopyOnWriteArrayList<>();
+        if (!warnings.contains(warning)) warnings.add(warning);
+    }
 
     /**
      * A rough size in memory (strings count twice: UTF-16), for the registry's byte cap.

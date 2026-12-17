@@ -119,7 +119,7 @@ Status: ☐ a fazer · ◐ em andamento · ☑ feito
   OTel e a UI mostra um link configurável (`heimdall.tracing.otel-link=https://jaeger/trace/{traceId}`).
   O Heimdall aceita `traceparent` de entrada.
 
-### Fase 16 — Módulo `heimdall-hibernate` (P3, parte 2) ☐
+### Fase 16 — Módulo `heimdall-hibernate` (P3, parte 2) ☑
 - Estatísticas do Hibernate ORM:
   - queries/s;
   - queries mais lentas;

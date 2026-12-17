@@ -37,6 +37,15 @@
             <groupId>io.github.fischerrobson</groupId>
             <artifactId>heimdall-docker</artifactId>
         </dependency>
+        <dependency>
+            <groupId>io.github.fischerrobson</groupId>
+            <artifactId>heimdall-hibernate</artifactId>
+        </dependency>
+        <dependency>
+            <!-- an in-memory database for the catalog: SQL spans, N+1 and the Database page -->
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-jdbc-h2</artifactId>
+        </dependency>
 
         <!-- the demo's own stack -->
         <dependency>

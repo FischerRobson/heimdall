@@ -1,5 +1,7 @@
 export interface ErrorGroup {
   id: string
+  /** error, or warning (likely a problem without failing, e.g. an N+1 query) */
+  kind?: 'error' | 'warning'
   type: string
   location: string
   message: string | null

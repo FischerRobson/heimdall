@@ -103,7 +103,8 @@ export function ErrorsPage() {
                   <tr key={g.id} className="border-t border-gray-800/70 align-top">
                     <td className="py-1.5 pr-3">
                       <button onClick={() => setOpen(isOpen ? null : g.id)} aria-expanded={isOpen} className="text-left w-full hover:bg-white/5 rounded px-1">
-                        <span className="text-rose-400" title={g.type}>{simpleName(g.type)}</span>
+                        {g.kind === 'warning' && <span className="text-amber-400 mr-2">warning</span>}
+                        <span className={g.kind === 'warning' ? 'text-amber-300' : 'text-rose-400'} title={g.type}>{simpleName(g.type)}</span>
                         <span className="text-gray-500"> at </span>
                         <span className="text-gray-200 break-all">{g.location}</span>
                         {g.message && <div className="text-gray-500 truncate max-w-3xl">{g.message}</div>}

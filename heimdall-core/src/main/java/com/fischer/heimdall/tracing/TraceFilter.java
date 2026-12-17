@@ -77,6 +77,10 @@ public class TraceFilter {
 
     private volatile PathPatterns excluded;
 
+    // optional modules' look at each finished trace (heimdall-hibernate: N+1)
+    @jakarta.inject.Inject
+    jakarta.enterprise.inject.Instance<TraceListener> listeners;
+
     @ConfigProperty(name = "heimdall.tracing.sample-rate", defaultValue = "1")
     double sampleRate;
 
@@ -188,6 +192,15 @@ public class TraceFilter {
             trace.setResponseHeaders(headers);
         }
 
+        if (listeners != null) {
+            for (TraceListener listener : listeners) {
+                try {
+                    listener.completed(trace);
+                } catch (RuntimeException e) {
+                    // a module's bug must not cost the trace
+                }
+            }
+        }
         if (TraceSampler.keep(trace, sampleRate, slowThresholdMs, () -> ThreadLocalRandom.current().nextDouble())) {
             traceRegistry.add(trace);
         }

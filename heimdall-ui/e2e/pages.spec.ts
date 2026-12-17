@@ -147,3 +147,11 @@ test('one live socket feeds every page', async ({ authed: page }) => {
   expect(sockets.filter(url => url.includes('/heimdall/ws/live'))).toHaveLength(1)
   await expect(page.getByText('connection to the application lost')).toHaveCount(0)
 })
+
+test('database page shows the catalog statements and the N+1 warning', async ({ authed: page }) => {
+  await page.getByRole('button', { name: 'database' }).click()
+  await expect(page.getByText('entities loaded')).toBeVisible()
+  await expect(page.getByText(/from Product/).first()).toBeVisible({ timeout: 30_000 })
+  await page.getByRole('button', { name: 'errors' }).click()
+  await expect(page.getByText('N+1 query').first()).toBeVisible({ timeout: 30_000 })
+})

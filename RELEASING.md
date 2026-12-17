@@ -1,7 +1,7 @@
 # Publicar uma versão no Maven Central
 
 As versões do Heimdall saem no Maven Central como `io.github.fischerrobson:heimdall-core`,
-`heimdall-docker` e `heimdall-cache` (mais o pom pai `heimdall`). Quem usa só adiciona a
+`heimdall-docker`, `heimdall-cache` e `heimdall-hibernate` (mais o pom pai `heimdall`). Quem usa só adiciona a
 dependência: não precisa de token nem de repositório extra.
 
 Quem publica é o `.github/workflows/release.yml`. Uma release no Central é **permanente**:
@@ -92,7 +92,7 @@ Sem publicar nada (precisa de um `settings.xml` com um server `central`, mesmo c
 credenciais falsas):
 
 ```bash
-./mvnw -Prelease deploy -pl heimdall-core,heimdall-docker,heimdall-cache -am \
+./mvnw -Prelease deploy -pl heimdall-core,heimdall-docker,heimdall-cache,heimdall-hibernate -am \
   -Dheimdall.release.dry-run=true -Dgpg.skip
 ```
 

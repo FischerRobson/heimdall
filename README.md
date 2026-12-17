@@ -35,6 +35,7 @@ heimdall/
 ├── heimdall-core/        ← library — JVM monitoring, tracing, REST endpoints + the bundled dashboard
 ├── heimdall-docker/      ← optional library — Docker container monitoring
 ├── heimdall-cache/       ← optional library — the application's caches (quarkus-cache)
+├── heimdall-hibernate/   ← optional library — SQL in traces, N+1, Database page (Hibernate ORM)
 ├── heimdall-ui/          ← React + Vite dashboard (packaged into the heimdall-core jar)
 └── heimdall-demo/        ← example host application, used to develop and try Heimdall
 ```
@@ -53,13 +54,23 @@ An optional library that adds Docker container monitoring. Add it next to `heimd
 
 An optional library that lists the application's caches (`quarkus-cache`) on the runtime page, with their size and an invalidate button. It brings `quarkus-cache` and `heimdall-core` with it.
 
+### heimdall-hibernate
+
+An optional library for applications on Hibernate ORM (`quarkus-hibernate-orm`):
+
+- every SQL statement becomes a span of the request's trace, normalized: bound parameters show as `?` and literals written into the SQL are replaced, so values never appear;
+- an **N+1** (the same select `heimdall.hibernate.n-plus-one-threshold` times or more in one request, 5 by default) marks the trace and shows as a warning on the errors page, grouped by endpoint and statement;
+- the **Database** page shows Hibernate's statistics (queries, entities loaded and fetched, second-level cache, transactions) and the statements that took the most time, the slowest and the most frequent.
+
+It turns on `quarkus.hibernate-orm.statistics` and times each JDBC execution with a session event listener. Quarkus has no supported key for that listener, so at start it logs that the persistence unit "sets unsupported properties": that warning is expected. The default persistence unit only.
+
 ### heimdall-ui
 
 The React + Vite dashboard. `./mvnw install` builds it (through `frontend-maven-plugin`, which downloads its own Node) and packages it into the `heimdall-core` jar. During development it can also run on its own at `http://localhost:5173/heimdall/`, proxying API calls to Quarkus on port 8080.
 
 ### heimdall-demo
 
-A small Quarkus application (an in-memory orders API) that depends on Heimdall exactly like a real project would. It is what you run while developing Heimdall, and it holds the dev-only settings (CORS for the Vite dev server, Swagger UI).
+A small Quarkus application (an in-memory orders API, plus a product catalog on in-memory H2 for `heimdall-hibernate`) that depends on Heimdall exactly like a real project would. It is what you run while developing Heimdall, and it holds the dev-only settings (CORS for the Vite dev server, Swagger UI).
 
 ---
 
@@ -231,6 +242,13 @@ Heimdall is on Maven Central — add it to your application's `pom.xml` (the lat
     <artifactId>heimdall-cache</artifactId>
     <version>X.Y.Z</version>
 </dependency>
+
+<!-- optional: SQL in traces, N+1 detection and the Database page (Hibernate ORM) -->
+<dependency>
+    <groupId>io.github.fischerrobson</groupId>
+    <artifactId>heimdall-hibernate</artifactId>
+    <version>X.Y.Z</version>
+</dependency>
 ```
 
 To use the latest unreleased code instead, install it into your local Maven repository and use version `1.0.0-SNAPSHOT`:
@@ -376,6 +394,7 @@ heimdall.alert.webhook.format=slack
 | GET | `/heimdall/api/scheduler/jobs` | Scheduled jobs with last/next run and paused state |
 | POST | `/heimdall/api/scheduler/jobs/{id}/pause` · `/resume` | Pause or resume a job |
 | GET | `/heimdall/api/cache` | Caches and their size (`heimdall-cache`) |
+| GET / DELETE | `/heimdall/api/database` | Hibernate statistics and the top statements (`?top=20`); DELETE clears both (`heimdall-hibernate`) |
 | DELETE | `/heimdall/api/cache/{name}` · `/heimdall/api/cache` | Invalidate one cache / all of them |
 | GET | `/heimdall/api/audit` | Actions, logins and refused attempts, newest first (admin) |
 | GET | `/heimdall/api/incident` | Incident bundle, a zip (admin) |

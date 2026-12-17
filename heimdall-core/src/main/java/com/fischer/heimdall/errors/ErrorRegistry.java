@@ -80,7 +80,7 @@ public class ErrorRegistry {
         if (group == null) {
             String type = failure.getClass().getName();
             String location = location(failure.getStackTrace());
-            group = groupFor(type, location, failure);
+            group = groupFor("error", type, location, failure);
             Group previous = seen.putIfAbsent(failure, group);
             if (previous != null) group = previous;
             else group.occurred(message(failure));
@@ -93,16 +93,27 @@ public class ErrorRegistry {
         return version.get();
     }
 
+    /**
+     * Something likely wrong that didn't fail, e.g. an N+1 query: grouped like errors
+     * (by type and location) but shown as a warning.
+     */
+    public void recordWarning(String type, String location, String message, String traceId) {
+        Group group = groupFor("warning", type, location == null ? "(unknown)" : location, null);
+        group.occurred(message == null ? null : ConfigResource.maskInline(message));
+        group.seenIn(Source.TRACE, traceId);
+        version.incrementAndGet();
+    }
+
     /** A 5xx with no exception to show (an exception mapper answered it). */
     public void recordStatus(int status, String route, String traceId) {
-        Group group = groupFor("HTTP " + status, route == null ? "(unknown route)" : route, null);
+        Group group = groupFor("error", "HTTP " + status, route == null ? "(unknown route)" : route, null);
         group.occurred(null);
         group.seenIn(Source.TRACE, traceId);
         version.incrementAndGet();
     }
 
-    private Group groupFor(String type, String location, Throwable sample) {
-        String key = type + '@' + location;
+    private Group groupFor(String kind, String type, String location, Throwable sample) {
+        String key = kind + ':' + type + '@' + location;
         Group created = null;
         synchronized (groups) {
             Group group = groups.get(key);
@@ -112,10 +123,10 @@ public class ErrorRegistry {
                 eldest.next();
                 eldest.remove();
             }
-            created = new Group("e" + ids.incrementAndGet(), type, location, stack(sample));
+            created = new Group("e" + ids.incrementAndGet(), kind, type, location, stack(sample));
             groups.put(key, created);
         }
-        events.record("error", "new error: " + simpleName(type) + " at " + location);
+        events.record("error", "new " + kind + ": " + simpleName(type) + " at " + location);
         return created;
     }
 
@@ -192,6 +203,7 @@ public class ErrorRegistry {
 
     static final class Group {
         final String id;
+        final String kind;
         final String type;
         final String location;
         final List<String> stack;
@@ -203,8 +215,9 @@ public class ErrorRegistry {
         long lastSeen;
         String message;
 
-        Group(String id, String type, String location, List<String> stack) {
+        Group(String id, String kind, String type, String location, List<String> stack) {
             this.id = id;
+            this.kind = kind;
             this.type = type;
             this.location = location;
             this.stack = stack;
@@ -226,7 +239,7 @@ public class ErrorRegistry {
         }
 
         synchronized ErrorGroup view() {
-            return new ErrorGroup(id, type, location, message, count, window.rate().errors(), firstSeen, lastSeen,
+            return new ErrorGroup(id, kind, type, location, message, count, window.rate().errors(), firstSeen, lastSeen,
                     Set.copyOf(sources), List.copyOf(traceIds), stack);
         }
     }

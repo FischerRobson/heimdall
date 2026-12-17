@@ -6,6 +6,7 @@ import java.util.Set;
 /**
  * One kind of failure: the same exception type thrown from the same place.
  *
+ * @param kind       error, or warning (likely a problem without failing, e.g. an N+1 query)
  * @param location   first frame that is the application's ("com.acme.OrderService.create:42")
  * @param message    latest message, secrets masked
  * @param lastMinute occurrences in the last 60 seconds
@@ -15,6 +16,7 @@ import java.util.Set;
  */
 public record ErrorGroup(
         String id,
+        String kind,
         String type,
         String location,
         String message,

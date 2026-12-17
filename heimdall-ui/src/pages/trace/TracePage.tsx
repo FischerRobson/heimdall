@@ -23,6 +23,7 @@ const LAYER_COLORS: Record<string, string> = {
   service:    '#3b82f6',
   repository: '#f59e0b',
   'http-client': '#f472b6',
+  sql:        '#c084fc',
   unknown:    '#64748b',
 }
 
@@ -234,6 +235,14 @@ function TraceDetail({ trace, onClose, otelLink }: { trace: HeimdallTrace; onClo
               </button>
             ))}
           </div>
+
+          {(trace.warnings?.length ?? 0) > 0 && (
+            <div className="px-4 py-2 border-b border-gray-800 bg-amber-950/30">
+              {trace.warnings?.map(w => (
+                <div key={w} className="font-mono text-xs text-amber-300 break-all">⚠ {w}</div>
+              ))}
+            </div>
+          )}
 
           {activeTab === 'waterfall' && (
             <div className="p-3">

@@ -15,6 +15,8 @@ export interface HeimdallTrace {
   /** W3C trace id: OpenTelemetry's, the caller's (traceparent) or a new one */
   traceId?: string | null
   parentSpanId?: string | null
+  /** likely problems that didn't fail, e.g. an N+1 query */
+  warnings?: string[]
   httpMethod: string
   path: string
   // route template of the matched endpoint, e.g. /orders/{id}

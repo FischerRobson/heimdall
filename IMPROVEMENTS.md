@@ -135,6 +135,30 @@ Primeira fase do plano de execução dos itens P8–P13 e "Qualidade e projeto".
 - Página de traces: filtro "> X ms" e chips 2xx/3xx/4xx/5xx, combináveis com a busca, os filtros antigos e o filtro por endpoint; o export respeita todos.
 - Testes: `PathPatternsTest` e `ExcludePathsTest` (perfil com exclusões: sem trace, mas contado).
 
+### Fase 16 — Módulo `heimdall-hibernate` (PLANO.md)
+
+- **Módulo novo `heimdall-hibernate`**, no mesmo padrão do `heimdall-cache`. Já está no CI, na matriz de compatibilidade, no `release.yml` e no RELEASING.
+- **Captura do SQL**:
+  - `HeimdallStatementInspector` (`@PersistenceUnitExtension`) recebe o SQL quando o Hibernate prepara o statement;
+  - `SqlTimingListener` (via `hibernate.session.events.auto`, definido no `microprofile-config.properties` do módulo) mede cada execução JDBC;
+  - os dois se ligam por um `ThreadLocal` no `SqlRecorder`.
+  - O Quarkus avisa no start que a propriedade é "unsupported". O aviso é esperado e está documentado; um valor vazio, para desligar, quebra a validação de config.
+- **SQL normalizado** (`SqlNormalizer`): strings e números viram `?`, listas de IN colapsam, espaços se juntam e o texto é cortado em 2000 chars. Os valores nunca aparecem. São no máximo 500 statements distintos.
+- **N+1** (`NPlusOneDetector`): o core ganhou `TraceListener`, chamado ao fechar o trace e antes da amostragem.
+  - A mesma select normalizada repetida ≥ `heimdall.hibernate.n-plus-one-threshold` (5) vezes vira `trace.warnings`.
+  - Vira também um grupo `kind: warning` no `ErrorRegistry` (`recordWarning`), por endpoint + SQL.
+  - Traces com aviso sempre passam pela amostragem.
+- **Página Database**: só aparece quando `/api/database` responde. Mostra os cards do `Statistics` do Hibernate e as abas most time, slowest e most frequent, com limpeza para admin.
+- **Erros e traces**: a página de erros marca os avisos em âmbar, e o detalhe do trace lista os avisos e ganha uma cor para spans `sql`.
+- **Demo**:
+  - catálogo em H2 (`Product`/`Category`), com `/catalog` (join) e `/catalog/slow` (N+1 proposital), ambos no gerador de carga;
+  - a geração de schema usa `schema-management.strategy`; os testes do módulo ficam na chave antiga, por causa do Quarkus 3.20 da matriz.
+- **Observação**: o Quarkus liga batch fetching por padrão, então uma associação lazy num loop vira uma query com IN, e não um N+1. Os exemplos usam uma query por item.
+- **Testes:**
+  - `HibernateModuleTest`: span com tempo, N+1 no trace e como aviso, literal não vaza, números da página;
+  - `SqlNormalizerTest`;
+  - e2e da página Database.
+
 ### Fase 15 — Tracing mais profundo (PLANO.md)
 
 - **Amostragem** (`TraceSampler`): decidida no fim do trace. Ficam sempre os 5xx, os traces com span em erro e os mais lentos que `heimdall.monitor.slow-threshold`; dos outros, fica a fração `sample-rate`. Stats e erros contam tudo.
