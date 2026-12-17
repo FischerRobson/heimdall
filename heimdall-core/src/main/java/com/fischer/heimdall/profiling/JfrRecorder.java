@@ -1,8 +1,11 @@
 package com.fischer.heimdall.profiling;
 
+import com.fischer.heimdall.download.FileDownload;
 import io.quarkus.runtime.ShutdownEvent;
+import io.vertx.ext.web.RoutingContext;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
+import jakarta.ws.rs.core.StreamingOutput;
 import jdk.jfr.Configuration;
 import jdk.jfr.Recording;
 import jdk.jfr.RecordingState;
@@ -13,6 +16,8 @@ import java.nio.file.Path;
 import java.text.ParseException;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 @ApplicationScoped
 public class JfrRecorder {
@@ -69,6 +74,24 @@ public class JfrRecorder {
         recording.dump(file);
         discard();
         return file;
+    }
+
+    public FileDownload download(RoutingContext request) throws IOException {
+        Path file = dump();
+        file.toFile().deleteOnExit();
+        file.getParent().toFile().deleteOnExit();
+        if (request != null) request.addEndHandler(ignored -> delete(file));
+        long size = Files.size(file);
+        StreamingOutput body = out -> {
+            try {
+                Files.copy(file, out);
+            } finally {
+                delete(file);
+            }
+        };
+        String filename = "heimdall-" + ProcessHandle.current().pid() + "-"
+                + DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").format(LocalDateTime.now()) + ".jfr";
+        return new FileDownload(filename, size, body);
     }
 
     public static void delete(Path file) {

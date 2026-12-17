@@ -1,17 +1,22 @@
 package com.fischer.heimdall.diagnostics;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fischer.heimdall.download.FileDownload;
 import com.fischer.heimdall.jvm.JvmSource;
 import com.fischer.heimdall.jvm.JvmSources;
 import com.sun.management.HotSpotDiagnosticMXBean;
+import io.vertx.ext.web.RoutingContext;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.core.StreamingOutput;
 
 import java.io.IOException;
 import java.lang.management.GarbageCollectorMXBean;
 import java.lang.management.RuntimeMXBean;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.concurrent.locks.ReentrantLock;
 import javax.management.MBeanServerConnection;
@@ -108,6 +113,24 @@ public class DiagnosticsService {
             throw e;
         }
         return file;
+    }
+
+    public FileDownload threadsDownload(RoutingContext request) throws IOException {
+        Path file = dumpThreads();
+        file.toFile().deleteOnExit();
+        file.getParent().toFile().deleteOnExit();
+        if (request != null) request.addEndHandler(ignored -> deleteDump(file));
+        long size = Files.size(file);
+        StreamingOutput body = out -> {
+            try {
+                Files.copy(file, out);
+            } finally {
+                deleteDump(file);
+            }
+        };
+        String filename = "heimdall-threads-" + ProcessHandle.current().pid() + "-"
+                + DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").format(LocalDateTime.now()) + ".json";
+        return new FileDownload(filename, size, body);
     }
 
     public static void deleteDump(Path file) {

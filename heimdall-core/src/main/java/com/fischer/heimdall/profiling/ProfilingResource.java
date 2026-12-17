@@ -2,9 +2,9 @@ package com.fischer.heimdall.profiling;
 
 import com.fischer.heimdall.config.Feature;
 import com.fischer.heimdall.config.HeimdallSettings;
+import com.fischer.heimdall.download.FileDownload;
 import com.fischer.heimdall.exceptions.ExceptionMappers;
 import io.quarkus.vertx.http.runtime.CurrentVertxRequest;
-import io.vertx.ext.web.RoutingContext;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
@@ -15,16 +15,12 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import jakarta.ws.rs.core.StreamingOutput;
 import lombok.RequiredArgsConstructor;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.text.ParseException;
 import java.time.Duration;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.Map;
 
 @Path("/heimdall/api/profiling")
@@ -112,31 +108,13 @@ public class ProfilingResource {
     @Produces(MediaType.APPLICATION_OCTET_STREAM)
     public Response download() throws IOException {
         if (!settings.isOn(Feature.JFR)) return off();
-        java.nio.file.Path file;
+        FileDownload download;
         try {
-            file = recorder.dump();
+            download = recorder.download(currentVertxRequest.getCurrent());
         } catch (IllegalStateException e) {
             return Response.status(404).type(MediaType.APPLICATION_JSON).entity(Map.of("message", e.getMessage())).build();
         }
-        file.toFile().deleteOnExit();
-        file.getParent().toFile().deleteOnExit();
-        RoutingContext request = currentVertxRequest.getCurrent();
-        if (request != null) request.addEndHandler(ignored -> JfrRecorder.delete(file));
-
-        long size = Files.size(file);
-        StreamingOutput body = out -> {
-            try {
-                Files.copy(file, out);
-            } finally {
-                JfrRecorder.delete(file);
-            }
-        };
-        String filename = "heimdall-" + ProcessHandle.current().pid() + "-"
-                + DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").format(LocalDateTime.now()) + ".jfr";
-        return Response.ok(body)
-                .header("Content-Disposition", "attachment; filename=\"" + filename + "\"")
-                .header("Content-Length", size)
-                .build();
+        return download.toResponse();
     }
 
     private static Response off() {

@@ -2,9 +2,9 @@ package com.fischer.heimdall.diagnostics;
 
 import com.fischer.heimdall.config.Feature;
 import com.fischer.heimdall.config.HeimdallSettings;
+import com.fischer.heimdall.download.FileDownload;
 import com.fischer.heimdall.exceptions.ExceptionMappers;
 import io.quarkus.vertx.http.runtime.CurrentVertxRequest;
-import io.vertx.ext.web.RoutingContext;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.NotFoundException;
@@ -14,14 +14,10 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import jakarta.ws.rs.core.StreamingOutput;
 import lombok.RequiredArgsConstructor;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.Map;
 
 @Path("/heimdall/api/diagnostics")
@@ -73,30 +69,13 @@ public class DiagnosticsResource {
     @Path("/virtual-threads/download")
     @Produces(MediaType.APPLICATION_OCTET_STREAM)
     public Response downloadThreads() throws IOException {
-        java.nio.file.Path file;
+        FileDownload download;
         try {
-            file = diagnostics.dumpThreads();
+            download = diagnostics.threadsDownload(currentVertxRequest.getCurrent());
         } catch (UnsupportedOperationException e) {
             return unsupported();
         }
-        file.toFile().deleteOnExit();
-        file.getParent().toFile().deleteOnExit();
-        RoutingContext request = currentVertxRequest.getCurrent();
-        if (request != null) request.addEndHandler(ignored -> DiagnosticsService.deleteDump(file));
-        long size = Files.size(file);
-        StreamingOutput body = out -> {
-            try {
-                Files.copy(file, out);
-            } finally {
-                DiagnosticsService.deleteDump(file);
-            }
-        };
-        String filename = "heimdall-threads-" + ProcessHandle.current().pid() + "-"
-                + DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").format(LocalDateTime.now()) + ".json";
-        return Response.ok(body)
-                .header("Content-Disposition", "attachment; filename=\"" + filename + "\"")
-                .header("Content-Length", size)
-                .build();
+        return download.toResponse();
     }
 
     private static Response off(Feature feature) {
