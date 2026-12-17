@@ -100,7 +100,7 @@ jobs:
 
       - name: Keep the dry run's artifacts
         if: env.DRY_RUN == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: heimdall-${{ env.VERSION }}-dry-run
           path: |
@@ -201,7 +201,7 @@ jobs:
 
       - name: Keep the installers (dry run)
         if: env.DRY_RUN == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: heimdall-desktop-${{ matrix.os }}
           path: |
