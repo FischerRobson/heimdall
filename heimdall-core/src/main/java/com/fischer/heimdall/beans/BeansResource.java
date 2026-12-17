@@ -1,7 +1,6 @@
 package com.fischer.heimdall.beans;
 
 import com.fischer.heimdall.exceptions.ExceptionMappers;
-import com.fischer.heimdall.tracing.HeimdallMonitor;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.NotFoundException;
@@ -16,7 +15,6 @@ import java.util.Map;
 
 @Path("/heimdall/api/beans")
 @RequiredArgsConstructor
-@HeimdallMonitor
 public class BeansResource {
     private final BeansService beansService;
     private final MethodStatsRegistry statsRegistry;

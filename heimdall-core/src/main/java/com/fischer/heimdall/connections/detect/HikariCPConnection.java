@@ -2,7 +2,6 @@ package com.fischer.heimdall.connections.detect;
 
 import com.fischer.heimdall.connections.ConnectionInfo;
 import com.fischer.heimdall.connections.ConnectionStatus;
-import com.fischer.heimdall.tracing.HeimdallMonitor;
 import jakarta.enterprise.context.ApplicationScoped;
 
 import java.lang.management.ManagementFactory;
@@ -15,7 +14,6 @@ import javax.management.MalformedObjectNameException;
 import javax.management.ObjectName;
 
 @ApplicationScoped
-@HeimdallMonitor
 public class HikariCPConnection {
     private static final Pattern POOL_TYPE = Pattern.compile("^Pool \\((.*)\\)$");
 

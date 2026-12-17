@@ -2,7 +2,6 @@ package com.fischer.heimdall.connections.detect;
 
 import com.fischer.heimdall.connections.ConnectionInfo;
 import com.fischer.heimdall.connections.ConnectionStatus;
-import com.fischer.heimdall.tracing.HeimdallMonitor;
 import jakarta.enterprise.context.ApplicationScoped;
 
 import java.lang.management.ManagementFactory;
@@ -12,7 +11,6 @@ import javax.management.MBeanServer;
 import javax.management.ObjectName;
 
 @ApplicationScoped
-@HeimdallMonitor
 public class KafkaConnection {
     public void detect(List<ConnectionInfo> connectionInfoList) {
         MBeanServer mBeanServer = ManagementFactory.getPlatformMBeanServer();

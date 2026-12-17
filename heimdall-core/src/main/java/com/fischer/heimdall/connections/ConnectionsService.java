@@ -5,7 +5,6 @@ import com.fischer.heimdall.connections.detect.HikariCPConnection;
 import com.fischer.heimdall.connections.detect.KafkaConnection;
 import com.fischer.heimdall.connections.detect.RabbitMQConnection;
 import com.fischer.heimdall.connections.detect.RedisConnection;
-import com.fischer.heimdall.tracing.HeimdallMonitor;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 
@@ -14,7 +13,6 @@ import java.util.List;
 
 @ApplicationScoped
 @RequiredArgsConstructor
-@HeimdallMonitor
 public class ConnectionsService {
     private final AgroalConnection agroalConnection;
     private final HikariCPConnection hikariCPConnection;

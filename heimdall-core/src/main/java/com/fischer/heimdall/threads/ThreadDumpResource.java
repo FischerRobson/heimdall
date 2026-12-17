@@ -1,7 +1,6 @@
 package com.fischer.heimdall.threads;
 
 import com.fischer.heimdall.exceptions.ExceptionMappers;
-import com.fischer.heimdall.tracing.HeimdallMonitor;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.POST;
@@ -17,7 +16,6 @@ import java.util.List;
 
 @Path("/heimdall/api/threads")
 @RequiredArgsConstructor
-@HeimdallMonitor
 public class ThreadDumpResource {
     private final ThreadDumpService threadDumpService;
     private final ThreadDumpHistory threadDumpHistory;

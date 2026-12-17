@@ -1,12 +1,10 @@
 package com.fischer.heimdall.metrics;
 
 import com.fischer.heimdall.jvm.JvmSource;
-import com.fischer.heimdall.tracing.HeimdallMonitor;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
 @ApplicationScoped
-@HeimdallMonitor
 public class MetricsService extends JvmMetricsReader {
     @Inject
     GcEventListener gcEvents;

@@ -5,7 +5,6 @@ import com.fischer.heimdall.config.HeimdallSettings;
 import com.fischer.heimdall.exceptions.ErrorResponse;
 import com.fischer.heimdall.exceptions.ExceptionMappers;
 import com.fischer.heimdall.history.MetricsHistory;
-import com.fischer.heimdall.tracing.HeimdallMonitor;
 import io.quarkus.vertx.http.runtime.CurrentVertxRequest;
 import io.vertx.ext.web.RoutingContext;
 import jakarta.ws.rs.DefaultValue;
@@ -28,7 +27,6 @@ import java.time.format.DateTimeFormatter;
 
 @Path("/heimdall/api/metrics")
 @RequiredArgsConstructor
-@HeimdallMonitor
 public class MetricsResource {
     private final MetricsService metricsService;
     private final MetricsHistory metricsHistory;

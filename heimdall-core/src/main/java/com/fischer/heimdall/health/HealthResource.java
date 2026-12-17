@@ -2,7 +2,6 @@ package com.fischer.heimdall.health;
 
 import com.fischer.heimdall.exceptions.ExceptionMappers;
 import com.fischer.heimdall.history.MetricsHistory;
-import com.fischer.heimdall.tracing.HeimdallMonitor;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.Path;
@@ -15,7 +14,6 @@ import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 import java.util.Map;
 
 @RequiredArgsConstructor
-@HeimdallMonitor
 @Path("/heimdall/api/health")
 public class HealthResource {
     private final MetricsHistory metricsHistory;

@@ -2,7 +2,6 @@ package com.fischer.heimdall.connections.detect;
 
 import com.fischer.heimdall.connections.ConnectionInfo;
 import com.fischer.heimdall.connections.ConnectionStatus;
-import com.fischer.heimdall.tracing.HeimdallMonitor;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.spi.BeanManager;
 import lombok.RequiredArgsConstructor;
@@ -20,7 +19,6 @@ import javax.management.MBeanServer;
 import javax.management.ObjectName;
 
 @ApplicationScoped
-@HeimdallMonitor
 @RequiredArgsConstructor
 public class RabbitMQConnection {
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(2);

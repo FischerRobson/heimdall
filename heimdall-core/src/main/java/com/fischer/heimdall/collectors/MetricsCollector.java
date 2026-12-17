@@ -8,7 +8,6 @@ import com.fischer.heimdall.live.LiveHub;
 import com.fischer.heimdall.metrics.Metrics;
 import com.fischer.heimdall.metrics.MetricsBroadcaster;
 import com.fischer.heimdall.metrics.MetricsService;
-import com.fischer.heimdall.tracing.HeimdallMonitor;
 import io.quarkus.scheduler.Scheduled;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
@@ -16,7 +15,6 @@ import org.jboss.logging.Logger;
 
 @ApplicationScoped
 @RequiredArgsConstructor
-@HeimdallMonitor
 public class MetricsCollector {
     private final MetricsService metricsService;
     private final MetricsHistory metricsHistory;

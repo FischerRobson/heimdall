@@ -2,7 +2,6 @@ package com.fischer.heimdall.connections.detect;
 
 import com.fischer.heimdall.connections.ConnectionInfo;
 import com.fischer.heimdall.connections.ConnectionStatus;
-import com.fischer.heimdall.tracing.HeimdallMonitor;
 import io.micrometer.core.instrument.Measurement;
 import io.micrometer.core.instrument.Meter;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -15,7 +14,6 @@ import java.time.Instant;
 import java.util.*;
 
 @ApplicationScoped
-@HeimdallMonitor
 @RequiredArgsConstructor
 public class AgroalConnection {
     private static final String METRIC_PREFIX = "agroal.";

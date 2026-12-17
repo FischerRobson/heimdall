@@ -1,7 +1,6 @@
 package com.fischer.heimdall.connections;
 
 import com.fischer.heimdall.exceptions.ExceptionMappers;
-import com.fischer.heimdall.tracing.HeimdallMonitor;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.Path;
@@ -13,7 +12,6 @@ import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
 @Path("/heimdall/api/connections")
 @RequiredArgsConstructor
-@HeimdallMonitor
 public class ConnectionsResource {
     private final ConnectionsService connectionsService;
 

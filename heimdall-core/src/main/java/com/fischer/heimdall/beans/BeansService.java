@@ -1,6 +1,5 @@
 package com.fischer.heimdall.beans;
 
-import com.fischer.heimdall.tracing.HeimdallMonitor;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.AmbiguousResolutionException;
 import jakarta.enterprise.inject.Any;
@@ -21,7 +20,6 @@ import java.lang.reflect.Type;
 import java.util.*;
 
 @ApplicationScoped
-@HeimdallMonitor
 @RequiredArgsConstructor
 public class BeansService {
     private final BeanManager beanManager;

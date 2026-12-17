@@ -1,7 +1,6 @@
 package com.fischer.heimdall.metrics;
 
 import com.fischer.heimdall.history.MetricsSnapshot;
-import com.fischer.heimdall.tracing.HeimdallMonitor;
 import io.quarkus.websockets.next.OpenConnections;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
@@ -9,7 +8,6 @@ import lombok.extern.jbosslog.JBossLog;
 
 @ApplicationScoped
 @RequiredArgsConstructor
-@HeimdallMonitor
 @JBossLog
 public class MetricsBroadcaster {
     private final OpenConnections openConnections;
