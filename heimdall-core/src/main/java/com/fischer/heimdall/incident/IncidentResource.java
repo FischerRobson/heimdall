@@ -10,6 +10,7 @@ import com.fischer.heimdall.diagnostics.DiagnosticsService;
 import com.fischer.heimdall.endpoints.EndpointStatsRegistry;
 import com.fischer.heimdall.errors.ErrorRegistry;
 import com.fischer.heimdall.events.EventLog;
+import com.fischer.heimdall.exceptions.ExceptionMappers;
 import com.fischer.heimdall.health.HeimdallVersion;
 import com.fischer.heimdall.history.MetricsHistory;
 import com.fischer.heimdall.jvm.JvmSource;
@@ -18,6 +19,7 @@ import com.fischer.heimdall.runtime.LogCapture;
 import com.fischer.heimdall.threads.ThreadDumpService;
 import com.fischer.heimdall.tracing.TraceRegistry;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.Response;
@@ -25,6 +27,7 @@ import jakarta.ws.rs.core.StreamingOutput;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.jbosslog.JBossLog;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -129,5 +132,25 @@ public class IncidentResource {
         summary.put("includesLogs", settings.isOn(Feature.LOGS));
         summary.put("includesConfig", settings.isOn(Feature.CONFIG));
         return summary;
+    }
+
+    @ServerExceptionMapper
+    public Response mapIllegalArgument(IllegalArgumentException e) {
+        return ExceptionMappers.badRequest(e);
+    }
+
+    @ServerExceptionMapper
+    public Response mapNotFound(NotFoundException e) {
+        return ExceptionMappers.notFound();
+    }
+
+    @ServerExceptionMapper
+    public Response mapNullPointer(NullPointerException e) {
+        return ExceptionMappers.nullPointer(e);
+    }
+
+    @ServerExceptionMapper
+    public Response mapException(Exception e) {
+        return ExceptionMappers.internalError(e);
     }
 }

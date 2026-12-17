@@ -1,5 +1,6 @@
 package com.fischer.heimdall.appmetrics;
 
+import com.fischer.heimdall.exceptions.ExceptionMappers;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.DistributionSummary;
 import io.micrometer.core.instrument.FunctionCounter;
@@ -14,12 +15,14 @@ import io.micrometer.core.instrument.TimeGauge;
 import io.micrometer.core.instrument.Timer;
 import jakarta.enterprise.inject.Instance;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
+import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -143,5 +146,25 @@ public class AppMetricsResource {
         Map<String, String> tags = new TreeMap<>();
         for (Tag tag : id.getTagsAsIterable()) tags.put(tag.getKey(), tag.getValue());
         return tags;
+    }
+
+    @ServerExceptionMapper
+    public Response mapIllegalArgument(IllegalArgumentException e) {
+        return ExceptionMappers.badRequest(e);
+    }
+
+    @ServerExceptionMapper
+    public Response mapNotFound(NotFoundException e) {
+        return ExceptionMappers.notFound();
+    }
+
+    @ServerExceptionMapper
+    public Response mapNullPointer(NullPointerException e) {
+        return ExceptionMappers.nullPointer(e);
+    }
+
+    @ServerExceptionMapper
+    public Response mapException(Exception e) {
+        return ExceptionMappers.internalError(e);
     }
 }

@@ -1,10 +1,12 @@
 package com.fischer.heimdall.security;
 
 import com.fischer.heimdall.config.HeimdallSettings;
+import com.fischer.heimdall.exceptions.ExceptionMappers;
 import io.vertx.core.http.HttpServerRequest;
 import io.vertx.ext.web.RoutingContext;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
@@ -15,6 +17,7 @@ import jakarta.ws.rs.core.NewCookie;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
 import lombok.RequiredArgsConstructor;
+import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -98,5 +101,25 @@ public class AuthResource {
                 .sameSite(NewCookie.SameSite.STRICT)
                 .maxAge(maxAge)
                 .build();
+    }
+
+    @ServerExceptionMapper
+    public Response mapIllegalArgument(IllegalArgumentException e) {
+        return ExceptionMappers.badRequest(e);
+    }
+
+    @ServerExceptionMapper
+    public Response mapNotFound(NotFoundException e) {
+        return ExceptionMappers.notFound();
+    }
+
+    @ServerExceptionMapper
+    public Response mapNullPointer(NullPointerException e) {
+        return ExceptionMappers.nullPointer(e);
+    }
+
+    @ServerExceptionMapper
+    public Response mapException(Exception e) {
+        return ExceptionMappers.internalError(e);
     }
 }

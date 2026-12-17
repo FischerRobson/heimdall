@@ -3,9 +3,11 @@ package com.fischer.heimdall.runtime;
 import com.fischer.heimdall.config.Feature;
 import com.fischer.heimdall.config.HeimdallSettings;
 import com.fischer.heimdall.events.EventLog;
+import com.fischer.heimdall.exceptions.ExceptionMappers;
 import io.quarkus.scheduler.Scheduler;
 import io.quarkus.scheduler.Trigger;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -13,6 +15,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
+import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
 import java.time.Instant;
 import java.util.Comparator;
@@ -78,5 +81,25 @@ public class SchedulerResource {
     private static boolean isOwn(Trigger trigger) {
         String method = trigger.getMethodDescription();
         return method != null && method.startsWith(OWN);
+    }
+
+    @ServerExceptionMapper
+    public Response mapIllegalArgument(IllegalArgumentException e) {
+        return ExceptionMappers.badRequest(e);
+    }
+
+    @ServerExceptionMapper
+    public Response mapNotFound(NotFoundException e) {
+        return ExceptionMappers.notFound();
+    }
+
+    @ServerExceptionMapper
+    public Response mapNullPointer(NullPointerException e) {
+        return ExceptionMappers.nullPointer(e);
+    }
+
+    @ServerExceptionMapper
+    public Response mapException(Exception e) {
+        return ExceptionMappers.internalError(e);
     }
 }
