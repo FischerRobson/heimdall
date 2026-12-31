@@ -18,7 +18,7 @@
     <description>Heimdall for Spring Boot: the dashboard, JVM metrics, request traces, endpoint and method stats, bean graph and health.</description>
 
     <properties>
-        <spring-boot.version>4.2.0</spring-boot.version>
+        <spring-boot.version>4.2.1</spring-boot.version>
     </properties>
 
     <dependencyManagement>
